@@ -146,6 +146,7 @@ class S3Client(Protocol):
     def get(self, key: str) -> bytes: ...
     def put(self, key: str, daten: bytes) -> None: ...
     def download(self, key: str, ziel: Path) -> None: ...
+    def upload(self, key: str, quelle: Path) -> None: ...
     def list(self, prefix: str) -> list[Objekt]: ...
     def delete(self, key: str) -> None: ...
     def fassungen(self, prefix: str) -> list[Fassung]: ...
@@ -293,6 +294,29 @@ class Boto3Client:
         except ClientError as fehler:
             raise self._uebersetzt(fehler, f"DOWNLOAD {key}") from fehler
 
+    def upload(self, key: str, quelle: Path) -> None:
+        """Laedt eine Datei hoch, ohne sie ganz im Speicher zu halten - das Gegenstueck zu ``download``.
+
+        ``put`` nimmt Bytes; fuer die 186 MiB der ``analyse.duckdb`` hob das
+        ``tools/kopiere_release.py`` auf 417 MiB Spitze (gemessen am
+        29.11.2026). **Ein Teil, kein Multipart**: Die Schwelle liegt ueber
+        jeder Datei eines Release, damit das ETag die MD5 der Datei bleibt
+        und ``_ist_identisch`` sie danach pruefen kann - ein mehrteiliges
+        ETag (``-N``) ist keine Pruefsumme.
+        """
+        from boto3.s3.transfer import TransferConfig
+        from botocore.exceptions import ClientError
+
+        transfer = TransferConfig(multipart_threshold=5 * 1024 ** 3, max_concurrency=1,
+                                  use_threads=False)
+        try:
+            self._mit_wiederholung(
+                f"UPLOAD {key}",
+                lambda: self._client.upload_file(str(quelle), self.bucket, key,
+                                                 Config=transfer))
+        except ClientError as fehler:
+            raise self._uebersetzt(fehler, f"UPLOAD {key}") from fehler
+
     def list(self, prefix: str) -> list[Objekt]:
         def alle() -> list[Objekt]:
             gefunden: list[Objekt] = []
@@ -424,6 +448,9 @@ class FakeS3Client:
         # Ueber ``get``: auf S3 ist ein Download ein GET, und so scheitert
         # das Doppel wie das Echte, bevor eine Zieldatei entsteht.
         ziel.write_bytes(self.get(key))
+
+    def upload(self, key: str, quelle: Path) -> None:
+        self.put(key, quelle.read_bytes())
 
     def list(self, prefix: str) -> list[Objekt]:
         # Eine Anfrage, wie bei ``Boto3Client.list`` - kein ``HEAD`` je Eintrag.

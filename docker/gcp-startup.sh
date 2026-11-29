@@ -15,7 +15,11 @@
 #    (nur fast-forward). Den Zweig setzt "gcp-starten.sh --zweig" vor dem
 #    Start als Metadatum; ein Zweigwechsel braucht also keine neue VM.
 #
-# Es startet **keinen** Dienst. Die Dienste mit restart: unless-stopped
+# 4. Seit 29.11.2026: den Dienst urbancrime-kibana-auftrag, der auf Auftraege
+#    der Kibana-Steuerung wartet (docker/gcp-kibana-auftrag.sh) - nach dem
+#    Holen, damit er den eben geholten Stand faehrt.
+#
+# Es startet **keinen** Container. Die Dienste mit restart: unless-stopped
 # kommen nach dem ersten "docker compose up -d" von selbst wieder, und vor
 # dem ersten gibt es noch keine .env.
 #
@@ -86,5 +90,11 @@ if [[ -f "${ZIEL}/.env" ]]; then
     melde ".env liegt"
 else
     melde ".env fehlt - docker/gcp-starten.sh --env <datei> legt sie an"
+fi
+# 4. Der Auftragsdienst. Fehlt das Skript (ein Zweig von vor dem 29.11.2026),
+# gibt es keinen; scheitert das Einrichten, bootet die VM trotzdem fertig.
+if [[ -f "${ZIEL}/docker/gcp-kibana-auftrag.sh" ]]; then
+    bash "${ZIEL}/docker/gcp-kibana-auftrag.sh" --einrichten \
+        || melde "WARNUNG: Dienst urbancrime-kibana-auftrag nicht eingerichtet"
 fi
 melde "fertig"

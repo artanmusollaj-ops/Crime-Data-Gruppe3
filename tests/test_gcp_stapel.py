@@ -52,7 +52,9 @@ STARTUP = DOCKER / "gcp-startup.sh"
 #: Die vier Skripte, die man aufruft. ``gcp-gemeinsam.sh`` wird nur eingelesen.
 SKRIPTE = {name: DOCKER / f"gcp-{name}.sh"
            for name in ("aufbauen", "starten", "stoppen", "abbauen")}
-ALLE_SKRIPTE = [*SKRIPTE.values(), GEMEINSAM, STARTUP]
+#: Seit 29.11.2026: der Auftragsdienst auf der VM (Ganzer Start).
+AUFTRAG = DOCKER / "gcp-kibana-auftrag.sh"
+ALLE_SKRIPTE = [*SKRIPTE.values(), GEMEINSAM, STARTUP, AUFTRAG]
 
 #: Was es heute ist, wenn sich nichts geaendert hat (Plan, Decisions).
 LABEL = "zweck=urbancrime-probe"
@@ -389,7 +391,7 @@ def test_der_sonderwegwaechter_findet_was_er_finden_soll():
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("pfad", [*SKRIPTE.values(), STARTUP], ids=lambda p: p.name)
+@pytest.mark.parametrize("pfad", [*SKRIPTE.values(), STARTUP, AUFTRAG], ids=lambda p: p.name)
 def test_jedes_skript_bricht_beim_ersten_fehler_ab(pfad):
     zeilen = [z for _, z in ohne_kommentare(pfad)]
     assert zeilen[0] == "set -Eeuo pipefail", f"{pfad.name}: erste Anweisung {zeilen[0]!r}"
@@ -564,16 +566,19 @@ def test_das_tunnelkonto_bekommt_genau_zwei_rollen(aufbau):
 STEUERUNG = "urbancrime-probe-steuerung@urbancrime.iam.gserviceaccount.com"
 
 
-def test_das_steuerungskonto_darf_die_vm_nur_lesen_und_starten(aufbau):
-    """Seit 29.11.2026: Stand und Startknopf auf der Startseite.
+def test_das_steuerungskonto_darf_die_vm_nur_lesen_starten_und_beauftragen(aufbau):
+    """Seit 29.11.2026: Stand, Startknopf und ganzer Start auf der Startseite.
 
-    Eine eigene Rolle mit genau zwei Rechten, gebunden an die eine Instanz.
-    Kein Stoppen, kein SSH, kein Eimer, und keine vordefinierte Rolle wie
-    roles/compute.instanceAdmin.v1, die auch loeschen duerfte. Das
-    Tunnelkonto bleibt dabei, wie es war (Test darueber)."""
+    Eine eigene Rolle mit genau vier Rechten, gebunden an die eine Instanz:
+    lesen, starten, den Auftrag setzen (setMetadata) und den Fortschritt
+    lesen (getGuestAttributes). Kein Stoppen, kein SSH, kein Eimer, und keine
+    vordefinierte Rolle wie roles/compute.instanceAdmin.v1, die auch loeschen
+    duerfte. Das Tunnelkonto bleibt dabei, wie es war (Test darueber)."""
     rolle = zeilen(aufbau, "iam roles create urbancrimeKibanaSteuerung")
     assert len(rolle) == 1, rolle
-    assert r"--permissions=compute.instances.get\,compute.instances.start" in rolle[0], rolle[0]
+    rechte = re.search(r"--permissions=(\S+)", rolle[0]).group(1).replace("\\", "").split(",")
+    assert sorted(rechte) == ["compute.instances.get", "compute.instances.getGuestAttributes",
+                              "compute.instances.setMetadata", "compute.instances.start"], rechte
     bindungen = [z for z in zeilen(aufbau, "add-iam-policy-binding") if STEUERUNG in z]
     assert len(bindungen) == 1, bindungen
     assert "compute instances add-iam-policy-binding urbancrime-probe " in bindungen[0]
@@ -1199,3 +1204,125 @@ def test_abbau_ohne_bestaetigung_laesst_die_schluessel_liegen(tmp_path, gcloud):
     hmac.write_text("S3_SECRET_KEY=x\n", encoding="utf-8")
     fertig, _ = echt("abbauen", tmp_path=tmp_path, gcloud=gcloud)
     assert fertig.returncode == 1 and hmac.exists()
+
+
+# --------------------------------------------------------------------------
+# Der ganze Start: Metadaten der VM und der Auftragsdienst (29.11.2026)
+# --------------------------------------------------------------------------
+
+
+def test_eine_neue_vm_hat_gastattribute(aufbau):
+    """Ohne enable-guest-attributes kann die VM keinen Fortschritt melden."""
+    anlegen = zeilen(aufbau, "compute instances create")
+    assert len(anlegen) == 1 and "enable-guest-attributes=TRUE" in anlegen[0], anlegen
+
+
+def test_eine_bestehende_vm_bekommt_das_neue_startskript(tmp_path, gcloud):
+    """Das Startskript ist eine Kopie im Metadatum; ohne Angleichen faehrt
+    eine alte VM es weiter, und der Auftragsdienst kaeme nie."""
+    fertig, aufrufe = echt("aufbauen", tmp_path=tmp_path, gcloud=gcloud,
+                           FAKE_HMAC_LISTE="GOOGKENNUNG\\tACTIVE")
+    assert fertig.returncode == 0, fertig.stderr
+    angleichen = [a for a in aufrufe if a.startswith("compute instances add-metadata urbancrime-probe")]
+    assert len(angleichen) == 1, aufrufe
+    assert "startup-script=" in angleichen[0] and "gcp-startup.sh" in angleichen[0]
+    assert "enable-guest-attributes=TRUE" in angleichen[0]
+    assert "kibana-auftrag" not in angleichen[0], "der Aufbau setzt keinen Auftrag"
+
+
+def test_das_startskript_richtet_den_auftragsdienst_nach_dem_holen_ein():
+    startup = STARTUP.read_text(encoding="utf-8")
+    holen = startup.index("fetch -q origin")
+    einrichten = startup.index("gcp-kibana-auftrag.sh\" --einrichten")
+    assert holen < einrichten < startup.index('melde "fertig"')
+
+
+def test_der_auftragsdienst_startet_nicht_von_selbst_beim_booten():
+    """Er liefe sonst mit dem Stand von vor dem Holen; nur gcp-startup.sh startet ihn."""
+    text = AUFTRAG.read_text(encoding="utf-8")
+    assert "WantedBy" not in text and "systemctl enable" not in text
+    assert "systemctl restart urbancrime-kibana-auftrag.service" in text
+
+
+def test_der_auftragsdienst_laedt_mit_den_befehlen_von_nur_kibana():
+    code = "\n".join(z for _, z in ohne_kommentare(AUFTRAG))
+    assert 'kibana_auf_vm_befehl "${GCP_STAPEL_DIR}"' in code
+    assert "trap 'exit 143' TERM" in code
+
+
+FALSCHES_CURL = r"""#!/usr/bin/env bash
+daten=""; url=""; put=0
+while (( $# )); do
+    case "$1" in
+        -X) shift; [[ "$1" == PUT ]] && put=1 ;;
+        --data) shift; daten="$1" ;;
+        -H) shift ;;
+        -*) ;;
+        *) url="$1" ;;
+    esac
+    shift
+done
+if (( put )); then
+    printf '%s=%s\n' "${url##*/}" "${daten}" >> "${FAKE_GAST}"
+elif [[ "${url}" == */attributes/kibana-auftrag ]]; then
+    [[ -f "${FAKE_AUFTRAG}" ]] || exit 22
+    cat "${FAKE_AUFTRAG}"
+else
+    exit 22
+fi
+"""
+
+
+def auftragslauf(tmp_path: Path, auftrag: str | None, laden_rc: int = 0,
+                 erledigt: str | None = None) -> tuple[subprocess.CompletedProcess, list[str], Path]:
+    werkzeug = tmp_path / "bin"
+    werkzeug.mkdir(exist_ok=True)
+    (werkzeug / "curl").write_text(FALSCHES_CURL, encoding="utf-8")
+    (werkzeug / "curl").chmod(0o755)
+    if auftrag is not None:
+        (tmp_path / "auftrag").write_text(auftrag, encoding="utf-8")
+    erledigt_datei = tmp_path / "erledigt"
+    if erledigt is not None:
+        erledigt_datei.write_text(erledigt + "\n", encoding="utf-8")
+    gast = tmp_path / "gast.txt"
+    gast.write_text("", encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GCP_")}
+    env.update(PATH=f"{werkzeug}{os.pathsep}{env.get('PATH', '')}",
+               FAKE_AUFTRAG=str(tmp_path / "auftrag"), FAKE_GAST=str(gast),
+               KIBANA_AUFTRAG_ERLEDIGT=str(erledigt_datei),
+               KIBANA_AUFTRAG_PROTOKOLL=str(tmp_path / "protokoll.log"))
+    skript = (f'source "{AUFTRAG}"; laden() {{ echo "geladen"; echo "letzte Zeile"; '
+              f'return {laden_rc}; }}; einmal')
+    fertig = subprocess.run(["bash", "-c", skript], capture_output=True, text=True, env=env,
+                            stdin=subprocess.DEVNULL)
+    return fertig, gast.read_text(encoding="utf-8").splitlines(), erledigt_datei
+
+
+def test_ein_neuer_auftrag_wird_geladen_und_gemeldet(tmp_path, benutzbares_bash):
+    fertig, gast, erledigt = auftragslauf(tmp_path, "R1 2026-11-29T18:00:00Z")
+    assert fertig.returncode == 0, fertig.stderr
+    assert gast[0] == "auftrag=R1 2026-11-29T18:00:00Z"
+    assert "phase=laedt" in gast and gast[-1] == "phase=fertig"
+    assert any(z.startswith("seit=20") for z in gast)
+    assert erledigt.read_text(encoding="utf-8").strip() == "R1 2026-11-29T18:00:00Z"
+    assert "geladen" in (tmp_path / "protokoll.log").read_text(encoding="utf-8")
+
+
+def test_ein_erledigter_auftrag_wird_nicht_noch_einmal_geladen(tmp_path, benutzbares_bash):
+    fertig, gast, _ = auftragslauf(tmp_path, "R1 t1", erledigt="R1 t1")
+    assert fertig.returncode == 0, fertig.stderr
+    assert gast == [] and not (tmp_path / "protokoll.log").exists()
+
+
+def test_ohne_auftrag_geschieht_nichts(tmp_path, benutzbares_bash):
+    fertig, gast, erledigt = auftragslauf(tmp_path, None)
+    assert fertig.returncode == 0, fertig.stderr
+    assert gast == [] and not erledigt.exists()
+
+
+def test_ein_gescheitertes_laden_meldet_den_grund_und_gilt_als_erledigt(tmp_path, benutzbares_bash):
+    """Kein Wiederholen von selbst: ein neuer Druck setzt einen neuen Auftrag."""
+    fertig, gast, erledigt = auftragslauf(tmp_path, "R1 t2", laden_rc=1, erledigt="R0 t1")
+    assert fertig.returncode == 0, fertig.stderr
+    assert "meldung=letzte Zeile" in gast and gast[-1] == "phase=fehler"
+    assert erledigt.read_text(encoding="utf-8").strip() == "R1 t2"

@@ -354,6 +354,13 @@ services:
     command: ["python", "/usr/local/bin/kibana_steuerung.py", "--port", "8080"]
     volumes:
       - ./docker/kibana_steuerung.py:/usr/local/bin/kibana_steuerung.py:ro
+      # Der ganze Start kopiert das Release mit diesen beiden Werkzeugen
+      # (seit 29.11.2026); sie liegen nicht im Abbild.
+      - ./tools/kopiere_release.py:/usr/local/lib/urbancrime-werkzeuge/kopiere_release.py:ro
+      - ./tools/vergleiche_releases.py:/usr/local/lib/urbancrime-werkzeuge/vergleiche_releases.py:ro
+      # Platz fuer die eine Datei, die gerade kopiert wird (hoechstens 186 MiB,
+      # die analyse.duckdb). Ein tmpfs zaehlte zum Speicher des Containers.
+      - kibana-steuerung-arbeit:/arbeit
     networks:
       urbancrime:
     environment:
@@ -366,16 +373,29 @@ services:
       GCP_ZONE: europe-west6-a
       GCP_VM: urbancrime-probe
       KIBANA_URL: http://kibana:5601
+      # Fuer den ganzen Start: die Quelle ist die Ablage dieses Stapels, das
+      # Ziel der Eimer der Probe - dessen hmac.env base64-kodiert, ein
+      # Schluessel nur fuer diesen einen Eimer (docker/gcp-aufbauen.sh). Ohne
+      # Wert bleibt der Knopf "Ganzer Start" aus.
+      STORAGE_BACKEND: s3
+      S3_ENDPOINT:
+      S3_BUCKET:
+      S3_ACCESS_KEY:
+      S3_SECRET_KEY:
+      GCP_PROBE_ABLAGE:
+      TMPDIR: /arbeit
     read_only: true
     tmpfs:
       - /tmp:size=8m
     cap_drop:
       - ALL
-    # FR-13, lokal gemessen am 29.11.2026: 41 MiB RSS nach /stand und einem
-    # abgelehnten Start - ein Python-Prozess mit Standardbibliothek, PyJWT
-    # und cryptography. Die Grenze laesst gut das Doppelte; auf srv01
-    # nachzumessen.
-    mem_limit: 96m
+    # FR-13, gemessen am 29.11.2026: 41 MiB RSS lokal nach /stand und einem
+    # abgelehnten Start, 14,9 MiB auf srv01 im Leerlauf. Der ganze Start
+    # kopiert im selben Prozess: lokal 92 MiB Spitze fuer das Release von
+    # 361 MiB, Datei fuer Datei (tools/kopiere_release.py; ueber
+    # publish_files waren es 417). Die Grenze laesst das Doppelte; auf
+    # srv01 beim ersten ganzen Start nachzumessen.
+    mem_limit: 192m
     security_opt:
       - no-new-privileges:true
     logging:
@@ -899,3 +919,6 @@ volumes:
   # ausgeliefert. Nicht sicherungswuerdig - sie entsteht in Sekunden neu aus
   # dem Release, und ohne Release ist sie wertlos.
   startseite:
+  # Die Kopierablage des ganzen Starts (kibana-steuerung): leer, ausser
+  # waehrend eine Datei unterwegs ist. Nicht sicherungswuerdig.
+  kibana-steuerung-arbeit:

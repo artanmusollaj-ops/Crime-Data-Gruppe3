@@ -663,6 +663,11 @@ def kibana_steuerung(url: str, kennung: str) -> str:
     Der Verweis ist erst bereit, wenn Kibana ``available`` meldet. Ein
     früherer Aufruf lädt halbe Bundles in den Zwischenspeicher von Cloudflare
     (17.11.2026, ``vorfuehrung.md``).
+
+    Zwei Knöpfe: „VM starten“ bringt Kibana mit dem zuletzt geladenen Release,
+    „Ganzer Start“ (seit 29.11.2026) erst das aktuelle Release des Servers
+    zur Kibana-VM und lädt Elasticsearch und Kibana damit neu. Wie weit
+    der ganze Start ist, meldet ``/stand`` unter ``auftrag``.
     """
     from serving.load_elasticsearch import indexname
 
@@ -681,13 +686,19 @@ def kibana_steuerung(url: str, kennung: str) -> str:
                   margin-left:8px; }}
   .ks .ks-knopf:disabled {{ border-color:#cbd3dd; color:#9aa7b8; cursor:not-allowed; }}
   .ks .ks-hinweis {{ font-size:12px; }}
+  .ks .ks-auftrag {{ font-size:13px; }}
 </style>
 <div class="ks" id="kibana-steuerung" data-release="{html.escape(verdichtet)}">
 <p class="ks-stand" aria-live="polite">Der Stand von Kibana wird abgefragt …</p>
 <p class="ks-knoepfe"><a class="knopf ks-oeffnen" href="{html.escape(url)}" aria-disabled="true">Kibana öffnen</a>
-<button type="button" class="ks-knopf" data-art="vm" disabled>VM starten</button></p>
+<button type="button" class="ks-knopf" data-art="vm" disabled>VM starten</button>
+<button type="button" class="ks-knopf" data-art="ganz" disabled>Ganzer Start mit aktuellem Release</button></p>
+<p class="ks-auftrag" aria-live="polite" hidden></p>
 <p class="ks-hinweis">„VM starten“ bringt Kibana nach rund drei Minuten mit dem Release,
-das zuletzt geladen war.</p>
+das zuletzt geladen war. „Ganzer Start“ kopiert zuerst das aktuelle Release dieses
+Servers zur Kibana-VM und lädt Elasticsearch und Kibana damit neu – das kann
+rund zehn Minuten dauern. Läuft Kibana schon, bleibt es so lange mit dem alten
+Stand offen.</p>
 </div>
 <script>
 (() => {{
@@ -696,9 +707,31 @@ das zuletzt geladen war.</p>
   const stand = kasten.querySelector(".ks-stand");
   const oeffnen = kasten.querySelector(".ks-oeffnen");
   const knopf = kasten.querySelector('button[data-art="vm"]');
+  const ganz = kasten.querySelector('button[data-art="ganz"]');
+  const verlauf = kasten.querySelector(".ks-auftrag");
   const lesbar = (r) => {{
-    const m = /^(\d{{4}})(\d\d)(\d\d)t(\d\d)(\d\d)(\d\d)z$/.exec(r || "");
+    const m = /^(\\d{{4}})(\\d\\d)(\\d\\d)t(\\d\\d)(\\d\\d)(\\d\\d)z$/.exec(r || "");
     return m ? `${{m[1]}}-${{m[2]}}-${{m[3]}}T${{m[4]}}-${{m[5]}}-${{m[6]}}Z` : (r || "unbekannt");
+  }};
+  const uhrzeit = (iso) => {{
+    const d = new Date(iso || "");
+    return isNaN(d) ? "" : " (seit " + d.toLocaleTimeString("de-CH",
+      {{ hour: "2-digit", minute: "2-digit" }}) + ")";
+  }};
+  const zeigeAuftrag = (a) => {{
+    if (!a) {{ verlauf.hidden = true; verlauf.textContent = ""; return; }}
+    const r = a.release || lesbar(a.verdichtet);
+    const saetze = {{
+      "kopiert": "Ganzer Start: Das Release wird zur Kibana-VM kopiert" + uhrzeit(a.seit) + ".",
+      "übergeben": "Ganzer Start: Release " + r + " liegt bereit, die VM übernimmt den Auftrag"
+        + uhrzeit(a.seit) + ".",
+      "lädt": "Ganzer Start: Elasticsearch und Kibana laden das Release " + r + uhrzeit(a.seit)
+        + ". Das dauert einige Minuten.",
+      "fertig": "Ganzer Start: Das Release " + r + " ist geladen.",
+      "fehler": "Ganzer Start gescheitert: " + (a.meldung || "Grund unbekannt") + ".",
+    }};
+    verlauf.textContent = saetze[a.phase] || ("Ganzer Start: " + a.phase);
+    verlauf.hidden = false;
   }};
   const zeige = (s) => {{
     let satz;
@@ -719,6 +752,8 @@ das zuletzt geladen war.</p>
     const bereit = s.phase === "läuft";
     oeffnen.setAttribute("aria-disabled", String(!bereit));
     knopf.disabled = !s.starten_moeglich;
+    ganz.disabled = !s.ganzer_start_moeglich;
+    zeigeAuftrag(s.auftrag);
   }};
   const frage = async () => {{
     try {{
@@ -731,21 +766,25 @@ das zuletzt geladen war.</p>
   oeffnen.addEventListener("click", (ereignis) => {{
     if (oeffnen.getAttribute("aria-disabled") === "true") ereignis.preventDefault();
   }});
-  knopf.addEventListener("click", async () => {{
+  const sende = async (art, satz) => {{
     knopf.disabled = true;
-    stand.textContent = "Die VM wird gestartet …";
+    ganz.disabled = true;
+    stand.textContent = satz;
     try {{
-      const antwort = await fetch("/kibana-steuerung/starten", {{
-        method: "POST", headers: {{ "X-Kibana-Steuerung": "starten" }} }});
+      const antwort = await fetch("/kibana-steuerung/" + art, {{
+        method: "POST", headers: {{ "X-Kibana-Steuerung": art }} }});
       if (!antwort.ok) {{
         const daten = await antwort.json().catch(() => ({{}}));
-        stand.textContent = "Start abgelehnt: " + (daten.fehler || antwort.status);
+        stand.textContent = "Abgelehnt: " + (daten.fehler || antwort.status);
       }}
     }} catch (fehler) {{
-      stand.textContent = "Start nicht möglich: Die Steuerung antwortet nicht.";
+      stand.textContent = "Nicht möglich: Die Steuerung antwortet nicht.";
     }}
     setTimeout(frage, 3000);
-  }});
+  }};
+  knopf.addEventListener("click", () => sende("starten", "Die VM wird gestartet …"));
+  ganz.addEventListener("click", () => sende("ganzer-start",
+    "Der ganze Start beginnt: Das Release wird kopiert …"));
   frage();
   setInterval(frage, 15000);
 }})();

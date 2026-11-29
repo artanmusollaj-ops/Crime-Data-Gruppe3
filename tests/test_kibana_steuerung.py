@@ -62,6 +62,12 @@ class Netz:
         self.vm, self.kibana, self.index = vm, kibana, index
         self.compute_status = compute_status
         self.aufrufe: list[tuple[str, str]] = []
+        #: Metadaten der VM und ihr Fingerabdruck; Gastattribute unter urbancrime/.
+        self.metadaten = [{"key": "startup-script", "value": "#!/bin/bash"},
+                          {"key": "repo-zweig", "value": "main"}]
+        self.fingerabdruck = "f1"
+        self.gast: dict[str, str] = {}
+        self.gast_status = 200
 
     def __call__(self, methode, adresse, kopf, koerper, zeit):
         self.aufrufe.append((methode, adresse))
@@ -80,7 +86,20 @@ class Netz:
             if self.compute_status != 200:
                 return self.compute_status, b"{}"
             if adresse == INSTANZ and methode == "GET":
-                return 200, json.dumps({"status": self.vm}).encode()
+                return 200, json.dumps({"status": self.vm, "metadata": {
+                    "fingerprint": self.fingerabdruck, "items": self.metadaten}}).encode()
+            if adresse == f"{INSTANZ}/setMetadata" and methode == "POST":
+                daten = json.loads(koerper)
+                if daten["fingerprint"] != self.fingerabdruck:
+                    return 412, b"{}"
+                self.metadaten, self.fingerabdruck = daten["items"], self.fingerabdruck + "+"
+                return 200, b'{"kind": "compute#operation"}'
+            if adresse == f"{INSTANZ}/getGuestAttributes?queryPath=urbancrime%2F":
+                if self.gast_status != 200:
+                    return self.gast_status, b"{}"
+                return 200, json.dumps({"queryPath": "urbancrime/", "queryValue": {"items": [
+                    {"namespace": "urbancrime", "key": k, "value": v}
+                    for k, v in self.gast.items()]}}).encode()
             if adresse == f"{INSTANZ}/start" and methode == "POST":
                 self.vm = "STAGING"
                 return 200, b'{"kind": "compute#operation"}'
@@ -110,7 +129,9 @@ def test_eine_ausgeschaltete_vm_laesst_sich_starten(ks, umgebung, privat):
     netz = Netz(privat, vm="TERMINATED")
     steuerung = ks.steuerung_aus(umgebung, netz)
     assert steuerung.stand() == {"vm": "TERMINATED", "phase": "aus", "kibana": False,
-                                 "release": None, "starten_moeglich": True, "meldung": None}
+                                 "release": None, "starten_moeglich": True,
+                                 "ganzer_start_moeglich": False, "auftrag": None,
+                                 "meldung": None}
     assert not [a for a in netz.aufrufe if "kibana" in a[1]], "Kibana gefragt, obwohl die VM aus ist"
     assert steuerung.starten("pruefende@example.org") == {"gestartet": True}
     assert ("POST", f"{INSTANZ}/start") in netz.aufrufe
@@ -162,6 +183,184 @@ def test_das_release_wird_so_verdichtet_wie_der_index_es_traegt(ks):
         assert ks.release_im_index(indexname(kennung)) == \
             indexname(kennung).removeprefix("fact_offense-")
     assert ks.release_im_index("fremder-index") is None
+
+
+# -- Der ganze Start ---------------------------------------------------------------
+
+UHR = "2026-11-29T18:00:00Z"
+RELEASE = "approved-5c2f4174-9c4380c9"
+
+
+def ganz(ks, umgebung, netz, kopierer=None):
+    """Eine Steuerung, deren Hintergrundarbeit sofort und im selben Faden laeuft."""
+    steuerung = ks.steuerung_aus(umgebung, netz)
+    steuerung.kopierer = kopierer or (lambda aus: (aus("1 Datei"), RELEASE)[1])
+    steuerung.im_hintergrund = lambda arbeit: arbeit()
+    steuerung.uhr = lambda: UHR
+    return steuerung
+
+
+def metadatum(netz, schluessel):
+    return next((e["value"] for e in netz.metadaten if e["key"] == schluessel), None)
+
+
+def test_ohne_zugang_zum_eimer_bleibt_der_ganze_start_aus(ks, umgebung, privat):
+    netz = Netz(privat, vm="TERMINATED")
+    steuerung = ks.steuerung_aus(umgebung, netz)
+    assert steuerung.stand()["ganzer_start_moeglich"] is False
+    with pytest.raises(ks.SteuerungsFehler, match="GCP_PROBE_ABLAGE"):
+        steuerung.ganzer_start("x")
+    assert not [a for a in netz.aufrufe if a[0] == "POST" and "compute" in a[1]]
+
+
+def test_ein_kaputter_eimerzugang_wird_gemeldet_nicht_ausgegeben(ks, umgebung):
+    stand = ks.steuerung_aus({**umgebung, "GCP_PROBE_ABLAGE": "kein-base64!"}).stand()
+    assert stand["phase"] == "nicht eingerichtet" and "GCP_PROBE_ABLAGE" in stand["meldung"]
+    assert "kein-base64" not in json.dumps(stand)
+
+
+def test_der_ganze_start_kopiert_setzt_den_auftrag_und_startet_die_vm(ks, umgebung, privat):
+    netz = Netz(privat, vm="TERMINATED")
+    steuerung = ganz(ks, umgebung, netz)
+    assert steuerung.stand()["ganzer_start_moeglich"] is True
+    assert steuerung.ganzer_start("pruefende@example.org") == {"angenommen": True}
+    assert metadatum(netz, "kibana-auftrag") == f"{RELEASE} {UHR}"
+    # Die anderen Metadaten bleiben - setMetadata ersetzt sonst die ganze Liste.
+    assert metadatum(netz, "startup-script") == "#!/bin/bash"
+    assert metadatum(netz, "repo-zweig") == "main"
+    setzen = netz.aufrufe.index(("POST", f"{INSTANZ}/setMetadata"))
+    assert setzen < netz.aufrufe.index(("POST", f"{INSTANZ}/start")), \
+        "die VM startete vor dem Auftrag und saehe ihn nicht"
+    stand = steuerung.stand()
+    assert stand["auftrag"]["phase"] == "übergeben"
+    assert stand["auftrag"]["verdichtet"] == "approved5c2f41749c4380c9"
+    assert stand["ganzer_start_moeglich"] is False and stand["starten_moeglich"] is False
+
+
+def test_eine_laufende_vm_bekommt_den_auftrag_ohne_neustart(ks, umgebung, privat):
+    netz = Netz(privat, vm="RUNNING")
+    ganz(ks, umgebung, netz).ganzer_start("x")
+    assert metadatum(netz, "kibana-auftrag") == f"{RELEASE} {UHR}"
+    assert ("POST", f"{INSTANZ}/start") not in netz.aufrufe
+
+
+def test_waehrend_die_vm_stoppt_wird_nichts_angenommen(ks, umgebung, privat):
+    netz = Netz(privat, vm="STOPPING")
+    steuerung = ganz(ks, umgebung, netz)
+    with pytest.raises(ks.SteuerungsFehler, match="gestoppt"):
+        steuerung.ganzer_start("x")
+    assert metadatum(netz, "kibana-auftrag") is None
+
+
+def test_ein_zweiter_ganzer_start_waehrend_des_ersten_wird_abgelehnt(ks, umgebung, privat):
+    netz = Netz(privat, vm="TERMINATED")
+    steuerung = ganz(ks, umgebung, netz)
+    steuerung.im_hintergrund = lambda arbeit: None  # der erste kopiert noch
+    steuerung.ganzer_start("x")
+    assert steuerung.stand()["auftrag"]["phase"] == "kopiert"
+    with pytest.raises(ks.SteuerungsFehler, match="läuft schon"):
+        steuerung.ganzer_start("x")
+
+
+def test_ein_gescheitertes_kopieren_steht_auf_der_karte_und_setzt_keinen_auftrag(ks, umgebung, privat):
+    def scheitert(aus):
+        raise RuntimeError("Release unbekannt")
+    netz = Netz(privat, vm="TERMINATED")
+    steuerung = ganz(ks, umgebung, netz, kopierer=scheitert)
+    steuerung.ganzer_start("x")
+    stand = steuerung.stand()
+    assert stand["auftrag"]["phase"] == "fehler" and "Release unbekannt" in stand["auftrag"]["meldung"]
+    assert metadatum(netz, "kibana-auftrag") is None
+    assert ("POST", f"{INSTANZ}/start") not in netz.aufrufe
+    assert stand["ganzer_start_moeglich"] is True, "nach einem Fehler muss ein neuer Versuch gehen"
+
+
+def test_der_fortschritt_kommt_von_der_vm(ks, umgebung, privat):
+    netz = Netz(privat, vm="TERMINATED")
+    steuerung = ganz(ks, umgebung, netz)
+    steuerung.ganzer_start("x")
+    netz.vm = "RUNNING"
+    # Die VM meldet noch den alten Auftrag: der eigene Stand gilt weiter.
+    netz.gast = {"auftrag": f"{RELEASE} 2026-11-28T10:00:00Z", "phase": "fertig"}
+    assert steuerung.stand()["auftrag"]["phase"] == "übergeben"
+    netz.gast = {"auftrag": f"{RELEASE} {UHR}", "phase": "laedt", "seit": "2026-11-29T18:02:00Z"}
+    stand = steuerung.stand()
+    assert stand["auftrag"]["phase"] == "lädt" and stand["auftrag"]["seit"] == "2026-11-29T18:02:00Z"
+    assert stand["ganzer_start_moeglich"] is False
+    netz.gast["phase"] = "fertig"
+    stand = steuerung.stand()
+    assert stand["auftrag"]["phase"] == "fertig" and stand["ganzer_start_moeglich"] is True
+    assert steuerung.auftrag is None, "der eigene Auftrag ist erledigt"
+
+
+def test_ein_fehler_auf_der_vm_wird_mit_meldung_gezeigt(ks, umgebung, privat):
+    netz = Netz(privat, vm="RUNNING")
+    netz.gast = {"auftrag": f"{RELEASE} {UHR}", "phase": "fehler",
+                 "meldung": "docker pull gescheitert"}
+    stand = ks.steuerung_aus(umgebung, netz).stand()
+    assert stand["auftrag"]["phase"] == "fehler"
+    assert stand["auftrag"]["meldung"] == "docker pull gescheitert"
+
+
+def test_ohne_recht_auf_die_gastattribute_bleibt_der_stand_lesbar(ks, umgebung, privat):
+    netz = Netz(privat, vm="RUNNING")
+    netz.gast_status = 403
+    stand = ks.steuerung_aus(umgebung, netz).stand()
+    assert stand["phase"] == "läuft" and stand["auftrag"] is None
+
+
+def test_ein_gleichzeitiger_schreiber_der_metadaten_bricht_den_auftrag_ab(ks, umgebung, privat):
+    """412 statt eines still verlorenen Metadatums."""
+    netz = Netz(privat, vm="TERMINATED")
+    google = ks.Google(ks.schluessel_aus(umgebung), "urbancrime", "europe-west6-a",
+                       "urbancrime-probe", netz)
+    echt = netz.__call__
+
+    def dazwischen(methode, adresse, kopf, koerper, zeit):
+        if adresse.endswith("/setMetadata"):
+            netz.fingerabdruck = "anders"
+        return echt(methode, adresse, kopf, koerper, zeit)
+    google.abruf = dazwischen
+    with pytest.raises(ks.SteuerungsFehler, match="412"):
+        google.metadatum_setzen("kibana-auftrag", "x")
+
+
+def test_der_kopierer_liest_quelle_und_ziel_aus_der_umgebung(ks, umgebung, monkeypatch, tmp_path):
+    """Quelle: die S3-Angaben des Servers. Ziel: die hmac.env der Probe, base64."""
+    werkzeuge = tmp_path / "werkzeuge"
+    werkzeuge.mkdir()
+    (werkzeuge / "kopiere_release.py").write_text(
+        "def lies_release(von, was):\n    return {'release_id': 'R1'}\n"
+        "def ausfuehren(von, nach, release, aus):\n"
+        "    import kibana_test_gesehen as g; g.WERTE.update(von=von, nach=nach, release=release)\n",
+        encoding="utf-8")
+    (werkzeuge / "vergleiche_releases.py").write_text(
+        "def ablage(env, seite):\n    return (seite, env['S3_BUCKET'], env['S3_ENDPOINT'])\n",
+        encoding="utf-8")
+    (werkzeuge / "kibana_test_gesehen.py").write_text("WERTE = {}\n", encoding="utf-8")
+    hmac = "S3_ENDPOINT=storage.googleapis.com\nS3_BUCKET=urbancrime-probe-1\nS3_ACCESS_KEY=GOOG\n"
+    env = {**umgebung, "KIBANA_WERKZEUGE": str(werkzeuge),
+           "GCP_PROBE_ABLAGE": base64.b64encode(hmac.encode()).decode(),
+           "STORAGE_BACKEND": "s3", "S3_ENDPOINT": "s3.example.org", "S3_BUCKET": "urban-crime"}
+    monkeypatch.syspath_prepend(str(werkzeuge))
+    for name in ("kopiere_release", "vergleiche_releases", "kibana_test_gesehen"):
+        monkeypatch.delitem(__import__("sys").modules, name, raising=False)
+    kopierer = ks.kopierer_aus(env)
+    assert kopierer(print) == "R1"
+    import kibana_test_gesehen as g
+    assert g.WERTE["von"] == ("Server", "urban-crime", "s3.example.org")
+    assert g.WERTE["nach"] == ("Probe", "urbancrime-probe-1", "storage.googleapis.com")
+    assert g.WERTE["release"] == "R1"
+
+
+def test_der_ganze_start_ueber_http_verlangt_seinen_eigenen_kopf(dienst):
+    basis, _ = dienst
+    status, antwort = anfrage(f"{basis}/kibana-steuerung/ganzer-start", "POST",
+                              {"X-Kibana-Steuerung": "starten"})
+    assert status == 403 and "ganzer-start" in antwort["fehler"]
+    status, antwort = anfrage(f"{basis}/kibana-steuerung/ganzer-start", "POST",
+                              {"X-Kibana-Steuerung": "ganzer-start"})
+    assert status == 409 and "GCP_PROBE_ABLAGE" in antwort["fehler"]
 
 
 # -- Der HTTP-Dienst ------------------------------------------------------------
@@ -216,7 +415,10 @@ def test_die_startseite_fragt_genau_diesen_dienst():
                                "2026-11-26T05-27-08Z")
     assert 'data-release="20261126t052708z"' in html
     assert 'fetch("/kibana-steuerung/stand"' in html
-    assert '"/kibana-steuerung/starten"' in html and '"X-Kibana-Steuerung": "starten"' in html
+    # Der Pfad ist zugleich der Wert des Kopfs, den der Dienst verlangt.
+    assert 'sende("starten"' in html and 'sende("ganzer-start"' in html
+    assert '"/kibana-steuerung/" + art' in html and '"X-Kibana-Steuerung": art' in html
+    assert 'data-art="ganz"' in html and "zehn Minuten" in html
     # Der Verweis ist bereit, erst wenn Kibana "läuft" (Cloudflare-Cache, 17.11.2026).
     assert 'aria-disabled="true"' in html
     assert "plakette gut" not in html, "ein eingefrorener Dienstzustand auf der Seite"
