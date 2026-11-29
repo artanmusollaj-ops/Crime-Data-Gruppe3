@@ -88,11 +88,11 @@ GRENZEN_MIB = {
     # Dienst sind es 197.
     "start": 32,
     # 29.11.2026: kibana-steuerung, Stand und Startknopf der Kibana-Karte
-    # (serving.kibana_steuerung). Ein Python-Prozess mit Standardbibliothek,
-    # PyJWT und cryptography; lokal gemessen 41 MiB RSS nach /stand und
-    # einem abgelehnten Start. Die Grenze laesst gut das Doppelte. Auf srv01
-    # nachzumessen.
-    "kibana-steuerung": 96,
+    # (docker/kibana_steuerung.py). Ein Python-Prozess mit Standardbibliothek,
+    # PyJWT und cryptography; lokal 41 MiB RSS nach /stand, auf srv01 14,9 MiB.
+    # Seit dem ganzen Start kopiert er auch das Release: lokal 92 MiB Spitze.
+    # Die Grenze laesst das Doppelte. Auf srv01 nachzumessen.
+    "kibana-steuerung": 192,
 }
 
 # Verfuegbar waren am 6.10.2026 **4'325 MiB** neben 31 Containern. Dazu kommt,
@@ -321,18 +321,22 @@ def test_der_dauerbetrieb_ist_entschieden(dienste):
     **Am 29.11.2026 die Kibana-Steuerung** (Entscheid Christian: Stand und
     Startknopf auf der Startseite). 1'088 + 96 = **1'184 MiB** dauernd, mit
     dem Zeitweiligen **2'464** von 4'325.
+
+    **Noch am 29.11.2026 der ganze Start**: Die Steuerung kopiert das Release
+    selbst, 96 -> 192 MiB. 1'088 + 192 = **1'280 MiB** dauernd, mit dem
+    Zeitweiligen **2'560** von 4'325.
     """
     dauernd = sorted(n for n, d in dienste.items() if not d.get("profiles"))
     assert dauernd == ["admin", "dashboard", "kibana", "kibana-steuerung", "start"], (
         f"Dauerbetrieb ist {dauernd}; FR-13 rechnet seit dem 29.11.2026 mit "
         "dem Dashboard (640 MiB), der Einstiegsseite (32 MiB), dem "
         "Konsolen-Webdienst (160 MiB), dem Kibana-Tunnel (256 MiB) und der "
-        "Kibana-Steuerung (96 MiB); Pipeline, Konsolen-Worker und Jupyter "
+        "Kibana-Steuerung (192 MiB); Pipeline, Konsolen-Worker und Jupyter "
         "sind zeitweilig"
     )
     summe = sum(mib(dienste[n]["mem_limit"]) for n in dauernd)
     zeitweilig = max(mib(d["mem_limit"]) for d in dienste.values() if d.get("profiles"))
-    assert (summe, summe + zeitweilig) == (1184, 2464), (summe, zeitweilig)
+    assert (summe, summe + zeitweilig) == (1280, 2560), (summe, zeitweilig)
 
 
 # --------------------------------------------------------------------------

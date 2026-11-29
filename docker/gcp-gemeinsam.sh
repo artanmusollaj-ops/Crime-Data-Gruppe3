@@ -76,7 +76,7 @@ GCP_KONTO_NAME="${GCP_VM}-speicher"
 # und die eine VM sehen, sonst nichts - kein SSH, kein Eimer.
 GCP_TUNNEL_NAME="${GCP_VM}-tunnel"
 # Seit 29.11.2026: das Konto der Kibana-Steuerung auf srv01
-# (serving.kibana_steuerung) und seine eigene Rolle. Getrennt vom Tunnelkonto,
+# (docker/kibana_steuerung.py) und seine eigene Rolle. Getrennt vom Tunnelkonto,
 # das mit Absicht weder starten noch stoppen darf.
 GCP_STEUERUNG_NAME="${GCP_VM}-steuerung"
 GCP_STEUERUNG_ROLLE="urbancrimeKibanaSteuerung"

@@ -19,13 +19,24 @@ auf https://urbancrime-start.datenwerft.ch zeigt, ob Kibana läuft und welches
 Release es zeigt, und hat einen Knopf „VM starten“ (`docker/kibana_steuerung.py`).
 Er startet nur die VM; Kibana kommt nach rund drei Minuten mit dem Release,
 das zuletzt geladen war. Der Knopf „Kibana öffnen“ ist erst bereit, wenn Kibana
-`available` meldet. Zeigt die Karte „nicht das aktuelle“, oder soll ein neues
-Release hinein, gilt weiter der Weg unten. Den Knopf dürfen alle hinter Access
-drücken; voraus geht einmal `docker/gcp-aufbauen.sh` für das Steuerungskonto
-und `GCP_STEUERUNG_SCHLUESSEL` in der `.env` auf `srv01`.
+`available` meldet. Die Knöpfe dürfen alle hinter Access drücken; voraus geht
+einmal `docker/gcp-aufbauen.sh` für das Steuerungskonto und
+`GCP_STEUERUNG_SCHLUESSEL` in der `.env` auf `srv01`.
 
-Mit neuem Release, etwa 10 Minuten vor Beginn, auf dem eigenen Rechner im
-Projektverzeichnis:
+**Zeigt die Karte „nicht das aktuelle“, oder soll ein neues Release hinein:**
+der Knopf „Ganzer Start mit aktuellem Release“. Er kopiert das aktuelle
+Release von `srv01` nach Cloud Storage, setzt der VM den Auftrag
+(Metadatum `kibana-auftrag`) und startet sie, wenn sie aus ist. Auf der VM lädt
+der Dienst `urbancrime-kibana-auftrag` (`docker/gcp-kibana-auftrag.sh`) dann
+mit denselben Befehlen wie `--nur-kibana` unten. Die Karte zeigt den
+Fortschritt: kopiert, übergeben, lädt, fertig oder fehler mit Grund. Rund zehn
+Minuten. Voraus geht zusätzlich `GCP_PROBE_ABLAGE` in der `.env` auf `srv01`
+(die `hmac.env` der Probe, base64), und die VM braucht einmal das Docker-Login
+für die Registry (unten). Das Protokoll eines Laufs liegt auf der VM unter
+`/var/log/urbancrime-kibana-auftrag.log`.
+
+Der Weg vom eigenen Rechner bleibt, mit neuem Release etwa 10 Minuten vor
+Beginn, im Projektverzeichnis:
 
 ```bash
 GCP_KIBANA_ADRESSE=https://urbancrime-kibana.datenwerft.ch docker/gcp-starten.sh --nur-kibana

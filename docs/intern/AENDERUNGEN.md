@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'619** |
+| Tests | **3'644** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,59 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 29.11.2026 · Ganzer Start: die Startseite lädt das aktuelle Release nach Kibana (Branch `kibana-ganzer-start`)
+
+Der zweite Knopf der Kibana-Karte, angekündigt im Eintrag darunter. „VM
+starten“ bringt Kibana mit dem Release, das zuletzt geladen war. „Ganzer Start
+mit aktuellem Release“ bringt das aktuelle Release von `srv01` hinein, ohne
+dass jemand `docker/gcp-starten.sh --nur-kibana` auf dem eigenen Rechner
+ausführt.
+
+- **Ablauf:** Die Steuerung auf `srv01` kopiert das aktuelle Release in den
+  Eimer der Probe (`tools/kopiere_release.py`). Danach setzt sie der VM das
+  Metadatum `kibana-auftrag` (`<release> <UTC-Zeit>`) und startet sie, wenn sie
+  aus ist. Auf der VM wartet der neue Dienst `urbancrime-kibana-auftrag`
+  (`docker/gcp-kibana-auftrag.sh`) auf das Metadatum und lädt mit denselben
+  Befehlen wie `--nur-kibana`. Den Fortschritt meldet er über Gastattribute
+  (`urbancrime/phase`: lädt, fertig, fehler mit Grund). Die Karte zeigt ihn und
+  sperrt beide Knöpfe, solange ein Auftrag läuft. Eine laufende VM bekommt den
+  Auftrag ohne Neustart. Bricht der Abendstopp das Laden ab, holt der nächste
+  Start es nach.
+- **Kopieren mit wenig Speicher:** `kopiere_release` ging über
+  `storage.release.hole` und `publiziere`, und `publish_files` liest jede Datei
+  ganz in den Speicher. Gemessen am 29.11.2026 gegen das Release von 361 MiB
+  (die grösste Datei 186 MiB): 417 MiB Spitze. Jetzt geht es Datei für Datei:
+  holen, gegen die SHA-256 aus `release.json` halten, mit dem neuen
+  `S3Client.upload` hochladen (ein Teil, damit das ETag die MD5 bleibt) und
+  oben prüfen. Spitze 92 MiB. `release.json` geht weiter zuletzt hoch, danach
+  `AKTUELL.json`. Das gilt auch für `--nur-kibana`.
+- **Rolle:** `urbancrimeKibanaSteuerung` bekommt zwei Rechte dazu,
+  `compute.instances.setMetadata` und `compute.instances.getGuestAttributes`.
+  `setMetadata` erlaubt auch, das Startskript zu ersetzen; der Schlüssel liegt
+  deshalb wie die Zugangsdaten des Eimers nur auf `srv01`. Ein Neustart
+  (`reset`) und die serielle Konsole waren der erste Plan und sind nicht nötig.
+- **VM:** `docker/gcp-aufbauen.sh` setzt `enable-guest-attributes=TRUE` und
+  gleicht bei einer bestehenden VM das Startskript an. Es ist eine Kopie im
+  Metadatum, und erst das neue richtet den Auftragsdienst ein.
+- **Compose:** `kibana-steuerung` hängt die beiden Werkzeuge ein, bekommt die
+  Ablage von `srv01`, `GCP_PROBE_ABLAGE` (die `hmac.env` der Probe, base64)
+  und das Volume `kibana-steuerung-arbeit` für die Datei, die gerade
+  unterwegs ist. Die Grenze steigt von 96 auf 192 MiB; Dauerbetrieb 1'280
+  MiB, mit dem grösseren Zeitweiligen 2'560 von 4'325.
+- **Nachgeführt:** `storage-architektur.md` §16 (Rechnung), `vorfuehrung.md`,
+  `.env.example`, die Referenz. Die Testzahlen in README, Konzept,
+  Architektur, Einseiter und Leistungsnachweisen.
+
+Tests 3'644 (+25), Standardauswahl 3'532: 13 neue in
+`test_kibana_steuerung.py` gegen die nachgebildete Google-API (Kopieren,
+Auftrag, Fortschritt, 412 bei gleichzeitigem Schreiber, eigener Kopf über
+HTTP), 12 in `test_gcp_stapel.py` (Rolle mit vier Rechten, Metadaten der VM,
+Auftragsdienst mit nachgebildetem Metadatenserver).
+
+**Was noch fehlt, bevor der Knopf wirkt:** `docker/gcp-aufbauen.sh` noch einmal
+ausführen (Rolle, Startskript, Gastattribute), `GCP_PROBE_ABLAGE` in die `.env`
+auf `srv01` legen, das Abbild einsetzen.
 
 ## 29.11.2026 · Die Startseite zeigt Kibana mit Stand und Startknopf (Branch `kibana-auf-der-startseite`)
 

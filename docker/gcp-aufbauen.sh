@@ -261,11 +261,25 @@ warte_auf_startskript() {
     warne "der naechste Start holt nach, was fehlt."
 }
 
+# Eine bestehende VM traegt das Startskript, das beim Anlegen galt - es ist
+# eine Kopie im Metadatum, nicht die Datei im Repository. Seit dem
+# 29.11.2026 (Ganzer Start) braucht sie das neue Startskript und die
+# Gastattribute. add-metadata setzt nur diese zwei Schluessel, die anderen
+# (repo-url, repo-zweig, kibana-auftrag) bleiben. Ein zweiter Aufbau setzt
+# denselben Wert noch einmal; das kostet nichts und legt nichts an.
+vm_metadaten_angleichen() {
+    fuehre "${GCLOUD}" compute instances add-metadata "${GCP_VM}" \
+        --project "${GCP_PROJEKT}" --zone "${GCP_ZONE}" \
+        --metadata-from-file=startup-script="${SKRIPT_DIR}/gcp-startup.sh" \
+        --metadata=enable-guest-attributes=TRUE
+}
+
 vm_anlegen() {
     local status
     status="$(vm_status)"
     if [[ -n "${status}" ]]; then
         melde "VM ${GCP_VM}: besteht (${status})"
+        vm_metadaten_angleichen
         return 0
     fi
     # Ephemere externe Adresse statt --no-address: ohne sie kaeme die VM nur
@@ -283,7 +297,7 @@ vm_anlegen() {
         --resource-policies="${GCP_ZEITPLAN}" \
         --labels="${GCP_LABELS}" \
         --metadata-from-file=startup-script="${SKRIPT_DIR}/gcp-startup.sh" \
-        --metadata=repo-url="${GCP_REPO_URL}",repo-zweig="${GCP_REPO_ZWEIG}"
+        --metadata=repo-url="${GCP_REPO_URL}",repo-zweig="${GCP_REPO_ZWEIG}",enable-guest-attributes=TRUE
     # Die Boot-Disk erbt die Labels der VM nicht.
     fuehre "${GCLOUD}" compute disks add-labels "${GCP_VM}" \
         --project "${GCP_PROJEKT}" --zone "${GCP_ZONE}" --labels="${GCP_LABELS}"
@@ -348,24 +362,31 @@ tunnel_anlegen() {
     melde "Tunnelschluessel in ${ziel} (600)"
 }
 
-# Das Konto der Kibana-Steuerung auf srv01 (seit 29.11.2026,
-# serving.kibana_steuerung): Es zeigt auf der Startseite, ob Kibana laeuft,
-# und startet die VM auf Knopfdruck. Eine eigene Rolle mit genau zwei Rechten,
-# gebunden an die eine Instanz:
+# Das Konto der Kibana-Steuerung auf der Startseite (seit 29.11.2026,
+# docker/kibana_steuerung.py): Es zeigt, ob Kibana laeuft, startet die VM auf
+# Knopfdruck und gibt ihr den Auftrag fuer den ganzen Start. Eine eigene
+# Rolle mit genau vier Rechten, gebunden an die eine Instanz:
 #
-#   * compute.instances.get   - den Zustand lesen
-#   * compute.instances.start - starten
+#   * compute.instances.get                - den Zustand lesen
+#   * compute.instances.start              - starten
+#   * compute.instances.setMetadata        - den Auftrag setzen (kibana-auftrag)
+#   * compute.instances.getGuestAttributes - den Fortschritt lesen
+#
+# setMetadata reicht weiter, als die Steuerung es braucht: Es erlaubt auch,
+# das Startskript zu ersetzen, und das laeuft als root. Eine Rolle je
+# Metadatum gibt es nicht. Der Schluessel liegt deshalb nur auf dem Server,
+# neben den Zugangsdaten des Eimers, die schon mehr erlauben.
 #
 # Kein Stoppen (das macht der Abendstopp), kein SSH, kein Eimer. Das
 # Tunnelkonto bleibt, wie es ist. Eine eigene Rolle statt einer vordefinierten:
 # roles/compute.instanceAdmin.v1 duerfte auch loeschen und umbauen.
-# Besteht die Rolle schon, setzt das Skript ihre Rechte auf genau diese zwei.
+# Besteht die Rolle schon, setzt das Skript ihre Rechte auf genau diese vier.
 steuerung_anlegen() {
     local email ziel rolle rechte
     email="$(steuerung_email)"
     ziel="$(steuerung_schluessel)"
     rolle="projects/${GCP_PROJEKT}/roles/${GCP_STEUERUNG_ROLLE}"
-    rechte="compute.instances.get,compute.instances.start"
+    rechte="compute.instances.get,compute.instances.start,compute.instances.setMetadata,compute.instances.getGuestAttributes"
     local vorhanden
     if vorhanden="$(frage "${GCLOUD}" iam roles describe "${GCP_STEUERUNG_ROLLE}" \
             --project "${GCP_PROJEKT}" --format='value(includedPermissions)')"; then
@@ -381,7 +402,7 @@ steuerung_anlegen() {
     else
         fuehre "${GCLOUD}" iam roles create "${GCP_STEUERUNG_ROLLE}" --project "${GCP_PROJEKT}" \
             --title="Urban Crime Probe - Kibana-Steuerung" \
-            --description="VM urbancrime-probe lesen und starten, sonst nichts" \
+            --description="VM urbancrime-probe lesen, starten, Auftrag setzen, Fortschritt lesen" \
             --permissions="${rechte}" --stage=GA --quiet
     fi
     if frage "${GCLOUD}" iam service-accounts describe "${email}" --project "${GCP_PROJEKT}" >/dev/null; then
@@ -469,7 +490,7 @@ main() {
     melde "  Eimer      gs://${name} (ohne Versionierung, ohne weiches Loeschen)"
     melde "  Konto      $(konto_email), HMAC in ${GCP_ZUSTAND}/hmac.env"
     melde "  Tunnel     $(tunnel_email): IAP nur Port ${GCP_KIBANA_PORT}, Schluessel in $(tunnel_schluessel)"
-    melde "  Steuerung  $(steuerung_email): VM lesen und starten, Schluessel in $(steuerung_schluessel)"
+    melde "  Steuerung  $(steuerung_email): VM lesen, starten, Auftrag setzen, Schluessel in $(steuerung_schluessel)"
     melde "  VM         ${GCP_VM} (${GCP_MASCHINE}, ${GCP_DISK_GB} GB ${GCP_DISK_TYP}, ${GCP_ZONE}), gestoppt"
     melde "  Zeitplan   ${GCP_ZEITPLAN}: Stopp '${GCP_ABENDSTOPP}' ${GCP_ZEITZONE}"
     melde "  Budget     ${GCP_BUDGET_NAME}: ${GCP_BUDGET_BETRAG} ${GCP_BUDGET_WAEHRUNG}, Schwellen ${GCP_BUDGET_SCHWELLEN}"

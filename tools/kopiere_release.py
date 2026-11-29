@@ -24,12 +24,18 @@ fuer einen Nachbau kopiert (FR-47).
    Releases sind unveraenderlich, ueberschrieben wird nie. Liegt
    ``release.json`` im Ziel schon gleich und zeigt ``AKTUELL.json`` darauf,
    ist nichts zu tun.
-2. ``storage.release.hole`` holt das Release in ein Temporaerverzeichnis und
-   haelt jede Datei gegen ihre SHA-256.
-3. ``storage.release.publiziere`` bringt es ins Ziel - identische Dateien
-   uebersprungen, ``release.json`` zuletzt - und legt dort ``AKTUELL.json``
-   um. Dieselbe Funktion, mit der ``run_all`` ein Release publiziert; das
-   Ziel bekommt also genau die Form, die ``holen aktuell`` dort erwartet.
+2. **Datei fuer Datei** (``kopiere``): holen in ein Temporaerverzeichnis,
+   gegen die SHA-256 aus ``release.json`` halten, hochladen, und oben
+   Groesse und MD5 (ETag) pruefen; dann ist die Datei lokal wieder weg.
+   Identische Dateien werden uebersprungen, ``release.json`` geht zuletzt
+   hoch, und erst dann wird ``AKTUELL.json`` umgelegt - mit
+   ``storage.release.zeiger``, also in genau der Form, die ``holen aktuell``
+   dort erwartet. Bis zum 29.11.2026 gingen hier ``storage.release.hole``
+   und ``publiziere``; ``publish_files`` liest jede Datei ganz in den
+   Speicher, und das machte 417 MiB Spitze - zu viel fuer die
+   Kibana-Steuerung auf ``srv01``, die seither dieses Werkzeug ruft
+   (``docker/kibana_steuerung.py``). Jetzt liegt hoechstens eine Datei auf
+   der Platte und keine ganz im Speicher (``S3Client.upload``).
 
 Geloescht wird im Ziel nichts. Quelle und Ziel im selben Eimer lehnt es ab,
 ``--trocken`` macht nur die Vorpruefung und sagt, was kopiert wuerde.
@@ -52,7 +58,6 @@ import json
 import sys
 import tempfile
 from collections.abc import Callable
-from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -127,11 +132,6 @@ def zeigt_auf(storage: Storage, kennung: str) -> bool:
     return json_oben(storage, zeiger).get("release_id") == kennung
 
 
-def umgehaengt(storage: Storage, wurzel: Path) -> Storage:
-    """Dieselbe Ablage mit einer anderen lokalen Wurzel (dem Temporaerverzeichnis)."""
-    return Storage(replace(storage.config, local_root=wurzel), storage.client)
-
-
 def ausfuehren(von: Storage, nach: Storage, *, release: str = "aktuell",
                trocken: bool = False, aus: Callable[[str], None] = print) -> int:
     if ort(von) == ort(nach):
@@ -150,15 +150,55 @@ def ausfuehren(von: Storage, nach: Storage, *, release: str = "aktuell",
     if trocken:
         return 0
 
-    with tempfile.TemporaryDirectory(prefix="kopiere-release-") as tmp:
-        wurzel = Path(tmp)
-        verzeichnis = releases.hole(umgehaengt(von, wurzel), kennung)
-        oben = releases.publiziere(umgehaengt(nach, wurzel), verzeichnis)
+    kopiere(von, nach, manifest, fehlend, aus=aus)
+    zeiger = f"{releases.RELEASES}/{releases.AKTUELL}"
+    nach.client.put(zeiger, (json.dumps(releases.zeiger(manifest), indent=2) + "\n").encode("utf-8"))
     if not zeigt_auf(nach, kennung):
         raise KopierFehler(f"{ort(nach)}: AKTUELL.json zeigt nach dem Publizieren nicht auf {kennung}")
-    aus(f"{len(fehlend)} Datei(en) kopiert, {len(oben)} Objekte oben; "
-        f"AKTUELL.json in {ort(nach)} zeigt auf {kennung}.")
+    aus(f"{len(fehlend)} Datei(en) kopiert; AKTUELL.json in {ort(nach)} zeigt auf {kennung}.")
     return 0
+
+
+def sha_und_md5(pfad: Path) -> tuple[str, str]:
+    """Beide Pruefsummen einer Datei in einem Durchgang, in Stuecken gelesen."""
+    s, m = hashlib.sha256(), hashlib.md5()
+    with pfad.open("rb") as datei:
+        for stueck in iter(lambda: datei.read(1 << 20), b""):
+            s.update(stueck)
+            m.update(stueck)
+    return s.hexdigest(), m.hexdigest()
+
+
+def kopiere(von: Storage, nach: Storage, manifest: dict[str, Any], fehlend: list[str], *,
+            aus: Callable[[str], None] = print) -> None:
+    """Die fehlenden Schluessel ins Ziel, ``release.json`` zuletzt.
+
+    Jede Datei wird vor dem Hochladen gegen ``release.json`` gehalten und
+    danach oben gegen Groesse und MD5 - eine fehlerhafte Datei kommt so gar
+    nicht erst hoch, und eine verstuemmelte faellt sofort auf.
+    """
+    rel = releases.relativ(manifest["release_id"])
+    manifest_schluessel = f"{rel}/{releases.RELEASE_MANIFEST}"
+    angaben = {f"{rel}/{datei}": angabe for datei, angabe in (manifest.get("files") or {}).items()}
+    with tempfile.TemporaryDirectory(prefix="kopiere-release-") as tmp:
+        pfad = Path(tmp) / "datei"
+        for nummer, schluessel in enumerate(
+                (s for s in fehlend if s != manifest_schluessel), start=1):
+            angabe = angaben[schluessel]
+            von.client.download(schluessel, pfad)
+            sha256, md5 = sha_und_md5(pfad)
+            if sha256 != angabe.get("sha256"):
+                raise KopierFehler(
+                    f"{ort(von)}/{schluessel}: SHA-256 stimmt nicht mit "
+                    f"{releases.RELEASE_MANIFEST} - nichts davon hochgeladen")
+            nach.client.upload(schluessel, pfad)
+            oben = nach.client.head(schluessel)
+            if oben is None or oben.size != angabe.get("bytes") or oben.etag.strip('"') != md5:
+                raise KopierFehler(f"{ort(nach)}/{schluessel}: nach dem Hochladen nicht dieselben Bytes")
+            pfad.unlink()
+            aus(f"  {nummer}: {schluessel.removeprefix(rel + '/')} ({angabe.get('bytes')} Bytes)")
+    if manifest_schluessel in fehlend:
+        nach.client.put(manifest_schluessel, von.client.get(manifest_schluessel))
 
 
 def main(argv: list[str] | None = None, *, von: Storage | None = None,

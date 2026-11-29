@@ -1314,6 +1314,15 @@ mit dem grösseren Zeitweiligen **2'464 von 4'325 MiB**. Seither tritt auch der
 Tunnel dem Stapelnetz bei, damit die Steuerung Kibana fragen kann. Die
 Steuerung selbst liegt nur im Stapelnetz und nicht im fremden Netz `proxy`.
 
+**Noch am 29.11.2026 kommt der ganze Start dazu** (Knopf „Ganzer Start mit
+aktuellem Release“): Die Steuerung kopiert das Release selbst in den Eimer der
+Probe. Über `publish_files` hätte das 417 MiB Spitze gekostet, weil es jede
+Datei ganz in den Speicher liest; `tools/kopiere_release.py` kopiert seither
+Datei für Datei über die Platte (`S3Client.upload`) und braucht lokal 92 MiB.
+Grenze 192 MiB: 1'088 + 192 = **1'280 MiB** dauernd, mit dem grösseren
+Zeitweiligen **2'560 von 4'325 MiB**. Platz für die eine Datei unterwegs gibt
+das Volume `kibana-steuerung-arbeit`, denn ein tmpfs zählte zum Speicher.
+
 **Die eine Voraussetzung, die nicht in dieser Datei steht:** cadvisor muss auf
 **256 MiB** gedeckelt werden. Es belegt heute 1'047 MiB — 29 % des gesamten
 Containerspeichers und mehr als jeder andere Dienst. Ohne diese Deckelung

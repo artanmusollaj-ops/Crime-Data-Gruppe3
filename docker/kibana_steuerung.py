@@ -27,14 +27,39 @@ Access-Anmeldung wie die Seite.
 * ``POST /kibana-steuerung/starten`` startet die VM, aber nur, wenn sie aus
   ist. Kibana kommt dann mit dem zuletzt geladenen Release wieder: Die
   Dienste auf der VM tragen ``restart: unless-stopped``.
+* ``POST /kibana-steuerung/ganzer-start`` (seit 29.11.2026) bringt das
+  aktuelle Release des Servers nach Kibana, siehe unten.
 * Stoppen kann er nicht. Die VM stoppt jeden Abend um 20:00 von selbst
   (``docker/gcp-aufbauen.sh``, Abendstopp).
+
+**Der ganze Start.** Drei Schritte, im Hintergrund:
+
+1. ``tools/kopiere_release.py`` kopiert das aktuelle Release aus dem Eimer
+   des Servers in den Eimer der Probe und legt dort ``AKTUELL.json`` um -
+   dasselbe Werkzeug, das ``docker/gcp-starten.sh --nur-kibana`` ruft,
+   eingehängt wie dieses Skript. Datei für Datei über ``/arbeit``, damit
+   keine Datei ganz im Speicher liegt (gemessen 92 MiB Spitze statt 417).
+2. Das Metadatum ``kibana-auftrag`` der VM bekommt ``<release> <UTC-Zeit>``;
+   ist die VM aus, startet er sie.
+3. Auf der VM wartet ``docker/gcp-kibana-auftrag.sh`` auf genau dieses
+   Metadatum und lädt Elasticsearch und Kibana neu (die Befehle von
+   ``--nur-kibana``). Den Fortschritt schreibt es in die Gastattribute
+   ``urbancrime/*``; ``/stand`` liest sie und zeigt ``lädt``, ``fertig``
+   oder ``fehler``.
+
+Ein Auftrag mit Zeitstempel statt nur der Kennung, damit ein zweiter
+Druck mit demselben Release wieder lädt, etwa nach einem Fehler.
 
 **Das Konto.** Er meldet sich mit einem eigenen Dienstkonto an, nicht mit
 dem des Tunnels. Das Tunnelkonto darf mit Absicht nur den Tunnel öffnen und
 die VM lesen. Das Steuerungskonto trägt eine eigene Rolle mit genau
-``compute.instances.get`` und ``compute.instances.start``, gebunden an die
-eine VM (``docker/gcp-aufbauen.sh``, ``steuerung_anlegen``). Der Schlüssel
+``compute.instances.get`` und ``compute.instances.start``, seit dem ganzen
+Start auch ``compute.instances.setMetadata`` und
+``compute.instances.getGuestAttributes``, gebunden an die eine VM
+(``docker/gcp-aufbauen.sh``, ``steuerung_anlegen``). ``setMetadata`` reicht
+weiter, als der Name sagt: Wer es hat, kann auch das Startskript der VM
+ersetzen. Der Schlüssel liegt deshalb nur auf ``srv01``, wie die Zugangsdaten
+des Eimers, und der Code hier setzt nur ``kibana-auftrag``. Der Schlüssel
 kommt base64-kodiert aus ``GCP_STEUERUNG_SCHLUESSEL`` und wird nie
 ausgegeben. Fehlt er, meldet ``/stand`` das, und der Knopf bleibt aus.
 
@@ -49,6 +74,8 @@ Quellen: Google, "Using OAuth 2.0 for Server to Server Applications"
 für die signierte Anmeldung eines Dienstkontos; Compute Engine API,
 "instances.get" und "instances.start"
 (https://cloud.google.com/compute/docs/reference/rest/v1/instances);
+Compute Engine API, "instances.setMetadata" und "Setting and querying guest
+attributes" (https://cloud.google.com/compute/docs/metadata/manage-guest-attributes);
 Kibana, "Console API" (``/api/console/proxy``) und "Get status"
 (``/api/status``).
 """
@@ -57,10 +84,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import io
 import json
 import logging
 import os
 import re
+import sys
 import threading
 import time
 import urllib.error
@@ -80,6 +109,16 @@ UMFANG = "https://www.googleapis.com/auth/compute"
 AUS = {"TERMINATED", "STOPPED", "SUSPENDED"}
 #: Zustände auf dem Weg nach oben.
 STARTET = {"PROVISIONING", "STAGING", "REPAIRING"}
+#: Zustände auf dem Weg nach unten - kein Auftrag, er ginge verloren.
+STOPPT = {"STOPPING", "SUSPENDING"}
+#: Das Metadatum, auf das ``docker/gcp-kibana-auftrag.sh`` auf der VM wartet.
+AUFTRAG = "kibana-auftrag"
+#: Der Namensraum der Gastattribute, in die die VM ihren Fortschritt schreibt.
+GAST = "urbancrime"
+#: Die Phasen der VM (ASCII in den Gastattributen) und ihre Anzeige.
+GAST_PHASEN = {"laedt": "lädt", "fertig": "fertig", "fehler": "fehler"}
+#: Wo tools/kopiere_release.py und vergleiche_releases.py eingehängt sind.
+WERKZEUGE = "/usr/local/lib/urbancrime-werkzeuge"
 
 #: Ein Aufruf über das Netz, austauschbar für Tests:
 #: (methode, adresse, kopfzeilen, körper, zeitlimit) -> (status, körper).
@@ -153,10 +192,15 @@ class Google:
             self._token = (daten["access_token"], jetzt + int(daten.get("expires_in", 3600)))
             return self._token[0]
 
-    def _aufruf(self, methode: str, adresse: str) -> dict:
-        status, antwort = self.abruf(
-            methode, adresse, {"Authorization": f"Bearer {self.token()}"},
-            b"" if methode == "POST" else None, 15)
+    def _aufruf(self, methode: str, adresse: str, daten: dict | None = None) -> dict:
+        kopf = {"Authorization": f"Bearer {self.token()}"}
+        koerper = None
+        if daten is not None:
+            kopf["Content-Type"] = "application/json"
+            koerper = json.dumps(daten).encode()
+        elif methode == "POST":
+            koerper = b""
+        status, antwort = self.abruf(methode, adresse, kopf, koerper, 15)
         if status == 403:
             raise SteuerungsFehler(
                 "Das Steuerungskonto darf das nicht - Rolle in Google Cloud prüfen")
@@ -170,6 +214,31 @@ class Google:
 
     def starten(self) -> None:
         self._aufruf("POST", f"{self.instanz}/start")
+
+    def metadatum_setzen(self, schluessel: str, wert: str) -> None:
+        """Ein Metadatum setzen, alle anderen unverändert.
+
+        ``setMetadata`` ersetzt die ganze Liste und verlangt den
+        Fingerabdruck des Stands, den es ersetzt. Gelesen wird deshalb erst
+        die Instanz; ein gleichzeitiger Schreiber liesse den Aufruf mit 412
+        scheitern, statt still ein Metadatum zu verlieren.
+        """
+        metadaten = self._aufruf("GET", self.instanz).get("metadata") or {}
+        eintraege = [e for e in metadaten.get("items") or [] if e.get("key") != schluessel]
+        eintraege.append({"key": schluessel, "value": wert})
+        self._aufruf("POST", f"{self.instanz}/setMetadata",
+                     {"fingerprint": metadaten.get("fingerprint"), "items": eintraege})
+
+    def gastattribute(self) -> dict[str, str]:
+        """Was die VM unter ``urbancrime/`` meldet; leer, wenn nichts oder nicht lesbar."""
+        try:
+            antwort = self._aufruf(
+                "GET", f"{self.instanz}/getGuestAttributes?queryPath={GAST}%2F")
+        except (SteuerungsFehler, ValueError):
+            return {}
+        eintraege = (antwort.get("queryValue") or {}).get("items") or []
+        return {e["key"]: e.get("value", "") for e in eintraege
+                if e.get("namespace") == GAST and "key" in e}
 
 
 def kibana_stand(kibana_url: str, abruf: Abruf = netz) -> dict[str, Any]:
@@ -222,25 +291,88 @@ def verdichte(release_id: str) -> str:
     return re.sub(r"[^0-9A-Za-z]", "", release_id).lower()
 
 
+#: Kopiert das aktuelle Release in den Eimer der Probe und gibt seine Kennung
+#: zurück; das Argument nimmt die Fortschrittszeilen.
+Kopierer = Callable[[Callable[[str], None]], str]
+
+#: Die Variablen der Ablage des Servers, aus denen die Quelle entsteht.
+ABLAGE = ("STORAGE_BACKEND", "S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY",
+          "AWS_REQUEST_CHECKSUM_CALCULATION", "AWS_RESPONSE_CHECKSUM_VALIDATION")
+
+
+def kopierer_aus(umgebung: Mapping[str, str]) -> Kopierer | None:
+    """Der Kopierschritt aus der Umgebung - oder None, wenn das Ziel fehlt.
+
+    Die Quelle ist die Ablage des Servers (``S3_*``, wie jeder Dienst des
+    Stapels). Das Ziel steht base64-kodiert in ``GCP_PROBE_ABLAGE``: die
+    ``hmac.env`` von ``docker/gcp-aufbauen.sh``, deren Schlüssel nur auf den
+    Eimer der Probe berechtigt ist. Beide Werte gehen nie in eine Ausgabe.
+    """
+    roh = (umgebung.get("GCP_PROBE_ABLAGE") or "").strip()
+    if not roh:
+        return None
+    from dotenv import dotenv_values
+
+    try:
+        ziel = {k: v for k, v in dotenv_values(
+            stream=io.StringIO(base64.b64decode(roh, validate=True).decode("utf-8"))).items()
+            if v is not None}
+    except (ValueError, UnicodeDecodeError) as fehler:
+        raise SteuerungsFehler("GCP_PROBE_ABLAGE ist keine base64-kodierte .env") from fehler
+    quelle = {k: umgebung[k] for k in ABLAGE if umgebung.get(k)}
+    werkzeuge = umgebung.get("KIBANA_WERKZEUGE") or WERKZEUGE
+
+    def kopiere(aus: Callable[[str], None]) -> str:
+        if werkzeuge not in sys.path:
+            sys.path.insert(0, werkzeuge)
+        import kopiere_release as kr
+        from vergleiche_releases import ablage
+
+        # Die Prüfsummen-Schalter liest botocore aus der Umgebung des Prozesses
+        # (wie lies_env in vergleiche_releases); Google Cloud braucht sie.
+        for name in ABLAGE[5:]:
+            if ziel.get(name):
+                os.environ.setdefault(name, ziel[name])
+        von, nach = ablage(quelle, "Server"), ablage(ziel, "Probe")
+        kennung = kr.lies_release(von, "aktuell")["release_id"]
+        kr.ausfuehren(von, nach, release=kennung, aus=aus)
+        return kennung
+
+    return kopiere
+
+
+def jetzt_utc() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
 class Steuerung:
     """Zustand ermitteln und starten - ohne HTTP-Server, damit es prüfbar bleibt."""
 
     def __init__(self, google: Google | None, kibana_url: str, abruf: Abruf = netz,
-                 fehler: str | None = None):
+                 fehler: str | None = None, kopierer: Kopierer | None = None,
+                 im_hintergrund: Callable[[Callable[[], None]], None] | None = None,
+                 uhr: Callable[[], str] = jetzt_utc):
         self.google, self.kibana_url, self.abruf = google, kibana_url, abruf
-        self.fehler = fehler
+        self.fehler, self.kopierer, self.uhr = fehler, kopierer, uhr
+        self.im_hintergrund = im_hintergrund or (
+            lambda arbeit: threading.Thread(target=arbeit, daemon=True).start())
+        #: Der eigene Teil des laufenden ganzen Starts: kopiert, übergeben, fehler.
+        self.auftrag: dict[str, Any] | None = None
+        self._sperre = threading.Lock()
 
     def stand(self) -> dict[str, Any]:
         if self.google is None:
             return {"vm": None, "phase": "nicht eingerichtet", "kibana": None,
                     "release": None, "starten_moeglich": False,
+                    "ganzer_start_moeglich": False, "auftrag": None,
                     "meldung": self.fehler or "Kein Steuerungskonto eingerichtet "
                     "(GCP_STEUERUNG_SCHLUESSEL fehlt)."}
         try:
             vm = self.google.zustand()
         except SteuerungsFehler as fehler:
             return {"vm": None, "phase": "unbekannt", "kibana": None, "release": None,
-                    "starten_moeglich": False, "meldung": str(fehler)}
+                    "starten_moeglich": False, "ganzer_start_moeglich": False,
+                    "auftrag": self.auftrag_stand(None), "meldung": str(fehler)}
         kibana = (kibana_stand(self.kibana_url, self.abruf) if vm == "RUNNING"
                   else {"bereit": False, "index": None})
         if vm in AUS:
@@ -251,9 +383,42 @@ class Steuerung:
             phase = "läuft"
         else:
             phase = "stoppt" if vm in {"STOPPING", "SUSPENDING"} else "unbekannt"
+        auftrag = self.auftrag_stand(vm)
+        laeuft = bool(auftrag) and auftrag["phase"] in {"kopiert", "übergeben", "lädt"}
         return {"vm": vm, "phase": phase, "kibana": kibana["bereit"],
                 "release": release_im_index(kibana["index"]),
-                "starten_moeglich": vm in AUS, "meldung": None}
+                "starten_moeglich": vm in AUS and not laeuft,
+                "ganzer_start_moeglich": (self.kopierer is not None and vm not in STOPPT
+                                          and not laeuft),
+                "auftrag": auftrag, "meldung": None}
+
+    def auftrag_stand(self, vm: str | None) -> dict[str, Any] | None:
+        """Wie weit der ganze Start ist: der eigene Teil, dann der der VM.
+
+        Solange kopiert wird oder die VM den Auftrag noch nicht aufgenommen
+        hat, gilt der eigene Stand. Hat sie ihn aufgenommen (dieselbe
+        Kennung in den Gastattributen), gilt ihrer - und mit ``fertig`` oder
+        ``fehler`` ist der eigene erledigt. Meldet die VM einen älteren
+        Auftrag, steht er als der zuletzt geladene da.
+        """
+        with self._sperre:
+            eigener = dict(self.auftrag) if self.auftrag else None
+        if eigener and eigener["phase"] in {"kopiert", "fehler"}:
+            return eigener
+        gast = self.google.gastattribute() if self.google and vm == "RUNNING" else {}
+        kennung = gast.get("auftrag", "")
+        if eigener and kennung != eigener.get("kennung"):
+            return eigener
+        if not kennung:
+            return eigener
+        phase = GAST_PHASEN.get(gast.get("phase", ""), "unbekannt")
+        if eigener and phase in {"fertig", "fehler"}:
+            with self._sperre:
+                if self.auftrag and self.auftrag.get("kennung") == kennung:
+                    self.auftrag = None
+        return {"phase": phase, "release": kennung.split(" ")[0],
+                "verdichtet": verdichte(kennung.split(" ")[0]), "kennung": kennung,
+                "seit": gast.get("seit") or None, "meldung": gast.get("meldung") or None}
 
     def starten(self, wer: str) -> dict[str, Any]:
         if self.google is None:
@@ -265,6 +430,45 @@ class Steuerung:
         self.google.starten()
         return {"gestartet": True}
 
+    def ganzer_start(self, wer: str) -> dict[str, Any]:
+        """Release kopieren, Auftrag setzen, VM starten - angenommen sofort, getan im Hintergrund."""
+        if self.google is None:
+            raise SteuerungsFehler(self.fehler or "Kein Steuerungskonto eingerichtet.")
+        if self.kopierer is None:
+            raise SteuerungsFehler("Kein Zugang zum Eimer der Probe eingerichtet "
+                                   "(GCP_PROBE_ABLAGE fehlt).")
+        vm = self.google.zustand()
+        if vm in STOPPT:
+            raise SteuerungsFehler(f"Die VM wird gerade gestoppt ({vm}); danach noch einmal.")
+        with self._sperre:
+            if self.auftrag and self.auftrag["phase"] in {"kopiert", "übergeben"}:
+                raise SteuerungsFehler("Ein ganzer Start läuft schon.")
+            self.auftrag = {"phase": "kopiert", "release": None, "verdichtet": None,
+                            "kennung": None, "seit": self.uhr(), "meldung": None}
+        _log.warning("Ganzer Start von %s (VM %s)", wer or "unbekannt", vm)
+        self.im_hintergrund(self._ganzer_start)
+        return {"angenommen": True}
+
+    def _setze(self, **werte: Any) -> None:
+        with self._sperre:
+            if self.auftrag is not None:
+                self.auftrag.update(werte)
+
+    def _ganzer_start(self) -> None:
+        assert self.google is not None and self.kopierer is not None
+        try:
+            release = self.kopierer(lambda zeile: _log.info("kopiere_release: %s", zeile))
+            kennung = f"{release} {self.uhr()}"
+            self._setze(release=release, verdichtet=verdichte(release))
+            self.google.metadatum_setzen(AUFTRAG, kennung)
+            if self.google.zustand() in AUS:
+                self.google.starten()
+            self._setze(phase="übergeben", kennung=kennung, seit=self.uhr())
+            _log.warning("Ganzer Start: Auftrag %s an die VM übergeben", kennung)
+        except Exception as fehler:  # noqa: BLE001 - jeder Grund landet auf der Karte
+            _log.exception("Ganzer Start gescheitert")
+            self._setze(phase="fehler", meldung=str(fehler)[:300] or type(fehler).__name__)
+
 
 def steuerung_aus(umgebung: Mapping[str, str] | None = None,
                   abruf: Abruf = netz) -> Steuerung:
@@ -272,6 +476,7 @@ def steuerung_aus(umgebung: Mapping[str, str] | None = None,
     kibana = (umgebung.get("KIBANA_URL") or "http://kibana:5601").rstrip("/")
     try:
         schluessel = schluessel_aus(umgebung)
+        kopierer = kopierer_aus(umgebung)
     except SteuerungsFehler as fehler:
         return Steuerung(None, kibana, abruf, fehler=str(fehler))
     if schluessel is None:
@@ -279,7 +484,7 @@ def steuerung_aus(umgebung: Mapping[str, str] | None = None,
     google = Google(schluessel, umgebung.get("GCP_PROJEKT", "urbancrime"),
                     umgebung.get("GCP_ZONE", "europe-west6-a"),
                     umgebung.get("GCP_VM", "urbancrime-probe"), abruf)
-    return Steuerung(google, kibana, abruf)
+    return Steuerung(google, kibana, abruf, kopierer=kopierer)
 
 
 def handler_fuer(steuerung: Steuerung) -> type[BaseHTTPRequestHandler]:
@@ -304,15 +509,18 @@ def handler_fuer(steuerung: Steuerung) -> type[BaseHTTPRequestHandler]:
                 self._json(404, {"fehler": "unbekannt"})
 
         def do_POST(self) -> None:  # noqa: N802
-            if self.path != f"{PFAD}/starten":
+            aktionen = {f"{PFAD}/starten": ("starten", steuerung.starten),
+                        f"{PFAD}/ganzer-start": ("ganzer-start", steuerung.ganzer_start)}
+            if self.path not in aktionen:
                 self._json(404, {"fehler": "unbekannt"})
                 return
-            if self.headers.get(KOPF) != "starten":
-                self._json(403, {"fehler": f"Kopf {KOPF} fehlt"})
+            wert, aktion = aktionen[self.path]
+            if self.headers.get(KOPF) != wert:
+                self._json(403, {"fehler": f"Kopf {KOPF}: {wert} fehlt"})
                 return
             wer = self.headers.get("Cf-Access-Authenticated-User-Email", "")
             try:
-                self._json(202, steuerung.starten(wer))
+                self._json(202, aktion(wer))
             except SteuerungsFehler as fehler:
                 self._json(409, {"fehler": str(fehler)})
 
