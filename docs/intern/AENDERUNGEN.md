@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'645** |
+| Tests | **3'646** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,26 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 29.11.2026 · Die Startseite nennt das Datum des Release statt seiner Kennung (Branch `startseite-release-datum`)
+
+Seit dem verwalteten Betrieb (28.11.2026) heissen Releases
+`approved-<hash>-<hash>`. Auf der Startseite standen Kopf, Einleitung und die
+Kibana-Karte deshalb mit einer Kennung von 50 Zeichen, die niemandem etwas sagt.
+In der Karte lief sie zudem über den Rand. Jetzt steht dort das Datum aus
+`created_at_utc` in `release.json`, etwa „Release vom 28.11.2026, 16:14 UTC“.
+UTC und nicht Zürcher Zeit, damit die Seite an nichts als dem Release hängt.
+Die Kennung bleibt in der Faktentabelle, in der Fusszeile und als `title` der
+Plakette im Kopf.
+
+Die Karte nennt das Release, das Kibana zeigt. Ist es das der Seite, steht dort
+dessen Datum. Bei einer alten Zeitstempel-Kennung liest die Karte das Datum aus
+der Kennung, sonst steht „ein anderes Release“. Im Browser mit nachgestellten
+Antworten geprüft. `docs/einstieg.html` ist neu erzeugt, die Änderung betrifft
+nur Titel, Kopf und Einleitung. Neuer Test
+`test_das_datum_des_release_kommt_aus_release_json`.
+
+Tests 3'646 (+1), Standardauswahl 3'534.
 
 ## 29.11.2026 · Der erste ganze Start: zwei Fehler behoben (Branch `kibana-auftrag-ohne-home`)
 
