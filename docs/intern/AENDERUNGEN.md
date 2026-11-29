@@ -154,7 +154,7 @@ ausführt.
   MiB, mit dem grösseren Zeitweiligen 2'560 von 4'325.
 - **Nachgeführt:** `storage-architektur.md` §16 (Rechnung), `vorfuehrung.md`,
   `.env.example`, die Referenz. Die Testzahlen in README, Konzept,
-  Architektur, Leistungsnachweisen und `AGENTS.md` (dort noch 3'521).
+  Architektur, Einseiter und Leistungsnachweisen.
 
 Tests 3'644 (+25), Standardauswahl 3'532: 13 neue in
 `test_kibana_steuerung.py` gegen die nachgebildete Google-API (Kopieren,
