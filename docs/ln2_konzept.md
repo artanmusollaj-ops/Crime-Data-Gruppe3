@@ -160,19 +160,25 @@ Verarbeitung, Zeit, Deliktschema, Wiederherstellbarkeit, Technik:
 
 Je Frage eine Hypothese, alle falsifizierbar, alle mit einem Verfahren aus dem
 Modul prüfbar, alle mit den vorliegenden Daten durchführbar. Die Spalte
-„Ergebnis" ist die Beantwortung aus Kapitel 11 der Abgabe: **Alle sechs halten,
-zwei mit Einschränkung.** Der Rechenweg steht in
+„Ergebnis" folgt der Beantwortung aus Kapitel 11 der LN1-Abgabe, mit den
+Werten von heute: **Alle sechs halten, zwei mit Einschränkung.** Der Rechenweg steht in
 [`../notebooks/36_hypothesen.ipynb`](../notebooks/36_hypothesen.ipynb), das jede
 Zahl darin selbst nachrechnet.
+
+**Nachgemessen auf sechs Jahrgängen (Nachweis vom 26.11.2026).** LN1 mass einen
+Jahrgang. Zwei Werte haben sich seither verschoben, die Ergebnisse nicht: Bei H4
+liegen heute 97,9 % der Zeilen unter mehrdeutiger Bezeichnung (LN1: 71 %), und
+`THEFT` deckt 12 statt 7 NIBRS-Codes ab. Bei H6 liegt der Median bei 109,1
+Sekunden (LN1: 27 bis 31), gegen ein Budget von 600.
 
 | | Hypothese | Ergebnis |
 | --- | --- | --- |
 | **H1** | Bei einem erfolgreichen Lauf entspricht die gelieferte Menge genau der vorab ermittelten Erwartungsmenge; bei Quellen ohne Identifikator-Menge tritt ein gleichwertiger Nachweis an ihre Stelle. | hält, wörtlich für Chicago und Detroit; die drei Referenzquellen belegen Vollständigkeit gleichwertig |
 | **H2** | Zweimalige Verarbeitung identischer Eingaben und Regeln erzeugt dieselben fachlichen Tabelleninhalte und Kennzahlen. | hält; drei Neubauten, sechs Tabellen, identischer sortierter Inhalt |
 | **H3** | Die lokale Tageszuordnung und die fachlichen Abfragegrenzen sind unabhängig von der Zeitzone des ausführenden Rechners. Nichtexistierende oder mehrdeutige lokale Quellzeiten werden ausdrücklich als Sonderfälle ausgewiesen. | hält in beiden Teilen; die Ausweisung wurde am 16.09.2026 ergänzt |
-| **H4** | Codebasierte und versionierte Zuordnungen machen mehr fachlich relevante Mehrdeutigkeiten sichtbar als eine alleinige Zuordnung nach Kategoriebezeichnung. | hält deutlich; 71 % der Zeilen unter mehrdeutiger Bezeichnung |
+| **H4** | Codebasierte und versionierte Zuordnungen machen mehr fachlich relevante Mehrdeutigkeiten sichtbar als eine alleinige Zuordnung nach Kategoriebezeichnung. | hält deutlich; 97,9 % der Zeilen unter mehrdeutiger Bezeichnung |
 | **H5** | Ein fixierter Eingabestand mit erhaltenen Referenzdateien, Code, Konfiguration und Abhängigkeiten liefert bei erneutem Aufbau dieselben fachlichen Ergebnisse. | hält für den gepinnten Stand; zweite Umgebung offen |
-| **H6** | Silver, Gold und Serving lassen sich auf dem festgelegten Referenzrechner in weniger als zehn Minuten aufbauen. | hält; Median 27 bis 31 Sekunden |
+| **H6** | Silver, Gold und Serving lassen sich auf dem festgelegten Referenzrechner in weniger als zehn Minuten aufbauen. | hält; Median 109,1 Sekunden gegen ein Budget von 600 |
 
 **Die Grenze des Nachweises gehört dazu** und steht in der Abgabe direkt unter
 dieser Tabelle: Der Vollständigkeitsnachweis aus H1 betrifft die

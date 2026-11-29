@@ -113,6 +113,45 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 29.11.2026 · H3 bis H6 in Konzept und Notebook 36 auf dem heutigen Stand (Branch `hypothesen-h4-h6-nachgezogen`)
+
+Beim Zusammenstellen der LN2-Dokumentation fiel auf: Konzept 3.3 und der Text
+von Notebook 36 nannten für H4 und H6 noch die Werte aus LN1, gemessen an
+einem Jahrgang. Die gespeicherten Ausgaben im Nachweis vom 26.11.2026
+(`2026-11-26_64122b1`) messen auf sechs Jahrgängen anderes. Die Ergebnisse der
+Hypothesen bleiben, nur die Werte haben sich verschoben.
+
+| | LN1, ein Jahrgang | Nachweis vom 26.11.2026 |
+| --- | --- | --- |
+| H4, Zeilen unter mehrdeutiger Bezeichnung | 71 % | 97,9 % |
+| H4, NIBRS-Codes unter `THEFT` | 7 | 12 |
+| H6, Median Silver bis Serving | 27 bis 31 s | 109,1 s, Budget 600 s |
+
+- **`ln2_konzept.md` 3.3:** Die Ergebnisspalte nennt die Werte von heute, ein
+  Absatz darüber stellt sie den LN1-Werten gegenüber.
+- **Notebook 36:** Der Text zu H4 und die Bilanz nennen keine feste Zahl mehr,
+  sondern verweisen auf die Messung darüber. Sonst stünde im HTML-Nachweis eine
+  Zahl neben einer Ausgabe, die anders lautet (`abgabestand.md`). Dazu war ein
+  Satz zu H6 falsch geworden: „rund eine Grössenordnung unter dem Budget" galt
+  für einen Jahrgang. Bei 109,1 gegen 600 Sekunden ist es ein Mehrfaches. Auch
+  der Satz zum Cachezustand nannte noch 62 MB und eine halbe Minute.
+
+- **Drei weitere veraltete Stellen in Notebook 36:**
+  - Die Einleitung zu H3 sagte noch „Der zweite [Teil] nicht“, das Ergebnis
+    darunter sagt seit dem 16.9.2026 das Gegenteil.
+  - Ergebnis und Bilanz zu H5 nannten die zweite Umgebung „noch offen“. Seit
+    dem 15.11.2026 ist sie in Google Cloud belegt, 12 von 13 Tabellen byteweise
+    gleich, gebaut aus Bronze (`storage-architektur.md` §17).
+  - „Was dieses Notebook nicht zeigt“ führte noch die Reproduktion auf einem
+    zweiten Rechner. Jetzt steht dort, dass das Notebook sie nicht selbst
+    misst, und wo der Beleg steht.
+
+Nicht angefasst ist `forschungsfragen.md`. Es ist aus dem LN1-PDF erzeugt und
+zitiert die damaligen Werte mit Absicht. Der Nachweis selbst wird am Abgabetag
+neu gebaut und zeigt dann den neuen Text.
+
+Die Testzahl bleibt.
+
 ## 29.11.2026 · Das README ist aufgeräumt, der Rest steht im Werkstattbuch (Branch `readme-aufgeraeumt`)
 
 Das README war auf 1'262 Zeilen gewachsen. Zu fast jeder Funktion standen
