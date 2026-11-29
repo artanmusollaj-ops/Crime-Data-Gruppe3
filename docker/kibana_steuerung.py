@@ -328,12 +328,20 @@ def kopierer_aus(umgebung: Mapping[str, str]) -> Kopierer | None:
         import kopiere_release as kr
         from vergleiche_releases import ablage
 
-        # Die Prüfsummen-Schalter liest botocore aus der Umgebung des Prozesses
-        # (wie lies_env in vergleiche_releases); Google Cloud braucht sie.
+        # **Erst die Quelle, dann die Schalter, dann das Ziel.** Die
+        # Prüfsummen-Schalter liest botocore beim Anlegen eines Clients aus der
+        # Umgebung des Prozesses; Google Cloud braucht "when_required". Bis zum
+        # 29.11.2026 galten sie auch für die Quelle: s3transfer holte dann in
+        # Teilbereichen (206), und SeaweedFS lehnte zwei solche Abrufe mit
+        # SignatureDoesNotMatch ab - der erste ganze Start brach daran ab. Mit
+        # der Vorgabe "when_supported" gingen alle 18 Transfers durch
+        # (Prüfprotokoll von SeaweedFS). kopiere_release.main hält dieselbe
+        # Reihenfolge, weil es die .env des Ziels erst nach der Quelle liest.
+        von = ablage(quelle, "Server")
         for name in ABLAGE[5:]:
             if ziel.get(name):
                 os.environ.setdefault(name, ziel[name])
-        von, nach = ablage(quelle, "Server"), ablage(ziel, "Probe")
+        nach = ablage(ziel, "Probe")
         kennung = kr.lies_release(von, "aktuell")["release_id"]
         kr.ausfuehren(von, nach, release=kennung, aus=aus)
         return kennung

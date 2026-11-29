@@ -1274,7 +1274,8 @@ fi
 
 
 def auftragslauf(tmp_path: Path, auftrag: str | None, laden_rc: int = 0,
-                 erledigt: str | None = None) -> tuple[subprocess.CompletedProcess, list[str], Path]:
+                 erledigt: str | None = None, ohne_home: bool = False,
+                 ) -> tuple[subprocess.CompletedProcess, list[str], Path]:
     werkzeug = tmp_path / "bin"
     werkzeug.mkdir(exist_ok=True)
     (werkzeug / "curl").write_text(FALSCHES_CURL, encoding="utf-8")
@@ -1291,6 +1292,8 @@ def auftragslauf(tmp_path: Path, auftrag: str | None, laden_rc: int = 0,
                FAKE_AUFTRAG=str(tmp_path / "auftrag"), FAKE_GAST=str(gast),
                KIBANA_AUFTRAG_ERLEDIGT=str(erledigt_datei),
                KIBANA_AUFTRAG_PROTOKOLL=str(tmp_path / "protokoll.log"))
+    if ohne_home:
+        env.pop("HOME", None)
     skript = (f'source "{AUFTRAG}"; laden() {{ echo "geladen"; echo "letzte Zeile"; '
               f'return {laden_rc}; }}; einmal')
     fertig = subprocess.run(["bash", "-c", skript], capture_output=True, text=True, env=env,
@@ -1326,3 +1329,12 @@ def test_ein_gescheitertes_laden_meldet_den_grund_und_gilt_als_erledigt(tmp_path
     assert fertig.returncode == 0, fertig.stderr
     assert "meldung=letzte Zeile" in gast and gast[-1] == "phase=fehler"
     assert erledigt.read_text(encoding="utf-8").strip() == "R1 t2"
+
+
+def test_der_auftragsdienst_laeuft_ohne_home(tmp_path, benutzbares_bash):
+    """Unter systemd fehlt HOME; am 29.11.2026 brach der Dienst daran ab."""
+    fertig, gast, _ = auftragslauf(tmp_path, "R1 t1", ohne_home=True)
+    assert fertig.returncode == 0, fertig.stderr
+    assert gast[-1] == "phase=fertig"
+    assert "Environment=HOME=/root" in AUFTRAG.read_text(encoding="utf-8")
+

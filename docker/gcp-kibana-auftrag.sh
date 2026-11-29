@@ -34,6 +34,10 @@
 set -Eeuo pipefail
 
 SKRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Unter systemd gibt es kein HOME, und gcp-gemeinsam.sh liest es (GCP_ZUSTAND)
+# unter "set -u". Am 29.11.2026 brach der Dienst auf der VM daran ab, bevor er
+# irgendetwas tat ("HOME: unbound variable"). Der Dienst laeuft als root.
+export HOME="${HOME:-/root}"
 # kibana_auf_vm_befehl und GCP_STAPEL_DIR; main von gcp-starten.sh laeuft
 # beim Einlesen nicht.
 # shellcheck source=docker/gcp-starten.sh
@@ -98,6 +102,7 @@ After=docker.service network-online.target
 Requires=docker.service
 
 [Service]
+Environment=HOME=/root
 ExecStart=/bin/bash ${SKRIPT_DIR}/gcp-kibana-auftrag.sh
 Restart=always
 RestartSec=30
