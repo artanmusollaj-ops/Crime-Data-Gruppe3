@@ -53,7 +53,7 @@ ABBILDER=(
 # `admin` und `dashboard` laufen dauernd auf dem Strecken-Abbild. Bis zum
 # 1.11.2026 fehlte `admin` hier, und die Konsole lief nach einem Einsetzen
 # auf dem alten Abbild weiter, bis jemand `up -d admin` tippte.
-NEUSTART_DIENSTE=("jupyter" "admin" "dashboard")
+NEUSTART_DIENSTE=("jupyter" "admin" "dashboard" "kibana-steuerung")
 NEUSTART_PROFIL="analyse"
 
 compose() {

@@ -75,6 +75,11 @@ GCP_KONTO_NAME="${GCP_VM}-speicher"
 # Das Konto des Tunneldienstes: darf einen IAP-Tunnel auf Port 5601 oeffnen
 # und die eine VM sehen, sonst nichts - kein SSH, kein Eimer.
 GCP_TUNNEL_NAME="${GCP_VM}-tunnel"
+# Seit 29.11.2026: das Konto der Kibana-Steuerung auf srv01
+# (serving.kibana_steuerung) und seine eigene Rolle. Getrennt vom Tunnelkonto,
+# das mit Absicht weder starten noch stoppen darf.
+GCP_STEUERUNG_NAME="${GCP_VM}-steuerung"
+GCP_STEUERUNG_ROLLE="urbancrimeKibanaSteuerung"
 GCP_BUDGET_NAME="${GCP_VM}-budget"
 # Der einzige Weg herein: SSH ueber Identity-Aware Proxy. Das ist der
 # Adressbereich, aus dem IAP die Verbindungen aufbaut (Google-Dokumentation
@@ -166,6 +171,15 @@ tunnel_email() {
 # Wohin der Schluessel des Tunnelkontos kommt (Modus 600).
 tunnel_schluessel() {
     printf '%s/tunnel-schluessel.json\n' "${GCP_ZUSTAND}"
+}
+
+steuerung_email() {
+    printf '%s@%s.iam.gserviceaccount.com\n' "${GCP_STEUERUNG_NAME}" "${GCP_PROJEKT}"
+}
+
+# Wohin der Schluessel des Steuerungskontos kommt (Modus 600).
+steuerung_schluessel() {
+    printf '%s/steuerung-schluessel.json\n' "${GCP_ZUSTAND}"
 }
 
 # Der Zustand der VM: RUNNING, TERMINATED, ... oder leer, wenn es sie nicht

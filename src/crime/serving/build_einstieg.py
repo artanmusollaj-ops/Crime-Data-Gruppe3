@@ -305,7 +305,18 @@ def dienste(fassung: str = "lokal",
      None, None),
     )
 
-    return elastic + (dashboard,) + (
+    # Seit dem 29.11.2026 auf dem Server: Kibana aus der Probe der
+    # Vorführung, mit Stand und Startknopf (docker/kibana_steuerung.py), und keine
+    # DuckDB-Karte mehr. Sie verwies dort nur auf die Dokumentation im Netz;
+    # die Sichten liegen auf dem Server nicht zum Öffnen bereit.
+    kibana_vorfuehrung = (
+        "Kibana", web("kibana", "/app/dashboards", 15601), "Die Vorführung",
+        f"Die {bretter} Kibana-Bretter, geladen in Elasticsearch auf der "
+        "Probe-VM der Vorführung und über diesen Server erreichbar. Kibana "
+        "läuft nicht dauernd: Die VM ist meist aus und stoppt jeden Abend um "
+        "20:00 von selbst. Ein Start kostet rund 0,09 $ je Stunde.",
+        None, None)
+    duckdb = (
     ("DuckDB", "https://duckdb.org/docs/stable/clients/cli/overview",
      "SQL über den Stern, mit Joins",
      "Für alles, was nicht auf einem Brett steht."
@@ -317,7 +328,9 @@ def dienste(fassung: str = "lokal",
      "Parquet-Dateien — keine Kopie, kein Dienst.",
      "SELECT reporting_city,\n       nibrs_family,\n       count(*) AS n\n"
      "FROM fact_offense\nGROUP BY 1, 2\nORDER BY n DESC\nLIMIT 10",
-     None),
+     None),)
+    vorne = (kibana_vorfuehrung,) if server else duckdb
+    return elastic + (dashboard,) + vorne + (
     ("Jupyter", web("jupyter", "/lab", 8888), "Notebooks, lesend",
      "Die drei belegenden Notebooks auf dem Release: Sternschema, Kontrollen, "
      "Quellbewegung. <code>data/</code> hängt schreibgeschützt, gelesen wird "
@@ -637,6 +650,108 @@ def abschnitt_guete(guete: list[tuple]) -> str:
                      "Gold entsteht nur, wenn jede Stadt jede Schwelle hält.")
 
 
+def kibana_steuerung(url: str, kennung: str) -> str:
+    """Link, Stand und Startknopf für Kibana - der Stand kommt erst im Browser.
+
+    Die Seite selbst behauptet keinen Dienstzustand
+    (``test_die_seite_verspricht_keinen_dienstzustand``): Sie wird beim
+    Datenlauf erzeugt, und ein eingefrorenes „läuft" wäre Tage später falsch.
+    Das kleine Skript fragt deshalb beim Öffnen und danach alle 15 Sekunden
+    ``/kibana-steuerung/stand`` (``docker/kibana_steuerung.py``). Ohne Skript
+    bleibt ein Verweis und der Satz, dass der Stand fehlt.
+
+    Der Verweis ist erst bereit, wenn Kibana ``available`` meldet. Ein
+    früherer Aufruf lädt halbe Bundles in den Zwischenspeicher von Cloudflare
+    (17.11.2026, ``vorfuehrung.md``).
+    """
+    from serving.load_elasticsearch import indexname
+
+    # Das Release, wie es im Indexnamen hinter dem Alias steht. Die Steuerung
+    # meldet Kibanas Release in derselben Form, verglichen wird verdichtet.
+    verdichtet = indexname(kennung).removeprefix("fact_offense-")
+    # Die Stilregeln stehen hier und nicht im Kopf der Seite: Sie gelten nur
+    # für die Serverfassung, und die lokale Fassung (docs/einstieg.html)
+    # bleibt so byteweise, wie sie war.
+    return f"""<style>
+  .ks p {{ margin:0 0 10px; }}
+  .ks .ks-stand {{ color:var(--text); font-weight:600; }}
+  .ks a.knopf[aria-disabled="true"] {{ background:#9aa7b8; cursor:not-allowed; }}
+  .ks .ks-knopf {{ font:inherit; padding:7px 14px; border-radius:6px; cursor:pointer;
+                  border:1px solid var(--blau); background:#fff; color:var(--blau);
+                  margin-left:8px; }}
+  .ks .ks-knopf:disabled {{ border-color:#cbd3dd; color:#9aa7b8; cursor:not-allowed; }}
+  .ks .ks-hinweis {{ font-size:12px; }}
+</style>
+<div class="ks" id="kibana-steuerung" data-release="{html.escape(verdichtet)}">
+<p class="ks-stand" aria-live="polite">Der Stand von Kibana wird abgefragt …</p>
+<p class="ks-knoepfe"><a class="knopf ks-oeffnen" href="{html.escape(url)}" aria-disabled="true">Kibana öffnen</a>
+<button type="button" class="ks-knopf" data-art="vm" disabled>VM starten</button></p>
+<p class="ks-hinweis">„VM starten“ bringt Kibana nach rund drei Minuten mit dem Release,
+das zuletzt geladen war.</p>
+</div>
+<script>
+(() => {{
+  const kasten = document.getElementById("kibana-steuerung");
+  const aktuell = kasten.dataset.release;
+  const stand = kasten.querySelector(".ks-stand");
+  const oeffnen = kasten.querySelector(".ks-oeffnen");
+  const knopf = kasten.querySelector('button[data-art="vm"]');
+  const lesbar = (r) => {{
+    const m = /^(\d{{4}})(\d\d)(\d\d)t(\d\d)(\d\d)(\d\d)z$/.exec(r || "");
+    return m ? `${{m[1]}}-${{m[2]}}-${{m[3]}}T${{m[4]}}-${{m[5]}}-${{m[6]}}Z` : (r || "unbekannt");
+  }};
+  const zeige = (s) => {{
+    let satz;
+    if (s.phase === "läuft") {{
+      satz = "Kibana läuft und zeigt das Release " + lesbar(s.release)
+        + (s.release === aktuell ? " – das aktuelle." : " – nicht das aktuelle dieser Seite.");
+    }} else if (s.phase === "startet") {{
+      satz = "Kibana startet. Das dauert rund drei Minuten; die Seite fragt von selbst nach.";
+    }} else if (s.phase === "aus") {{
+      satz = "Kibana ist aus.";
+    }} else if (s.phase === "stoppt") {{
+      satz = "Die VM wird gerade gestoppt.";
+    }} else {{
+      satz = "Der Stand ist nicht bekannt. " + (s.meldung || "");
+    }}
+    stand.textContent = satz;
+    kasten.dataset.phase = s.phase;
+    const bereit = s.phase === "läuft";
+    oeffnen.setAttribute("aria-disabled", String(!bereit));
+    knopf.disabled = !s.starten_moeglich;
+  }};
+  const frage = async () => {{
+    try {{
+      const antwort = await fetch("/kibana-steuerung/stand", {{ cache: "no-store" }});
+      zeige(await antwort.json());
+    }} catch (fehler) {{
+      zeige({{ phase: "unbekannt", meldung: "Die Steuerung antwortet nicht." }});
+    }}
+  }};
+  oeffnen.addEventListener("click", (ereignis) => {{
+    if (oeffnen.getAttribute("aria-disabled") === "true") ereignis.preventDefault();
+  }});
+  knopf.addEventListener("click", async () => {{
+    knopf.disabled = true;
+    stand.textContent = "Die VM wird gestartet …";
+    try {{
+      const antwort = await fetch("/kibana-steuerung/starten", {{
+        method: "POST", headers: {{ "X-Kibana-Steuerung": "starten" }} }});
+      if (!antwort.ok) {{
+        const daten = await antwort.json().catch(() => ({{}}));
+        stand.textContent = "Start abgelehnt: " + (daten.fehler || antwort.status);
+      }}
+    }} catch (fehler) {{
+      stand.textContent = "Start nicht möglich: Die Steuerung antwortet nicht.";
+    }}
+    setTimeout(frage, 3000);
+  }});
+  frage();
+  setInterval(frage, 15000);
+}})();
+</script>"""
+
+
 def seite(kennung: str, manifest: dict, mass: dict,
           fassung: str = "lokal",
           umgebung: Mapping[str, str] | None = None) -> str:
@@ -677,7 +792,9 @@ def seite(kennung: str, manifest: dict, mass: dict,
     for eintrag in zugaenge:
         name, url, rolle, text, beispiel, vermerk = eintrag
         block = f"<pre>{html.escape(beispiel)}</pre>" if beispiel else ""
-        if url:
+        if fassung == "server" and name == "Kibana":
+            fuss = kibana_steuerung(url, kennung)
+        elif url:
             fuss = (f'<a class="knopf" href="{html.escape(url)}">'
                     f"{html.escape(name)} öffnen</a>")
         else:
@@ -705,8 +822,7 @@ def seite(kennung: str, manifest: dict, mass: dict,
         "dabei, was dafür zu starten ist." if lokale else
         f" Die {ZAHLWORT[geroutet]} Verweise auf "
         f"<code>{html.escape(kurzname(muster))}</code> "
-        "liegen hinter der Access-Anwendung, und DuckDB zeigt auf seine "
-        "Dokumentation im Netz.")
+        "liegen hinter der Access-Anwendung.")
     vorbehalt = ("".join(
         f" Die <strong>{html.escape(d[0])}</strong> gibt es noch nicht — ihr "
         f"Eintrag nennt den vorgesehenen Namen und verweist auf nichts."

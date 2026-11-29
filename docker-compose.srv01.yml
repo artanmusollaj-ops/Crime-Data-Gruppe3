@@ -172,8 +172,13 @@ services:
     # Tunnel (Begruendung je Zeile dort).
     entrypoint: ["bash", "/usr/local/bin/kibana-tunnel.sh"]
     networks:
-      # Nur proxy: Traefik muss ihn erreichen, sonst niemand im Stapel.
+      # proxy: Traefik muss ihn erreichen. Bis zum 29.11.2026 sonst niemand
+      # im Stapel. Seither auch urbancrime, damit kibana-steuerung fragen
+      # kann, ob Kibana antwortet und welches Release es zeigt. Die Steuerung
+      # liegt mit Absicht nicht im fremden Netz proxy: Dort erreichten sie
+      # Container anderer Projekte und könnten die VM starten.
       proxy:
+      urbancrime:
     environment:
       # Ohne Wert: der JSON-Schluessel des Tunnelkontos
       # urbancrime-probe-tunnel, base64-kodiert, aus der .env des Stapels.
@@ -337,6 +342,53 @@ services:
   # --------------------------------------------------------------------
   # Die Strecke - ein Stapellauf, kein Dienst
   # --------------------------------------------------------------------
+  kibana-steuerung:
+    # Stand und Startknopf der Kibana-Karte auf der Startseite (seit
+    # 29.11.2026, docker/kibana_steuerung.py). nginx im Dienst `start` leitet
+    # /kibana-steuerung/ hierher; eine eigene Route oder einen eigenen
+    # Hostnamen gibt es nicht. Das Abbild der Strecke bringt Python und PyJWT
+    # mit; das Skript selbst liegt unter docker/ (FR-44: nichts Cloud-
+    # Spezifisches unter src/) und wird eingehaengt wie das des Tunnels.
+    image: ${PIPELINE_IMAGE:-urban-crime:latest}
+    restart: unless-stopped
+    command: ["python", "/usr/local/bin/kibana_steuerung.py", "--port", "8080"]
+    volumes:
+      - ./docker/kibana_steuerung.py:/usr/local/bin/kibana_steuerung.py:ro
+    networks:
+      urbancrime:
+    environment:
+      # Der Schlüssel des Steuerungskontos, base64 - nicht der des Tunnels.
+      # Dieses Konto darf die eine VM lesen und starten, sonst nichts
+      # (docker/gcp-aufbauen.sh, steuerung_anlegen). Ohne Wert zeigt die
+      # Karte "nicht eingerichtet", und der Knopf bleibt aus.
+      GCP_STEUERUNG_SCHLUESSEL:
+      GCP_PROJEKT: urbancrime
+      GCP_ZONE: europe-west6-a
+      GCP_VM: urbancrime-probe
+      KIBANA_URL: http://kibana:5601
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    cap_drop:
+      - ALL
+    # FR-13, lokal gemessen am 29.11.2026: 41 MiB RSS nach /stand und einem
+    # abgelehnten Start - ein Python-Prozess mit Standardbibliothek, PyJWT
+    # und cryptography. Die Grenze laesst gut das Doppelte; auf srv01
+    # nachzumessen.
+    mem_limit: 96m
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   pipeline:
     # Das Abbild kommt aus einer Registry, nicht aus einem build: hier
     # (FR-3/E7). srv01 verbietet den Bau auf dem Host - "large frontend builds

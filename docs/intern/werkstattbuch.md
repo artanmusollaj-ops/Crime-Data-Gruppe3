@@ -917,7 +917,7 @@ Keine Zahl der Abgabe hängt an ihnen — sie hängt am Release.
 > **Das hier ist die Entwicklungsfassung.** `docker-compose.yml` bindet die
 > Ports an `127.0.0.1`, kennt kein Traefik und setzt keine Speichergrenzen —
 > auf diesem Rechner richtig. Für den Betrieb auf einem geteilten Server liegt
-> daneben `docker-compose.srv01.yml`: sieben Dienste, gemessene
+> daneben `docker-compose.srv01.yml`: acht Dienste, gemessene
 > Speichergrenzen, die Strecke als Stapellauf, ein lesendes Jupyter, seit
 > dem 12.10.2026 ein nginx für die Einstiegsseite, seit dem 30.10.2026 die
 > Engineering-Konsole und seit dem 1.11.2026 das eigene Dashboard statt

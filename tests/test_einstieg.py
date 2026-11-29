@@ -334,15 +334,16 @@ def test_die_seite_nennt_ihre_zugaenge(werkzeug, text):
     Lokal sind es sechs: Elasticsearch, Kibana, seit dem 1.11.2026 das
     eigene Dashboard, DuckDB, seit dem 12.10.2026 Jupyter und seit dem
     1.11.2026 die Admin-Konsole, die bis dahin als *künftig* nicht mitzaehlte.
-    Auf srv01 vier - dort ersetzt das Dashboard Elasticsearch und Kibana
-    (C-9).
+    Auf srv01 vier - dort ersetzt das Dashboard Elasticsearch (C-9), und seit
+    dem 29.11.2026 steht Kibana aus der Google-Cloud-Probe an der Stelle von
+    DuckDB.
 
     Geprueft wird beides: die Liste im Erzeuger und die abgelegte Seite. Nur
     das Erste waere ein Test des Generators gegen sich selbst - genau der
     Fehler, der "Drei Bretter" vier Tage ueberlebt hat.
     """
     server = [d[0] for d in werkzeug.dienste("server") if not werkzeug.ist_kuenftig(d)]
-    assert server == ["Dashboard", "DuckDB", "Jupyter", "Admin-Konsole"], server
+    assert server == ["Dashboard", "Kibana", "Jupyter", "Admin-Konsole"], server
     wort = werkzeug.ZAHLWORT[len(server)].capitalize()
     assert f"{wort} Zugänge" in blatt(werkzeug, "server")
 
@@ -424,10 +425,14 @@ def test_die_adressen_sind_umschaltbar_und_folgen_dem_muster(werkzeug):
     lokal = {d[0]: d[1] for d in werkzeug.dienste("lokal")}
     server = {d[0]: d[1] for d in werkzeug.dienste("server")}
     # Seit dem 1.11.2026 (C-9) mit Absicht verschieden: Auf srv01 gibt es
-    # Elasticsearch und Kibana nicht mehr, und genau die beiden fehlen dort.
-    assert set(lokal) - set(server) == {"Elasticsearch", "Kibana"}, (
-        "die Fassungen unterscheiden sich in anderem als Elasticsearch und Kibana")
+    # Elasticsearch nicht mehr. Seit dem 29.11.2026 nennt die Serverfassung
+    # wieder Kibana, nämlich das der Google-Cloud-Probe mit Startknopf
+    # (serving.kibana_steuerung), und keine DuckDB-Karte mehr: Sie verwies
+    # dort nur auf die Dokumentation im Netz.
+    assert set(lokal) - set(server) == {"Elasticsearch", "DuckDB"}, (
+        "die Fassungen unterscheiden sich in anderem als Elasticsearch und DuckDB")
     assert set(server) <= set(lokal)
+    assert server["Kibana"] == "https://urbancrime-kibana.datenwerft.ch/app/dashboards"
 
     assert lokal["Kibana"].startswith("http://localhost:15601")
     assert lokal["Elasticsearch"].startswith("http://localhost:19200")
@@ -443,7 +448,7 @@ def test_die_adressen_sind_umschaltbar_und_folgen_dem_muster(werkzeug):
     # Bis zum 1.11.2026 stand dort die stapelinterne Adresse, und ein Satz
     # ueber den Weg dorthin waere jetzt so falsch wie ein Knopf darauf.
     seite = blatt(werkzeug, "server")
-    for rest in ("<h3>Elasticsearch</h3>", "<h3>Kibana</h3>", "elasticsearch:9200",
+    for rest in ("<h3>Elasticsearch</h3>", "<h3>DuckDB</h3>", "elasticsearch:9200",
                  "LOOKUP JOIN"):
         assert rest not in seite, f"die Serverfassung nennt noch {rest!r}"
     assert not any(h for h in server.values()
@@ -807,8 +812,14 @@ def test_die_startseite_bleibt_eine_eigenstaendige_datei(werkzeug, text):
     for name, seite in [*((f, blatt(werkzeug, f)) for f in werkzeug.FASSUNGEN),
                         ("docs/einstieg.html", text)]:
         for verboten in ("fonts.googleapis", "fonts.gstatic", "/static/",
-                         '<link rel="stylesheet"', "<script"):
+                         '<link rel="stylesheet"', "<script src"):
             assert verboten not in seite, f"{name}: {verboten!r} auf der Seite"
+        # Seit dem 29.11.2026 trägt die Serverfassung genau ein eingebettetes
+        # Skript: Stand und Startknopf von Kibana (serving.kibana_steuerung).
+        # Es lädt nichts nach und fragt nur dieselbe Adresse. Die lokale Seite
+        # bleibt ohne Skript.
+        erwartet = 1 if name == "server" else 0
+        assert seite.count("<script") == erwartet, f"{name}: {seite.count('<script')} Skripte"
 
 
 def test_die_plaketten_heissen_nicht_wie_die_marke_im_kopf(werkzeug):

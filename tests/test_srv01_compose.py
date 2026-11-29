@@ -87,6 +87,12 @@ GRENZEN_MIB = {
     # 229 MiB waren frei gegen das am 6.10.2026 Verfuegbare, mit diesem
     # Dienst sind es 197.
     "start": 32,
+    # 29.11.2026: kibana-steuerung, Stand und Startknopf der Kibana-Karte
+    # (serving.kibana_steuerung). Ein Python-Prozess mit Standardbibliothek,
+    # PyJWT und cryptography; lokal gemessen 41 MiB RSS nach /stand und
+    # einem abgelehnten Start. Die Grenze laesst gut das Doppelte. Auf srv01
+    # nachzumessen.
+    "kibana-steuerung": 96,
 }
 
 # Verfuegbar waren am 6.10.2026 **4'325 MiB** neben 31 Containern. Dazu kommt,
@@ -311,17 +317,22 @@ def test_der_dauerbetrieb_ist_entschieden(dienste):
     640 + 160 + 32 + 256 = **1'088 MiB** dauernd, mit dem Zeitweiligen
     **2'368** von 4'325 (die Grenze des Tunnels ist auf srv01 gemessen,
     die erste Schaetzung von 128 MiB riss beim ersten Laden).
+
+    **Am 29.11.2026 die Kibana-Steuerung** (Entscheid Christian: Stand und
+    Startknopf auf der Startseite). 1'088 + 96 = **1'184 MiB** dauernd, mit
+    dem Zeitweiligen **2'464** von 4'325.
     """
     dauernd = sorted(n for n, d in dienste.items() if not d.get("profiles"))
-    assert dauernd == ["admin", "dashboard", "kibana", "start"], (
-        f"Dauerbetrieb ist {dauernd}; FR-13 rechnet seit dem 15.11.2026 mit "
+    assert dauernd == ["admin", "dashboard", "kibana", "kibana-steuerung", "start"], (
+        f"Dauerbetrieb ist {dauernd}; FR-13 rechnet seit dem 29.11.2026 mit "
         "dem Dashboard (640 MiB), der Einstiegsseite (32 MiB), dem "
-        "Konsolen-Webdienst (160 MiB) und dem Kibana-Tunnel (256 MiB); "
-        "Pipeline, Konsolen-Worker und Jupyter sind zeitweilig"
+        "Konsolen-Webdienst (160 MiB), dem Kibana-Tunnel (256 MiB) und der "
+        "Kibana-Steuerung (96 MiB); Pipeline, Konsolen-Worker und Jupyter "
+        "sind zeitweilig"
     )
     summe = sum(mib(dienste[n]["mem_limit"]) for n in dauernd)
     zeitweilig = max(mib(d["mem_limit"]) for d in dienste.values() if d.get("profiles"))
-    assert (summe, summe + zeitweilig) == (1088, 2368), (summe, zeitweilig)
+    assert (summe, summe + zeitweilig) == (1184, 2464), (summe, zeitweilig)
 
 
 # --------------------------------------------------------------------------
@@ -406,7 +417,10 @@ def test_der_tunnel_haelt_den_schluessel_nur_im_arbeitsspeicher(dienste):
     assert tunnel.get("read_only") == "true"
     assert any(t.startswith("/run/geheim:") for t in tunnel["tmpfs"]), tunnel["tmpfs"]
     assert tunnel.get("cap_drop") == ["ALL"]
-    assert list(tunnel["networks"]) == ["proxy"]
+    # Seit 29.11.2026 auch im Stapelnetz, fuer kibana-steuerung. Die
+    # Steuerung selbst liegt nicht im fremden Netz proxy.
+    assert list(tunnel["networks"]) == ["proxy", "urbancrime"]
+    assert list(dienste["kibana-steuerung"]["networks"]) == ["urbancrime"]
     skript = (PROJECT_ROOT / "docker" / "srv01-kibana-tunnel.sh").read_text(encoding="utf-8")
     assert ': "${TUNNEL_GEHEIM:=/run/geheim}"' in skript
     assert 'export CLOUDSDK_CONFIG="${TUNNEL_GEHEIM}/gcloud"' in skript
