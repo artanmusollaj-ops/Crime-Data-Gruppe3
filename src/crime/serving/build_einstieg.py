@@ -650,7 +650,29 @@ def abschnitt_guete(guete: list[tuple]) -> str:
                      "Gold entsteht nur, wenn jede Stadt jede Schwelle hält.")
 
 
-def kibana_steuerung(url: str, kennung: str) -> str:
+def release_datum(manifest: Mapping[str, Any], kennung: str) -> str:
+    """Wann das Release entstand, lesbar: ``28.11.2026, 16:14 UTC``.
+
+    Seit dem verwalteten Betrieb (28.11.2026) heissen Releases
+    ``approved-<hash>-<hash>``; im Kopf sagt die Kennung niemandem etwas.
+    Genommen wird ``created_at_utc`` aus ``release.json``, sonst eine
+    Zeitstempel-Kennung wie ``2026-11-26T05-27-08Z``, sonst die Kennung
+    selbst. UTC und nicht Zürcher Zeit: Die Seite hängt so an nichts als dem
+    Release, auch nicht an der Zeitzonendatenbank des Abbilds.
+    """
+    from datetime import datetime
+
+    for roh, form in ((manifest.get("created_at_utc"), "%Y-%m-%dT%H:%M:%SZ"),
+                      (kennung, "%Y-%m-%dT%H-%M-%SZ")):
+        try:
+            zeit = datetime.strptime(str(roh or ""), form)
+        except ValueError:
+            continue
+        return f"{zeit:%d.%m.%Y, %H:%M} UTC"
+    return kennung
+
+
+def kibana_steuerung(url: str, kennung: str, datum: str | None = None) -> str:
     """Link, Stand und Startknopf für Kibana - der Stand kommt erst im Browser.
 
     Die Seite selbst behauptet keinen Dienstzustand
@@ -674,11 +696,12 @@ def kibana_steuerung(url: str, kennung: str) -> str:
     # Das Release, wie es im Indexnamen hinter dem Alias steht. Die Steuerung
     # meldet Kibanas Release in derselben Form, verglichen wird verdichtet.
     verdichtet = indexname(kennung).removeprefix("fact_offense-")
+    datum = datum or release_datum({}, kennung)
     # Die Stilregeln stehen hier und nicht im Kopf der Seite: Sie gelten nur
     # für die Serverfassung, und die lokale Fassung (docs/einstieg.html)
     # bleibt so byteweise, wie sie war.
     return f"""<style>
-  .ks p {{ margin:0 0 10px; }}
+  .ks p {{ margin:0 0 10px; overflow-wrap:anywhere; }}
   .ks .ks-stand {{ color:var(--text); font-weight:600; }}
   .ks a.knopf[aria-disabled="true"] {{ background:#9aa7b8; cursor:not-allowed; }}
   .ks .ks-knopf {{ font:inherit; padding:7px 14px; border-radius:6px; cursor:pointer;
@@ -688,7 +711,8 @@ def kibana_steuerung(url: str, kennung: str) -> str:
   .ks .ks-hinweis {{ font-size:12px; }}
   .ks .ks-auftrag {{ font-size:13px; }}
 </style>
-<div class="ks" id="kibana-steuerung" data-release="{html.escape(verdichtet)}">
+<div class="ks" id="kibana-steuerung" data-release="{html.escape(verdichtet)}"
+     data-datum="{html.escape(datum)}">
 <p class="ks-stand" aria-live="polite">Der Stand von Kibana wird abgefragt …</p>
 <p class="ks-knoepfe"><a class="knopf ks-oeffnen" href="{html.escape(url)}" aria-disabled="true">Kibana öffnen</a>
 <button type="button" class="ks-knopf" data-art="vm" disabled>VM starten</button>
@@ -709,10 +733,21 @@ Stand offen.</p>
   const knopf = kasten.querySelector('button[data-art="vm"]');
   const ganz = kasten.querySelector('button[data-art="ganz"]');
   const verlauf = kasten.querySelector(".ks-auftrag");
-  const lesbar = (r) => {{
-    const m = /^(\\d{{4}})(\\d\\d)(\\d\\d)t(\\d\\d)(\\d\\d)(\\d\\d)z$/.exec(r || "");
-    return m ? `${{m[1]}}-${{m[2]}}-${{m[3]}}T${{m[4]}}-${{m[5]}}-${{m[6]}}Z` : (r || "unbekannt");
+  // Releases heissen seit dem verwalteten Betrieb approved-<hash>-<hash>; gezeigt
+  // wird deshalb das Datum. Das der eigenen Seite steht in data-datum, ein
+  // anderes laesst sich nur aus einer Zeitstempel-Kennung lesen.
+  const datum = kasten.dataset.datum;
+  const zeitpunkt = (r) => {{
+    const m = /^(\\d{{4}})(\\d\\d)(\\d\\d)t(\\d\\d)(\\d\\d)\\d\\dz$/.exec(r || "");
+    return m ? `${{m[3]}}.${{m[2]}}.${{m[1]}}, ${{m[4]}}:${{m[5]}} UTC` : null;
   }};
+  const benenne = (r, ersatz) => {{
+    if (r && r === aktuell) return "das Release vom " + datum;
+    const z = zeitpunkt(r);
+    if (z) return "das Release vom " + z;
+    return ersatz ? "das Release " + ersatz : "ein anderes Release";
+  }};
+  const gross = (satz) => satz.charAt(0).toUpperCase() + satz.slice(1);
   const uhrzeit = (iso) => {{
     const d = new Date(iso || "");
     return isNaN(d) ? "" : " (seit " + d.toLocaleTimeString("de-CH",
@@ -720,14 +755,14 @@ Stand offen.</p>
   }};
   const zeigeAuftrag = (a) => {{
     if (!a) {{ verlauf.hidden = true; verlauf.textContent = ""; return; }}
-    const r = a.release || lesbar(a.verdichtet);
+    const r = benenne(a.verdichtet, a.release);
     const saetze = {{
       "kopiert": "Ganzer Start: Das Release wird zur Kibana-VM kopiert" + uhrzeit(a.seit) + ".",
-      "übergeben": "Ganzer Start: Release " + r + " liegt bereit, die VM übernimmt den Auftrag"
+      "übergeben": "Ganzer Start: " + gross(r) + " liegt bereit, die VM übernimmt den Auftrag"
         + uhrzeit(a.seit) + ".",
-      "lädt": "Ganzer Start: Elasticsearch und Kibana laden das Release " + r + uhrzeit(a.seit)
+      "lädt": "Ganzer Start: Elasticsearch und Kibana laden " + r + uhrzeit(a.seit)
         + ". Das dauert einige Minuten.",
-      "fertig": "Ganzer Start: Das Release " + r + " ist geladen.",
+      "fertig": "Ganzer Start: " + gross(r) + " ist geladen.",
       "fehler": "Ganzer Start gescheitert: " + (a.meldung || "Grund unbekannt") + ".",
     }};
     verlauf.textContent = saetze[a.phase] || ("Ganzer Start: " + a.phase);
@@ -736,8 +771,9 @@ Stand offen.</p>
   const zeige = (s) => {{
     let satz;
     if (s.phase === "läuft") {{
-      satz = "Kibana läuft und zeigt das Release " + lesbar(s.release)
-        + (s.release === aktuell ? " – das aktuelle." : " – nicht das aktuelle dieser Seite.");
+      satz = s.release === aktuell
+        ? "Kibana läuft und zeigt das aktuelle Release vom " + datum + "."
+        : "Kibana läuft und zeigt " + benenne(s.release) + " – nicht das aktuelle dieser Seite.";
     }} else if (s.phase === "startet") {{
       satz = "Kibana startet. Das dauert rund drei Minuten; die Seite fragt von selbst nach.";
     }} else if (s.phase === "aus") {{
@@ -797,6 +833,7 @@ def seite(kennung: str, manifest: dict, mass: dict,
     code = manifest.get("code_version", {})
     vertraege = manifest.get("contract_versions", {})
     von, bis = mass["zeitraum"]
+    datum = release_datum(manifest, kennung)
 
     fakten = {
         "Release": kennung,
@@ -832,7 +869,7 @@ def seite(kennung: str, manifest: dict, mass: dict,
         name, url, rolle, text, beispiel, vermerk = eintrag
         block = f"<pre>{html.escape(beispiel)}</pre>" if beispiel else ""
         if fassung == "server" and name == "Kibana":
-            fuss = kibana_steuerung(url, kennung)
+            fuss = kibana_steuerung(url, kennung, datum)
         elif url:
             fuss = (f'<a class="knopf" href="{html.escape(url)}">'
                     f"{html.escape(name)} öffnen</a>")
@@ -895,7 +932,7 @@ def seite(kennung: str, manifest: dict, mass: dict,
 <html lang="de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Einstieg · Release {html.escape(kennung)}</title>
+<title>Einstieg · Release vom {html.escape(datum)}</title>
 <style>
 {dashboard_wurzel()}
 {STIL}</style>
@@ -904,14 +941,14 @@ def seite(kennung: str, manifest: dict, mass: dict,
     {dashboard_logo()}
     <span class="produkt">Urban Crime</span><span class="punkt">·</span><span class="bereich">Start</span>
   </div>
-  <div class="stand">Release <b>{html.escape(kennung)}</b></div>
+  <div class="stand" title="{html.escape(kennung)}">Release vom <b>{html.escape(datum)}</b></div>
 </header>
 <main>
 <div class="einleitung">
   <p class="eyebrow">Chicago · Detroit · Vergleich der Kriminalitätslage</p>
   <h1>Einstieg</h1>
   <p class="lead">Was hier liegt, und wo man es fragt. Alles auf dieser Seite
-  ist aus dem Release <strong>{html.escape(kennung)}</strong> gemessen — keine
+  ist aus dem Release vom <strong>{html.escape(datum)}</strong> gemessen — keine
   Zahl ist abgeschrieben. Die Seite wird erzeugt, nicht gepflegt.</p>
 </div>
 

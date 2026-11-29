@@ -784,12 +784,14 @@ def test_eine_geaenderte_farbe_kommt_ohne_eingriff_im_generator_an(werkzeug, mon
 
 def test_der_kopf_ist_der_des_dashboards(werkzeug, text):
     """Dunkelblauer Kopf, dasselbe Logo, ``Urban Crime · Start`` und rechts
-    die Plakette mit der Release-Kennung."""
+    die Plakette mit dem Datum des Release (seit 29.11.2026; die Kennung
+    ``approved-<hash>-<hash>`` des verwalteten Betriebs sagt dort niemandem
+    etwas, sie steht im title und in der Faktentabelle)."""
     logo = re.search(r'<svg class="logo".*?</svg>',
                      (DASHBOARD / "index.html").read_text(encoding="utf-8"), re.DOTALL)
     assert logo, "das Dashboard hat kein Logo mehr"
-    for name, seite, kennung in [
-            *((f, blatt(werkzeug, f), "2026-01-01T00-00-00Z") for f in werkzeug.FASSUNGEN),
+    for name, seite, datum in [
+            *((f, blatt(werkzeug, f), "01.01.2026, 00:00 UTC") for f in werkzeug.FASSUNGEN),
             ("docs/einstieg.html", text, None)]:
         kopf = re.search(r'<header class="kopf">(.*?)</header>', seite, re.DOTALL)
         assert kopf, f"{name}: kein Kopf wie im Dashboard"
@@ -798,10 +800,11 @@ def test_der_kopf_ist_der_des_dashboards(werkzeug, text):
         assert re.search(r'<span class="produkt">Urban Crime</span>'
                          r'<span class="punkt">·</span>'
                          r'<span class="bereich">Start</span>', kopf), name
-        stand = re.search(r'<div class="stand">Release <b>([^<]+)</b></div>', kopf)
+        stand = re.search(r'<div class="stand" title="[^"]+">Release vom <b>([^<]+)</b></div>', kopf)
         assert stand, f"{name}: keine Stand-Plakette mit dem Release"
-        if kennung:
-            assert stand.group(1) == kennung, name
+        assert re.fullmatch(r"\d\d\.\d\d\.20\d\d, \d\d:\d\d UTC", stand.group(1)), stand.group(1)
+        if datum:
+            assert stand.group(1) == datum, name
 
 
 def test_die_startseite_bleibt_eine_eigenstaendige_datei(werkzeug, text):
@@ -829,3 +832,16 @@ def test_die_plaketten_heissen_nicht_wie_die_marke_im_kopf(werkzeug):
     assert seite.count('class="marke"') == 1, "marke steht nicht genau einmal (im Kopf)"
     assert not re.search(r'class="marke ', seite), "eine Plakette heisst noch marke"
     assert 'class="plakette ' in seite
+
+
+def test_das_datum_des_release_kommt_aus_release_json(werkzeug):
+    """Verwaltete Releases heissen approved-<hash>-<hash>: Das Datum steht
+    nur in ``created_at_utc``. Ohne Angabe hilft eine Zeitstempel-Kennung."""
+    kennung = "approved-5c2f417403944cf69df79c73dc223fa5-9c4380c9"
+    assert werkzeug.release_datum({"created_at_utc": "2026-11-28T16:14:04Z"}, kennung) \
+        == "28.11.2026, 16:14 UTC"
+    assert werkzeug.release_datum({}, "2026-11-16T03-35-10Z") == "16.11.2026, 03:35 UTC"
+    assert werkzeug.release_datum({}, kennung) == kennung
+    karte = werkzeug.kibana_steuerung("https://k.example/app", kennung, "28.11.2026, 16:14 UTC")
+    assert 'data-datum="28.11.2026, 16:14 UTC"' in karte
+
