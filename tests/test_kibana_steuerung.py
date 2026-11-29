@@ -335,10 +335,17 @@ def test_der_kopierer_liest_quelle_und_ziel_aus_der_umgebung(ks, umgebung, monke
         "    import kibana_test_gesehen as g; g.WERTE.update(von=von, nach=nach, release=release)\n",
         encoding="utf-8")
     (werkzeuge / "vergleiche_releases.py").write_text(
-        "def ablage(env, seite):\n    return (seite, env['S3_BUCKET'], env['S3_ENDPOINT'])\n",
+        "import os\n"
+        "def ablage(env, seite):\n"
+        "    import kibana_test_gesehen as g\n"
+        "    g.WERTE['schalter_' + seite] = os.environ.get('AWS_REQUEST_CHECKSUM_CALCULATION')\n"
+        "    return (seite, env['S3_BUCKET'], env['S3_ENDPOINT'])\n",
         encoding="utf-8")
     (werkzeuge / "kibana_test_gesehen.py").write_text("WERTE = {}\n", encoding="utf-8")
-    hmac = "S3_ENDPOINT=storage.googleapis.com\nS3_BUCKET=urbancrime-probe-1\nS3_ACCESS_KEY=GOOG\n"
+    hmac = ("S3_ENDPOINT=storage.googleapis.com\nS3_BUCKET=urbancrime-probe-1\nS3_ACCESS_KEY=GOOG\n"
+            "AWS_REQUEST_CHECKSUM_CALCULATION=when_required\n")
+    monkeypatch.delenv("AWS_REQUEST_CHECKSUM_CALCULATION", raising=False)
+    monkeypatch.delenv("AWS_RESPONSE_CHECKSUM_VALIDATION", raising=False)
     env = {**umgebung, "KIBANA_WERKZEUGE": str(werkzeuge),
            "GCP_PROBE_ABLAGE": base64.b64encode(hmac.encode()).decode(),
            "STORAGE_BACKEND": "s3", "S3_ENDPOINT": "s3.example.org", "S3_BUCKET": "urban-crime"}
@@ -351,6 +358,11 @@ def test_der_kopierer_liest_quelle_und_ziel_aus_der_umgebung(ks, umgebung, monke
     assert g.WERTE["von"] == ("Server", "urban-crime", "s3.example.org")
     assert g.WERTE["nach"] == ("Probe", "urbancrime-probe-1", "storage.googleapis.com")
     assert g.WERTE["release"] == "R1"
+    # Der Schalter fuer Google Cloud gilt erst fuer das Ziel; mit ihm holte
+    # s3transfer aus SeaweedFS in Teilbereichen, und zwei davon wurden
+    # abgelehnt (SignatureDoesNotMatch, 29.11.2026).
+    assert g.WERTE["schalter_Server"] is None
+    assert g.WERTE["schalter_Probe"] == "when_required"
 
 
 def test_der_ganze_start_ueber_http_verlangt_seinen_eigenen_kopf(dienst):

@@ -113,7 +113,21 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
-## 29.11.2026 · Der Auftragsdienst auf der VM läuft ohne HOME (Branch `kibana-auftrag-ohne-home`)
+## 29.11.2026 · Der erste ganze Start: zwei Fehler behoben (Branch `kibana-auftrag-ohne-home`)
+
+**Die Quelle bekam die Prüfsummen-Schalter von Google Cloud.** Der erste Druck
+auf „Ganzer Start“ brach beim Kopieren ab: `SignatureDoesNotMatch` beim
+Herunterladen aus SeaweedFS, einmal bei der ersten, im Nachstellen bei der
+zweiten Datei. Das Prüfprotokoll von SeaweedFS zeigt den Unterschied. Beide
+abgelehnten Abrufe trugen die Schalter `when_required`, und mit ihnen holte
+s3transfer in Teilbereichen (Antwort 206). Mit der Vorgabe `when_supported`
+gingen alle 18 Transfers der letzten Stunde durch. `when_required` braucht nur
+Google Cloud. botocore liest den Schalter beim Anlegen eines Clients aus der
+Umgebung, und die Steuerung setzte ihn vor beiden Clients. Jetzt legt sie die
+Quelle zuerst an, wie es `kopiere_release.main` schon tat. Der Test des
+Kopierschritts prüft die Reihenfolge; gegen die alte Fassung ist er rot.
+
+**Der Auftragsdienst auf der VM lief ohne HOME nicht.**
 
 Beim Einrichten auf der laufenden Probe-VM brach `urbancrime-kibana-auftrag`
 sofort ab: `gcp-gemeinsam.sh: line 59: HOME: unbound variable`. Unter systemd
@@ -125,7 +139,7 @@ nächsten Start als Drop-in (`home.conf`). Der neue Test
 `test_der_auftragsdienst_laeuft_ohne_home` lässt den Dienst ohne `HOME` laufen;
 gegen die alte Fassung ist er rot.
 
-Tests 3'645 (+1), Standardauswahl 3'533.
+Tests 3'645 (+1, der Kopiertest prüft nur mehr), Standardauswahl 3'533.
 
 ## 29.11.2026 · Ganzer Start: die Startseite lädt das aktuelle Release nach Kibana (Branch `kibana-ganzer-start`)
 
