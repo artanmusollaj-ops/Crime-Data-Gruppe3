@@ -250,7 +250,7 @@ mit Daten, die sie fangen soll.
 
 | Wo | Was | Wann |
 | --- | --- | --- |
-| **Pull Request** | 3'601 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
+| **Pull Request** | 3'602 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
 | **Frischer Klon** | Im Linux-CI-Lauf laufen hochgerechnet (am PR-Lauf zu bestätigen, nicht gemessen) 3'403 davon — die übrigen 87 werden übersprungen, unter anderem wegen fehlender Daten, Dienste oder ungetrackter Dokumente. Die 111 Referenzstand-Wächter sind abgewählt | |
 | **Datenlauf** | montags: alle sechs Quellen laden, die Strecke bauen, die ganze Suite, acht Notebooks ausführen | wöchentlich |
 | **Referenzstand** | 111 Wächter halten dokumentierte Zahlen gegen Parquet | lokal, nicht im Datenlauf |
@@ -297,11 +297,11 @@ Gebaut ist, mit Datum und Beleg:
 
 *Die erste, seit dem 28.9.2026:* Ein `docker-compose.yml` für die drei
 **Analysedienste** (ClickHouse, Elasticsearch, Kibana) existiert und läuft
-lokal, siehe README 2.6 — wobei ClickHouse seit dem 5.10.2026 nicht mehr
+lokal, siehe [Werkstattbuch](intern/werkstattbuch.md) 2.6 — wobei ClickHouse seit dem 5.10.2026 nicht mehr
 beschickt wird und das Sternschema vollständig in Elasticsearch liegt.
 
 *Die zweite, seit dem 6.10.2026:* Ein `Dockerfile` baut die Strecke selbst zu
-einem Abbild, siehe README 2.7. Damit ist B.2 halb erledigt und nicht mehr
+einem Abbild, siehe [Werkstattbuch](intern/werkstattbuch.md) 2.7. Damit ist B.2 halb erledigt und nicht mehr
 ganz offen. Daneben liegt seit demselben Tag ein `Dockerfile.jupyter`:
 dasselbe Abbild plus JupyterLab und die drei **lesenden** Notebooks als
 Vorlagen — die Beschreibung des Analysedienstes, nachzulesen in

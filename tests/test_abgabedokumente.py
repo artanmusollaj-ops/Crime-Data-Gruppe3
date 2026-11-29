@@ -276,20 +276,27 @@ def test_h3_tabelle_in_85(con, konzept):
 # --------------------------------------------------------------------------
 
 
+WERKSTATTBUCH = PROJECT_ROOT / "docs" / "intern" / "werkstattbuch.md"
+
+
 @pytest.mark.parametrize(
-    "dataset,schicht,muster",
+    "dataset,schicht,muster,dokument",
     [
-        ("crime_offense", SILVER, r"`silver/crime_offense` \| ([0-9']+) Zeilen"),
-        ("fact_offense", GOLD, r"`gold/fact_offense` \| ([0-9']+) Zeilen"),
-        ("tract", SILVER, r"\| `tract` \| ein Census Tract \| ([0-9']+) \|"),
-        ("place", SILVER, r"\| `place` \|[^|]*\| ([0-9']+) \|"),
-        ("weather_day", SILVER, r"\| `weather_day` \|[^|]*\| ([0-9']+) \|"),
+        ("crime_offense", SILVER, r"`silver/crime_offense` \| ([0-9']+) Zeilen", README),
+        ("fact_offense", GOLD, r"`gold/fact_offense` \| ([0-9']+) Zeilen", README),
+        # Die Silver-Tabelle steht seit dem 29.11.2026 im Werkstattbuch (2.2),
+        # nicht mehr im README.
+        ("crime_offense", SILVER, r"\| `crime_offense` \|[^|]*\| ([0-9']+) \|", WERKSTATTBUCH),
+        ("tract", SILVER, r"\| `tract` \| ein Census Tract \| ([0-9']+) \|", WERKSTATTBUCH),
+        ("place", SILVER, r"\| `place` \|[^|]*\| ([0-9']+) \|", WERKSTATTBUCH),
+        ("weather_day", SILVER, r"\| `weather_day` \|[^|]*\| ([0-9']+) \|", WERKSTATTBUCH),
     ],
 )
 @pytest.mark.referenzstand
-def test_readme_nennt_die_zeilenzahlen(con, readme, dataset, schicht, muster):
-    """Der Kopf des README nennt den Stand der Schichten."""
-    assert genannt(readme, muster) == zeilen(con, parquet(schicht, dataset)), dataset
+def test_readme_nennt_die_zeilenzahlen(con, dataset, schicht, muster, dokument):
+    """Der Kopf des README nennt den Stand der Schichten, das Werkstattbuch die Silver-Tabelle."""
+    text = dokument.read_text(encoding="utf-8")
+    assert genannt(text, muster) == zeilen(con, parquet(schicht, dataset)), dataset
 
 
 @pytest.mark.parametrize("stadt", ["Chicago", "Detroit"])
