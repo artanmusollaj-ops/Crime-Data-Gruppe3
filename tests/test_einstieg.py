@@ -568,8 +568,11 @@ def test_die_jupyter_karte_sagt_wie_man_sich_anmeldet(werkzeug):
     assert "Cloudflare Access" not in lokal
 
 
-def test_das_readme_nennt_so_viele_dashboards_wie_es_gibt(werkzeug):
-    """Dieselbe Frage fuer das README - und seine Tabelle zaehlt mit.
+def test_das_werkstattbuch_nennt_so_viele_dashboards_wie_es_gibt(werkzeug):
+    """Dieselbe Frage fuer das Werkstattbuch - und seine Tabelle zaehlt mit.
+
+    Bis zum 29.11.2026 stand die Kibana-Tabelle im README (2.6); sie ist mit
+    dem Abschnitt ins Werkstattbuch gezogen, und der Waechter mit ihr.
 
     Die Einstiegsseite ist seit dem 11.10.2026 bewacht, das README war es
     nicht: Dort stand *„Vier gibt es"* mit einer vierzeiligen Tabelle, und
@@ -584,7 +587,7 @@ def test_das_readme_nennt_so_viele_dashboards_wie_es_gibt(werkzeug):
 
     from serving.build_kibana import BRETTER
 
-    text = (PROJEKT / "README.md").read_text(encoding="utf-8")
+    text = (PROJEKT / "docs" / "intern" / "werkstattbuch.md").read_text(encoding="utf-8")
     wort = werkzeug.ZAHLWORT[len(BRETTER)].capitalize()
     assert f"{wort} gibt es:" in text, (
         f"das README nennt nicht '{wort} gibt es:' - "

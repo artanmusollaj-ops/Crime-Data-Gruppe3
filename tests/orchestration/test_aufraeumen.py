@@ -812,8 +812,9 @@ def test_das_inventar_steht_juengstes_zuerst(tmp_path):
 # --------------------------------------------------------------------------
 # Dieselbe Zahl steht an vier Stellen - sie darf nur einmal veralten
 #
-# ``datenhistorie.md`` 5.5 entscheidet die Acht, und README wie
-# storage-architektur.md sagen Bedienern, was bleibt. Ohne diesen Waechter
+# ``datenhistorie.md`` 5.5 entscheidet die Acht, und das Werkstattbuch wie
+# storage-architektur.md sagen Bedienern, was bleibt. (Bis zum 29.11.2026
+# stand der Abschnitt im README; er ist mit 2.4 ins Werkstattbuch gezogen.) Ohne diesen Waechter
 # veraltet das unbewachte Dokument genauso - einmal waren es acht ueberholte
 # Aussagen auf einmal.
 #
@@ -829,7 +830,7 @@ PROJEKT = Path(__file__).resolve().parents[2]
 ZAHLWORT = {3: "drei", 4: "vier", 5: "fünf", 6: "sechs", 7: "sieben",
             8: "acht", 9: "neun", 10: "zehn", 12: "zwölf"}
 DOKUMENTE = (
-    "README.md",
+    "docs/intern/werkstattbuch.md",
     "docs/storage-architektur.md",
     "docs/intern/datenhistorie.md",
 )

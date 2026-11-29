@@ -752,7 +752,7 @@ def main() -> int:
     except StorageError as fehler:
         # Der Schlussfang. Was die Ablage angeht, ist innen schon abgefangen;
         # hier steht er, damit kein Weg uebrigbleibt, der einen botocore-Stapel
-        # druckt - das README sagt "ein Satz statt eines Tracebacks" zu.
+        # druckt - das Werkstattbuch (2.5) sagt "ein Satz statt eines Tracebacks" zu.
         print(f"\nDie Ablage antwortet nicht: {fehler}")
         print("'python -m storage' prueft die Verbindung. Lokal weiterarbeiten: "
               "STORAGE_BACKEND=local in .env.")

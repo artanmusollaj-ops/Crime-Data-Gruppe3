@@ -55,6 +55,7 @@ AUSGENOMMEN = ("docs/referenz/",)
 #: hier schon dasteht.
 DOKUMENTE = (
     "README.md",
+    "docs/intern/werkstattbuch.md",
     "docs/architektur-ist-und-ziel.md",
     "docs/storage-architektur.md",
     "docs/ln2_konzept.md",
@@ -144,8 +145,9 @@ BELEG_JE_DOKUMENT = {
 #: der naechste unehrliche lag bei 1'833.
 NAHE = 1200
 
-#: Das README zeigt die Messung nicht vor, es beruft sich auf sie. Dann muss
-#: der Verweis daneben stehen, nicht irgendwo.
+#: Das Werkstattbuch zeigt die Messung nicht vor, es beruft sich auf sie. Dann
+#: muss der Verweis daneben stehen, nicht irgendwo. Bis zum 29.11.2026 stand
+#: die Stelle im README (2.6); sie ist mit dem Abschnitt umgezogen.
 BERUFT_SICH = "von aussen gemessen"
 README_VERWEIS = "Abschnitt 16"
 README_NAHE = 300
@@ -255,19 +257,20 @@ def test_wer_die_messung_beschreibt_nennt_ihre_grenze(rel: str) -> None:
     )
 
 
-def test_das_readme_beruft_sich_nur_mit_verweis() -> None:
-    """Das README zeigt die Messung nicht vor - dann muss der Verweis daneben.
+def test_das_werkstattbuch_beruft_sich_nur_mit_verweis() -> None:
+    """Das Werkstattbuch zeigt die Messung nicht vor - dann muss der Verweis daneben.
 
     Es sagt "von aussen gemessen" und nennt den Abschnitt, der die Grenze
-    ausfuehrt. Rutscht der Verweis weg, bleibt im README eine Behauptung ohne
+    ausfuehrt. Rutscht der Verweis weg, bleibt dort eine Behauptung ohne
     Anschluss stehen.
     """
-    text = text_von("README.md")
+    rel = "docs/intern/werkstattbuch.md"
+    text = text_von(rel)
     orte = stellen(text, (BERUFT_SICH,))
-    assert orte, f"README.md sagt {BERUFT_SICH!r} nicht mehr"
+    assert orte, f"{rel} sagt {BERUFT_SICH!r} nicht mehr"
     nackt = ohne_beleg(text, orte, (README_VERWEIS,), README_NAHE)
     assert not nackt, (
-        f"README.md beruft sich auf die Messung, ohne {README_VERWEIS!r} in "
+        f"{rel} beruft sich auf die Messung, ohne {README_VERWEIS!r} in "
         f"{README_NAHE} Zeichen Reichweite zu nennen"
     )
 
