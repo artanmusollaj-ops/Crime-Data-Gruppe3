@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'598** |
+| Tests | **3'601** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,42 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 29.11.2026 · Die Konsole zeigt bei einem Quellenlauf keine offenen Git-Schritte (Branch `konsole-ablauf-ohne-git`)
+
+Der Probelauf von S-10 am 28.11.2026 lief vollständig durch. Das
+Qualitätstor gab den Kandidaten frei, und `approved-5c2f4174…-9c4380c9`
+wurde das aktive Release. Die Konsole zeigte unter „Veröffentlichung“
+trotzdem „Pull Request: Ausstehend“ und „Git-Merge: Ausstehend“. Christian
+fiel das auf.
+
+- **Ursache:** Die Ablaufliste der Antragsansicht zeigte die vier Schritte
+  für jede Revision. Pull Request und Merge gibt es aber nur für `mapping`
+  und `settings` (`release_flow.requires_git`). Ein geplanter Quellenlauf
+  hat die Ressource `data` und veröffentlicht ohne Git. Der Git-Anzeiger
+  daneben unterschied das schon richtig.
+- **Jetzt:** Bei einer Revision ohne Git-Schritt stehen beide Schritte grau
+  und gestrichelt als „Nicht erforderlich“ da. Hat das Qualitätstor
+  freigegeben, heisst die fachliche Freigabe „Abgeschlossen ·
+  Qualitätstor“. Englisch übersetzt ist beides.
+- **Kein Fehler, nur nachgesehen:** Der Job steht nach der Freigabe weiter
+  auf `AWAITING_REVIEW`. Das ist der technische Endzustand des
+  Rechenauftrags, und auch die von Hand freigegebenen Kandidaten stehen so
+  da. Den Stand der Freigabe führt die Konsole am Impact (`PUBLISHED`). Auch
+  im Protokoll `release_event` fehlt der Quellenlauf mit Absicht. Es führt
+  nur den Git-gekoppelten Ablauf
+  (`candidates.publish`, nur wenn `coupled`). Belegt ist der Quellenlauf in
+  der Entscheidung des Qualitätstors und in `admin/approval.json` des
+  Release.
+
+Geprüft durch Ausführen der geänderten Schleife in `node`, mit Platzhaltern
+für einen Quellenlauf, eine offene und eine gemergte Mapping-Korrektur. Neue
+Tests `tests/platform_admin/test_publication_flow_data.py`. Zwei der drei
+scheitern am alten Stand.
+
+Auf `urbancrime-admin` erscheint die Änderung erst mit einem neuen Abbild.
+
+Tests 3'601 (+3), Standardauswahl 3'490.
 
 ## 28.11.2026 · S-10: Der Wochenlauf geht über die Konsole (Branch `s10-verwalteter-betrieb`)
 
