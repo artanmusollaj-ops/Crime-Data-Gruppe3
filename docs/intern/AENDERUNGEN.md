@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'644** |
+| Tests | **3'645** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,20 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 29.11.2026 · Der Auftragsdienst auf der VM läuft ohne HOME (Branch `kibana-auftrag-ohne-home`)
+
+Beim Einrichten auf der laufenden Probe-VM brach `urbancrime-kibana-auftrag`
+sofort ab: `gcp-gemeinsam.sh: line 59: HOME: unbound variable`. Unter systemd
+gibt es kein `HOME`, und `gcp-gemeinsam.sh` liest es unter `set -u` für
+`GCP_ZUSTAND`. Die Tests des Eintrags darunter liefen alle mit `HOME`.
+`docker/gcp-kibana-auftrag.sh` setzt jetzt `HOME=/root`, wenn es fehlt, und
+die Einheit trägt `Environment=HOME=/root`. Auf der VM wirkt dasselbe bis zum
+nächsten Start als Drop-in (`home.conf`). Der neue Test
+`test_der_auftragsdienst_laeuft_ohne_home` lässt den Dienst ohne `HOME` laufen;
+gegen die alte Fassung ist er rot.
+
+Tests 3'645 (+1), Standardauswahl 3'533.
 
 ## 29.11.2026 · Ganzer Start: die Startseite lädt das aktuelle Release nach Kibana (Branch `kibana-ganzer-start`)
 
