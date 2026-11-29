@@ -8,7 +8,8 @@ Prozessende und nur lesender Zugriff auf Job-Daten wurden mit getrennten
 Testcontainern und Test-Volumes bestätigt. Der Test verwendete eine geprüfte
 Kopie des lokalen Pipeline-Aufbaus, keinen echten Konsolen-Job auf srv01.
 Am 14.11.2026 folgte die Abnahme auf srv01 für den Cron-Datenlauf (unten,
-„Abnahme auf srv01“). Offen bleibt nur der echte Konsolen-Job; er kommt mit S-10.
+„Abnahme auf srv01“), am 29.11.2026 die mit einem echten Konsolen-Job (unten,
+„Abnahme mit Konsolen-Job“). Damit ist E-5 abgenommen.
 
 | Prüfung | Durchführung und Ergebnis |
 | --- | --- |
@@ -100,6 +101,47 @@ Delta-Läufe weiter, und Detroit meldet nach. Die Rate bleibt 134,0.
 
 Damit sind die Punkte 1, 2, 4 und 5 der folgenden Liste erledigt, Punkt 4 für den
 Cron-Datenlauf. Punkt 3 bleibt offen und gehört zu S-10.
+
+## Abnahme mit Konsolen-Job am 29.11.2026
+
+Mit S-10 verwaltet die Konsole seit dem 28.11.2026 den Bestand auf srv01. Der
+Probelauf am selben Tag war ein geplanter Quellenlauf, von Hand eingereiht. Er
+baute den Kandidaten `candidate-5c2f417403944cf69df79c73dc223fa5` (Job
+`5c2f4174…`, Commit `c4b5b33`), das Qualitätstor gab ihn frei, und aktiv wurde
+`approved-5c2f417403944cf69df79c73dc223fa5-9c4380c9`. Der Job-Zeiger
+`jobs/ANALYSE.json` ordnet dieses Release dem Job-Ordner
+`5c2f417403944cf69df79c73dc223fa5/data` zu.
+
+Ausgeführt wurden die Vorlagen aus `/vorlagen` im Container `jupyter`, mit
+`nbclient` und dem Kernel in `/app/arbeit`. Der Weg über `jupyter nbconvert`
+taugt dafür nicht: Er startet den Kernel im Ordner der Vorlage, und die
+Startzelle findet dort kein `config/`. Ausgabe nach `/tmp/abnahme`, gesichert
+auf srv01 unter `logs/nachweise/e5-konsolenjob-20261129/`. Die Arbeitskopien
+unter `/app/arbeit` blieben unverändert.
+
+| Notebook | Dauer | Codezellen | mit Fehler | Ergebnis |
+| --- | ---: | ---: | ---: | --- |
+| 34 | 58 s | 19 | 0 | Tatebene 2024: Chicago 94,5, Detroit 134,3 je 1'000 (mit den Grenzfällen ebenso) |
+| 37 | 3 s | 15 | 0 | 113'745 Zeilen zu 47'681 betroffenen Delikten aus echten Vergleichspaaren |
+
+Ohne Ausgabe blieb in beiden nur `analyse.beenden()`. Beide Startzellen nennen
+denselben Herkunftsnachweis: Analysebestand
+`/app/data/admin/jobs/5c2f417403944cf69df79c73dc223fa5/data`, `run_id` gleich
+der Job-ID, `release_id` der Kandidat und Status „Kandidat; keine
+Review-Freigabe“. Das ist so vorgesehen: Der Nachweis entsteht beim
+technischen Bau, vor der Freigabe. Die Freigabe ordnet die Entscheidung der
+Konsole zu, hier `quality-gate (automatic)`. Danach waren alle acht
+Datensperren unter `/app/datensperren` und `logs/pipeline.lock` frei.
+
+Zwei Abweichungen zum 14.11. haben ihren Grund im Datenstand:
+
+- **Detroit 134,3 statt 134,0:** Seither sind mehrere Delta-Läufe dazugekommen,
+  und Detroit meldet nach. Das Dashboard zeigt denselben Wert.
+- **Notebook 37 unverändert bei 113'745 Zeilen:** Quellbewegungen entstehen nur
+  zwischen Vollabzügen. Der letzte Volllauf war am 9.11., der nächste ist am
+  14.12. Ein Delta-Lauf bringt hier nichts Neues.
+
+Damit ist auch Punkt 3 der folgenden Liste erledigt.
 
 ## Ursprünglich offen für die Abnahme auf srv01
 

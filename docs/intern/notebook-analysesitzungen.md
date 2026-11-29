@@ -139,8 +139,9 @@ gegenseitige Leser-/Worker-Sperren, Freigabe und die Job-Volume-Zugriffsrechte
 mit isolierten Test-Volumes bestaetigt. Beide Notebooks liefen auf einer
 geprueften Kopie des lokalen Aufbaus vollstaendig durch. Der dauerhafte
 [Pruefnachweis](e5-pruefnachweis.md) dokumentiert Ergebnisse und Grenzen.
-Noch erforderlich ist die Abnahme im echten Verbund auf srv01 mit einem
-erfolgreichen Konsolen-Job; der lokale Test schaltet keinen Server um.
+Die Abnahme im echten Verbund auf srv01 folgte am 14.11.2026 für den
+Cron-Datenlauf und am 29.11.2026 mit einem erfolgreichen Konsolen-Job, dem
+Probelauf von S-10 (Prüfnachweis, „Abnahme mit Konsolen-Job“).
 
 Das Hashen liest die lokalen Eingaben einmal vollstaendig beim Bestaetigen und
 beim Sitzungsstart. Fuer grosse Bronze-Bestaende kann das merklich dauern und
