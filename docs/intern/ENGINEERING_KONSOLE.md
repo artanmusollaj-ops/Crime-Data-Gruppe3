@@ -261,7 +261,7 @@ dc run --rm worker python -m platform_admin init \
 
 ### Auf den verwalteten Betrieb umstellen
 
-Bis hierher läuft der bisherige Cron-Datenlauf unverändert weiter, und die Konsole ist ein Werkzeug für Vorschläge. Verwaltet wird der Bestand erst mit `enable-managed` (S-10):
+Bis hierher läuft der bisherige Cron-Datenlauf unverändert weiter, und die Konsole ist ein Werkzeug für Vorschläge. Verwaltet wird der Bestand erst mit `enable-managed` (S-10). **Auf `srv01` umgestellt am 28.11.2026**, der Probelauf war grün (`offene-punkte.md`, Erledigt):
 
 ```bash
 dc run --rm worker python -m platform_admin enable-managed \
@@ -305,7 +305,7 @@ dc run --rm --no-deps --entrypoint python pipeline -c "from pathlib import Path;
 
 Ein lokaler Aufbau bleibt mit `STORAGE_BACKEND=local` möglich. Für dessen Notebooks kann `CRIME_ANALYSIS_ROOT` vor dem Kernelstart auf einen anderen vollständigen lokalen Bestand zeigen. Details und Befehle stehen in [`notebook-analysesitzungen.md`](notebook-analysesitzungen.md).
 
-**Nachweisstand am 31.10.2026:** Beide Notebooks liefen lokal unter Windows und anschliessend unter Linux/Docker vollständig durch. Gegenseitige Leser-/Worker-Sperren, Freigabe und Volume-Schreibschutz wurden mit isolierten Test-Volumes bestätigt. Der [dauerhafte Prüfnachweis](e5-pruefnachweis.md) nennt Datenstand, Images und Grenzen. **Auf srv01 abgenommen am 14.11.2026 für den Cron-Datenlauf:** Notebook 34 und 37 liefen vollständig auf Release `2026-11-14T09-09-47Z`, 37 mit echten Quelländerungen (`offene-punkte.md`, E-5). Offen bleibt nur die Abnahme mit einem echten Konsolen-Job; sie gehört zu S-10.
+**Nachweisstand am 31.10.2026:** Beide Notebooks liefen lokal unter Windows und anschliessend unter Linux/Docker vollständig durch. Gegenseitige Leser-/Worker-Sperren, Freigabe und Volume-Schreibschutz wurden mit isolierten Test-Volumes bestätigt. Der [dauerhafte Prüfnachweis](e5-pruefnachweis.md) nennt Datenstand, Images und Grenzen. **Auf srv01 abgenommen am 14.11.2026 für den Cron-Datenlauf:** Notebook 34 und 37 liefen vollständig auf Release `2026-11-14T09-09-47Z`, 37 mit echten Quelländerungen (`offene-punkte.md`, E-5). **Mit einem echten Konsolen-Job abgenommen am 29.11.2026:** Beide Notebooks liefen auf `srv01` vollständig auf dem Job des Probelaufs von S-10 (`5c2f4174…`), über den Job-Zeiger. Die Ausführung erfolgte mit `nbclient` und dem Kernel in `/app/arbeit`, weil `nbconvert` den Kernel im Ordner der Vorlage startet (`e5-pruefnachweis.md`).
 
 **Der Betriebsblick bleibt derselbe.** Der Worker schreibt nach jedem Takt mit Arbeit `pipeline_run.json` im Format, das `orchestration.run_all` für den Cron-Lauf schreibt, und rendert daraus `serving.betriebsstand` — dieselbe Metrikdatei, dasselbe Brett in Grafana. Ein leerer Takt überschreibt nichts. Die Konsole hat zusätzlich einen eigenen Endpunkt `/metrics` (Bearer `ADMIN_METRICS_TOKEN`); dass Prometheus ihn abholt, ist noch nicht eingerichtet (C-7).
 

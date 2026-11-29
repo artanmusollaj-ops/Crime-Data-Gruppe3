@@ -1199,8 +1199,10 @@ erste so gestempelte Lauf, am 16.11.2026, dauerte **ganz 6 min 11 s**
 (04:30:01 → 04:36:12, Exit 0): 41 Stufen in 306 s, danach Drift und
 Sicherungssatz in rund einer Minute. Bis zum frühesten Restore-Test bleiben
 knapp 24 Minuten. Das gilt für den Weg über `cron`; nach der
-Umstellung auf den verwalteten Betrieb (S-10) fährt der Konsolen-Worker den
-Montag, und die Frage stellt sich dort neu.
+Umstellung auf den verwalteten Betrieb (S-10, seit 28.11.2026) fährt der
+Konsolen-Worker den Montag, und die Frage stellt sich dort neu. Der Probelauf
+vom 28.11. (Delta, von Hand eingereiht) war nach rund 15 Minuten fertig,
+einschliesslich Freigabe, Drift und Sicherungssatz.
 
 **Was sie weiter nicht ist: ein Nachweis.** Der Zeitplan hat am 11.10.2026
 noch nie gefeuert — `logs/scheduled-pipeline.log` gibt es nicht, und der
@@ -1468,9 +1470,10 @@ Vorprüfung Punkt 4).
 | `compose up -d --wait dashboard` und `start` | **nicht** — im Container gibt es kein Docker; die Dienste laufen `unless-stopped` |
 
 Ein Wächter hält die Liste: Jedes Modul, das `srv01-datenlauf.sh` aufruft,
-muss im Worker vorkommen oder mit Grund ausgenommen sein. Umgestellt wird mit
-S-10 in [`intern/offene-punkte.md`](intern/offene-punkte.md): `enable-managed`
-und im selben Zug die beiden Crontab-Zeilen tauschen.
+muss im Worker vorkommen oder mit Grund ausgenommen sein. Umgestellt am
+28.11.2026 mit S-10 ([`intern/offene-punkte.md`](intern/offene-punkte.md),
+Erledigt): `enable-managed` und im selben Zug die Crontab aus dem Repository
+geladen.
 
 `ADMIN_GIT_SCHUTZ` steht auf `entwicklung`, bis die Entwicklung abgeschlossen
 ist (Entscheidung vom 30.10.2026). Für `produktiv` braucht `main` vorher die

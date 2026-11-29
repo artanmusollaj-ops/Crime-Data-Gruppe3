@@ -113,6 +113,30 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 29.11.2026 · E-5 und S-10 sind abgenommen (Branch `e5-s10-abgenommen`)
+
+Mit dem Probelauf vom 28.11.2026 lief auf `srv01` zum ersten Mal ein
+geplanter Quellenlauf ganz über die Konsole. Am 29.11.2026 liefen Notebook 34
+und 37 auf dessen Job. Damit sind beide Punkte erledigt und stehen in
+`offene-punkte.md` unter „Erledigt“, mit den Messwerten.
+
+- **S-10:** Umgestellt am 28.11.2026 (#333). Der Probelauf brauchte rund 15
+  Minuten bis zum aktiven Release `approved-5c2f4174…-9c4380c9`, das
+  Qualitätstor gab ihn frei. Die Rate 2024 bleibt bei 94,4 / 124,7, und der
+  Worker brauchte höchstens 990,5 MiB.
+- **E-5:** Notebook 34 lief mit 19 von 19 Codezellen, Notebook 37 mit 15 von
+  15, beide ohne Fehler auf dem Job `5c2f4174…` über den Job-Zeiger.
+  Ausgeführt mit `nbclient` und dem Kernel in `/app/arbeit`. Der erste
+  Versuch mit `nbconvert` brach in der Startzelle ab, weil der Kernel im
+  Ordner der Vorlage lief. Der neue Abschnitt in `e5-pruefnachweis.md` hält
+  das fest.
+- **Nachgeführt:** `e5-pruefnachweis.md`, `notebook-analysesitzungen.md`,
+  `ENGINEERING_KONSOLE.md` (samt PDF), `storage-architektur.md` §15/§16 und
+  in `ln2_konzept.md` eine Zeile des Wegweisers („verbleibende
+  Serverprüfung“ stimmte nicht mehr).
+
+Die Testzahl bleibt.
+
 ## 29.11.2026 · Die Konsole zeigt bei einem Quellenlauf keine offenen Git-Schritte (Branch `konsole-ablauf-ohne-git`)
 
 Der Probelauf von S-10 am 28.11.2026 lief vollständig durch. Das

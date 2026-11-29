@@ -1663,7 +1663,7 @@ abgegeben, liegen sie zwar bei — aber niemand wird darauf verwiesen.
 | Die Engineering-Konsole bedienen und betreiben | [`ENGINEERING_KONSOLE.md`](intern/ENGINEERING_KONSOLE.md), als PDF unter [`intern/handbuch/`](intern/handbuch/ENGINEERING_KONSOLE.pdf) |
 | Änderungsvorschläge zweisprachig erfassen und Importjobs auswählen | [`konsole-vorschlagseditor.md`](intern/konsole-vorschlagseditor.md) |
 | Notebooks auf einem belegten Datenstand ausführen, mit gemeinsamer Sperre | [`notebook-analysesitzungen.md`](intern/notebook-analysesitzungen.md) |
-| Lokale Windows-/Docker-Abnahme für E-5 und verbleibende Serverprüfung | [`e5-pruefnachweis.md`](intern/e5-pruefnachweis.md) |
+| Lokale Windows-/Docker-Abnahme für E-5 und die Abnahme auf `srv01` | [`e5-pruefnachweis.md`](intern/e5-pruefnachweis.md) |
 
 Die Einteilung dieses Kapitels ist auch in [`docs/README.md`](README.md)
 festgehalten und wird dort von `tests/test_dokumentwegweiser.py` geprüft.
