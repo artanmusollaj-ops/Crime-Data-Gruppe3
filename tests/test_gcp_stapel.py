@@ -561,6 +561,26 @@ def test_das_tunnelkonto_bekommt_genau_zwei_rollen(aufbau):
     assert not [z for z in bindungen if "storage" in z]
 
 
+STEUERUNG = "urbancrime-probe-steuerung@urbancrime.iam.gserviceaccount.com"
+
+
+def test_das_steuerungskonto_darf_die_vm_nur_lesen_und_starten(aufbau):
+    """Seit 29.11.2026: Stand und Startknopf auf der Startseite.
+
+    Eine eigene Rolle mit genau zwei Rechten, gebunden an die eine Instanz.
+    Kein Stoppen, kein SSH, kein Eimer, und keine vordefinierte Rolle wie
+    roles/compute.instanceAdmin.v1, die auch loeschen duerfte. Das
+    Tunnelkonto bleibt dabei, wie es war (Test darueber)."""
+    rolle = zeilen(aufbau, "iam roles create urbancrimeKibanaSteuerung")
+    assert len(rolle) == 1, rolle
+    assert r"--permissions=compute.instances.get\,compute.instances.start" in rolle[0], rolle[0]
+    bindungen = [z for z in zeilen(aufbau, "add-iam-policy-binding") if STEUERUNG in z]
+    assert len(bindungen) == 1, bindungen
+    assert "compute instances add-iam-policy-binding urbancrime-probe " in bindungen[0]
+    assert "--role=projects/urbancrime/roles/urbancrimeKibanaSteuerung" in bindungen[0]
+    assert not [z for z in aufbau.splitlines() if STEUERUNG in z and "projects add-iam" in z]
+
+
 def test_das_tunnelkonto_kommt_nicht_auf_port_22(tmp_path, gcloud):
     """Abnahme: Eine SSH-Verbindung des Tunnelkontos ueber IAP wird abgelehnt.
 
@@ -689,6 +709,7 @@ def test_ein_zweiter_aufbau_legt_nichts_doppelt_an(tmp_path, gcloud):
     (tmp_path / "zustand").mkdir()
     (tmp_path / "zustand" / "hmac.env").write_text("S3_ACCESS_KEY=x\n", encoding="utf-8")
     (tmp_path / "zustand" / "tunnel-schluessel.json").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "zustand" / "steuerung-schluessel.json").write_text("{}\n", encoding="utf-8")
     fertig, aufrufe = echt("aufbauen", tmp_path=tmp_path, gcloud=gcloud,
                            FAKE_HMAC_LISTE="GOOGKENNUNG\\tACTIVE")
     assert fertig.returncode == 0, fertig.stderr

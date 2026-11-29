@@ -14,7 +14,18 @@ Diese Datei hält nur die Handgriffe fest. Wie es gebaut ist, steht in
 
 ## Vorher: Kibana starten
 
-Etwa 10 Minuten vor Beginn, auf dem eigenen Rechner im Projektverzeichnis:
+**Seit dem 29.11.2026 geht es auch über die Startseite.** Die Karte „Kibana“
+auf https://urbancrime-start.datenwerft.ch zeigt, ob Kibana läuft und welches
+Release es zeigt, und hat einen Knopf „VM starten“ (`docker/kibana_steuerung.py`).
+Er startet nur die VM; Kibana kommt nach rund drei Minuten mit dem Release,
+das zuletzt geladen war. Der Knopf „Kibana öffnen“ ist erst bereit, wenn Kibana
+`available` meldet. Zeigt die Karte „nicht das aktuelle“, oder soll ein neues
+Release hinein, gilt weiter der Weg unten. Den Knopf dürfen alle hinter Access
+drücken; voraus geht einmal `docker/gcp-aufbauen.sh` für das Steuerungskonto
+und `GCP_STEUERUNG_SCHLUESSEL` in der `.env` auf `srv01`.
+
+Mit neuem Release, etwa 10 Minuten vor Beginn, auf dem eigenen Rechner im
+Projektverzeichnis:
 
 ```bash
 GCP_KIBANA_ADRESSE=https://urbancrime-kibana.datenwerft.ch docker/gcp-starten.sh --nur-kibana

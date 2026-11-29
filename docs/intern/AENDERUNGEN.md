@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'602** |
+| Tests | **3'619** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,56 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 29.11.2026 · Die Startseite zeigt Kibana mit Stand und Startknopf (Branch `kibana-auf-der-startseite`)
+
+Christian wollte auf der Startseite statt der DuckDB-Karte einen Weg zu Kibana,
+mit einer Anzeige, ob es läuft, und einem Knopf zum Starten. Kibana läuft seit
+dem 15.11.2026 auf der Probe-VM in Google Cloud. Bis jetzt startete sie nur,
+wer `docker/gcp-starten.sh` auf dem eigenen Rechner ausführte.
+
+- **Startseite** (`serving.build_einstieg`, Serverfassung): Die DuckDB-Karte
+  fällt weg, sie verwies dort nur auf die Dokumentation im Netz. An ihrer
+  Stelle steht „Kibana“ mit Stand, Verweis und Knopf „VM starten“. Die Seite
+  bleibt statisch und behauptet keinen Zustand. Ein eingebettetes Skript
+  fragt beim Öffnen und alle 15 Sekunden nach. Der Verweis ist erst bereit,
+  wenn Kibana `available` meldet; ein früherer Aufruf vergiftet den
+  Zwischenspeicher von Cloudflare (17.11.2026). Die Karte nennt das Release,
+  das Kibana zeigt, und ob es das aktuelle ist. Die lokale Fassung
+  (`docs/einstieg.html`) ist byteweise unverändert.
+- **Neuer Dienst `kibana-steuerung`** (`docker/kibana_steuerung.py`): Er
+  liefert `/kibana-steuerung/stand` und `/kibana-steuerung/starten`. nginx
+  der Startseite leitet den Pfad weiter, also dieselbe Adresse und dieselbe
+  Access-Anmeldung. Ein Start verlangt den Kopf `X-Kibana-Steuerung` und
+  läuft nur, wenn die VM aus ist; wer startet, steht im Protokoll. Stoppen
+  kann er nicht, das macht der Abendstopp um 20:00. Er liegt unter `docker/`
+  und nicht unter `src/`, weil FR-44 nichts Cloud-Spezifisches im Code der
+  Strecke erlaubt (`test_fr44_kein_gcp_sonderweg_unter_src`).
+- **Ein eigenes Konto** statt des Tunnelkontos. Das Tunnelkonto darf mit
+  Absicht weder starten noch stoppen. `docker/gcp-aufbauen.sh` legt neu
+  `urbancrime-probe-steuerung` an, mit einer eigenen Rolle aus genau
+  `compute.instances.get` und `compute.instances.start`, gebunden an die eine
+  VM. Ausgeführt hat das Skript noch niemand.
+- **Compose:** `kibana-steuerung` im Abbild der Strecke, 96 MiB (lokal
+  gemessen 41 MiB), nur im Stapelnetz. Der Tunnel tritt dem Stapelnetz bei,
+  damit die Steuerung Kibana fragen kann. Dauerbetrieb jetzt 1'184 MiB, mit
+  dem grösseren Zeitweiligen 2'464 von 4'325. Das Einsetzskript startet die
+  Steuerung mit einem neuen Abbild neu.
+- **Nachgeführt:** `storage-architektur.md` §16 (acht Dienste, Rechnung),
+  `vorfuehrung.md`, `pflichtbestandteile.md`, Werkstattbuch, Wegweiser,
+  `.env.example`.
+
+Neue Tests `tests/test_kibana_steuerung.py` (16) gegen eine nachgebildete
+Google-API mit echt signierter Anmeldung, dazu ein Test der Rolle in
+`test_gcp_stapel.py`.
+
+**Was noch fehlt, bevor der Knopf auf srv01 wirkt:** `docker/gcp-aufbauen.sh`
+ausführen, den Schlüssel base64-kodiert als `GCP_STEUERUNG_SCHLUESSEL` in die
+`.env` auf srv01 legen, das Abbild einsetzen. Ohne Schlüssel zeigt die Karte
+„nicht eingerichtet“. Der zweite Knopf, der ganze Start mit dem aktuellen
+Release, folgt als eigener PR.
+
+Tests 3'619 (+17), Standardauswahl 3'507.
 
 ## 29.11.2026 · H3 bis H6 in Konzept und Notebook 36 auf dem heutigen Stand (Branch `hypothesen-h4-h6-nachgezogen`)
 

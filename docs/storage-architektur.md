@@ -1226,12 +1226,13 @@ die beides sein will, ist in einem der beiden Fälle falsch. Die
 Entwicklungsfassung bleibt deshalb unangetastet; ein Test hält fest, dass sie
 weiter an `127.0.0.1` bindet und kein Traefik-Label trägt.
 
-### Die sieben Dienste
+### Die acht Dienste
 
 | Dienst | Was er ist | Wie er erreichbar ist |
 | --- | --- | --- |
 | `dashboard` | Dauerbetrieb, gerouteter Webdienst, liest den Eimer (seit 1.11.2026, statt `elasticsearch` und `kibana`) | `urbancrime-dashboard.datenwerft.ch` über Traefik |
 | `kibana` | Dauerbetrieb, **nur ein IAP-Tunnel** auf Kibana in der Google-Cloud-Probe (seit 15.11.2026); kein Kibana, kein Elasticsearch | `urbancrime-kibana.datenwerft.ch` über Traefik |
+| `kibana-steuerung` | Dauerbetrieb, Stand und Startknopf der Kibana-Karte auf der Startseite (seit 29.11.2026, `docker/kibana_steuerung.py`); darf die Probe-VM lesen und starten, sonst nichts | nur über die Startseite: nginx leitet `/kibana-steuerung/` weiter, kein eigenes Label |
 | `start` | Dauerbetrieb, liefert die Einstiegsseite aus (seit 12.10.2026, FR-31) | `urbancrime-start.datenwerft.ch` über Traefik |
 | `pipeline` | **Stapellauf**, läuft einmal durch und endet | gar nicht — kein Port, kein Label, kein `unless-stopped` |
 | `jupyter` | zeitweilig, **lesende** Analyse | `urbancrime-jupyter.datenwerft.ch` über Traefik |
@@ -1305,6 +1306,13 @@ jetzt `admin`, `dashboard` und `start`.
 640 + 160 + 32 + 256 = **1'088 MiB** dauernd, mit dem grösseren Zeitweiligen
 **2'368 von 4'325 MiB**. Der Test nennt jetzt `admin`, `dashboard`, `kibana`
 und `start` und rechnet beide Summen nach.
+
+**Am 29.11.2026 kommt die Kibana-Steuerung dazu** (Entscheid: Stand und
+Startknopf auf der Startseite, für alle hinter Access). Ein Python-Prozess,
+lokal gemessen mit 41 MiB, Grenze 96 MiB: 1'088 + 96 = **1'184 MiB** dauernd,
+mit dem grösseren Zeitweiligen **2'464 von 4'325 MiB**. Seither tritt auch der
+Tunnel dem Stapelnetz bei, damit die Steuerung Kibana fragen kann. Die
+Steuerung selbst liegt nur im Stapelnetz und nicht im fremden Netz `proxy`.
 
 **Die eine Voraussetzung, die nicht in dieser Datei steht:** cadvisor muss auf
 **256 MiB** gedeckelt werden. Es belegt heute 1'047 MiB — 29 % des gesamten

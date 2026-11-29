@@ -348,6 +348,69 @@ tunnel_anlegen() {
     melde "Tunnelschluessel in ${ziel} (600)"
 }
 
+# Das Konto der Kibana-Steuerung auf srv01 (seit 29.11.2026,
+# serving.kibana_steuerung): Es zeigt auf der Startseite, ob Kibana laeuft,
+# und startet die VM auf Knopfdruck. Eine eigene Rolle mit genau zwei Rechten,
+# gebunden an die eine Instanz:
+#
+#   * compute.instances.get   - den Zustand lesen
+#   * compute.instances.start - starten
+#
+# Kein Stoppen (das macht der Abendstopp), kein SSH, kein Eimer. Das
+# Tunnelkonto bleibt, wie es ist. Eine eigene Rolle statt einer vordefinierten:
+# roles/compute.instanceAdmin.v1 duerfte auch loeschen und umbauen.
+# Besteht die Rolle schon, setzt das Skript ihre Rechte auf genau diese zwei.
+steuerung_anlegen() {
+    local email ziel rolle rechte
+    email="$(steuerung_email)"
+    ziel="$(steuerung_schluessel)"
+    rolle="projects/${GCP_PROJEKT}/roles/${GCP_STEUERUNG_ROLLE}"
+    rechte="compute.instances.get,compute.instances.start"
+    local vorhanden
+    if vorhanden="$(frage "${GCLOUD}" iam roles describe "${GCP_STEUERUNG_ROLLE}" \
+            --project "${GCP_PROJEKT}" --format='value(includedPermissions)')"; then
+        # Nur angleichen, wenn die Rechte abweichen: Ein zweiter Aufbau soll
+        # nichts aendern (test_ein_zweiter_aufbau_legt_nichts_doppelt_an).
+        if [[ "$(tr ';, ' '\n' <<< "${vorhanden}" | sed '/^$/d' | sort | paste -sd, -)" \
+                == "$(tr ',' '\n' <<< "${rechte}" | sort | paste -sd, -)" ]]; then
+            melde "Rolle ${GCP_STEUERUNG_ROLLE}: besteht, Rechte ${rechte}"
+        else
+            fuehre "${GCLOUD}" iam roles update "${GCP_STEUERUNG_ROLLE}" --project "${GCP_PROJEKT}" \
+                --permissions="${rechte}" --quiet >/dev/null
+        fi
+    else
+        fuehre "${GCLOUD}" iam roles create "${GCP_STEUERUNG_ROLLE}" --project "${GCP_PROJEKT}" \
+            --title="Urban Crime Probe - Kibana-Steuerung" \
+            --description="VM urbancrime-probe lesen und starten, sonst nichts" \
+            --permissions="${rechte}" --stage=GA --quiet
+    fi
+    if frage "${GCLOUD}" iam service-accounts describe "${email}" --project "${GCP_PROJEKT}" >/dev/null; then
+        melde "Steuerungskonto ${email}: besteht"
+    else
+        fuehre "${GCLOUD}" iam service-accounts create "${GCP_STEUERUNG_NAME}" \
+            --project "${GCP_PROJEKT}" \
+            --display-name="Urban Crime Probe - Kibana-Steuerung der Startseite"
+    fi
+    wiederhole fuehre "${GCLOUD}" compute instances add-iam-policy-binding "${GCP_VM}" \
+        --project "${GCP_PROJEKT}" --zone "${GCP_ZONE}" \
+        --member="serviceAccount:${email}" --role="${rolle}"
+    if [[ -f "${ziel}" ]]; then
+        melde "Steuerungsschluessel: ${ziel} liegt"
+        return 0
+    fi
+    if (( TROCKEN )); then
+        melde "[trocken] ${GCLOUD} iam service-accounts keys create ${ziel} --iam-account ${email} (Modus 600, Schluessel nie auf dem Bildschirm)"
+        return 0
+    fi
+    mkdir -p "${GCP_ZUSTAND}"
+    chmod 700 "${GCP_ZUSTAND}"
+    ( umask 077
+      wiederhole fuehre "${GCLOUD}" iam service-accounts keys create "${ziel}" \
+          --iam-account "${email}" --project "${GCP_PROJEKT}" >/dev/null )
+    chmod 600 "${ziel}"
+    melde "Steuerungsschluessel in ${ziel} (600)"
+}
+
 budget_anlegen() {
     local konto vorhanden schwelle
     konto="$(rechnungskonto)"
@@ -396,6 +459,7 @@ main() {
     zeitplan_anlegen
     vm_anlegen
     tunnel_anlegen
+    steuerung_anlegen
     budget_anlegen
 
     melde ""
@@ -405,6 +469,7 @@ main() {
     melde "  Eimer      gs://${name} (ohne Versionierung, ohne weiches Loeschen)"
     melde "  Konto      $(konto_email), HMAC in ${GCP_ZUSTAND}/hmac.env"
     melde "  Tunnel     $(tunnel_email): IAP nur Port ${GCP_KIBANA_PORT}, Schluessel in $(tunnel_schluessel)"
+    melde "  Steuerung  $(steuerung_email): VM lesen und starten, Schluessel in $(steuerung_schluessel)"
     melde "  VM         ${GCP_VM} (${GCP_MASCHINE}, ${GCP_DISK_GB} GB ${GCP_DISK_TYP}, ${GCP_ZONE}), gestoppt"
     melde "  Zeitplan   ${GCP_ZEITPLAN}: Stopp '${GCP_ABENDSTOPP}' ${GCP_ZEITZONE}"
     melde "  Budget     ${GCP_BUDGET_NAME}: ${GCP_BUDGET_BETRAG} ${GCP_BUDGET_WAEHRUNG}, Schwellen ${GCP_BUDGET_SCHWELLEN}"
