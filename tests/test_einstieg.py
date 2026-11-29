@@ -845,3 +845,23 @@ def test_das_datum_des_release_kommt_aus_release_json(werkzeug):
     karte = werkzeug.kibana_steuerung("https://k.example/app", kennung, "28.11.2026, 16:14 UTC")
     assert 'data-datum="28.11.2026, 16:14 UTC"' in karte
 
+
+
+def test_die_kennzahlen_sind_als_auszug_gekennzeichnet_und_das_schema_gezaehlt(werkzeug):
+    """Seit 29.11.2026: Die Tabelle der beiden Staedte zeigt ein Jahr von
+    sechs und sagt das. Und die Zahl der Dimensionen kommt aus der Tabelle -
+    vorher stand "vier Dimensionen" ueber einer Tabelle mit acht."""
+    mass = {
+        "datensaetze": [("fact_offense", 1, 2, 3), ("dim_date", 1, 2, 3),
+                        ("dim_tract", 1, 2, 3), ("bridge_tract_police_area", 1, 2, 3)],
+        "staedte": [("chicago", 1, 2, 3.0, 3.1)],
+        "guete": [("chicago", 99.0, 99.0, 0.0)],
+        "zeitraum": ("2021-01-01", "2026-06-30"),
+        "ratenjahr": 2024,
+    }
+    seite = werkzeug.seite("2026-01-01T00-00-00Z", {}, mass, "lokal")
+    assert "Ein Beispiel: die beiden Städte im Jahrgang 2024" in seite
+    assert "ein Auszug für ein einziges Jahr" in seite
+    assert "die Jahrgänge 2021 bis 2026" in seite
+    assert "eine Faktentabelle, zwei Dimensionen und eine Brückentabelle" in seite
+    assert werkzeug.dashboard_bretter() >= 5

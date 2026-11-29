@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'646** |
+| Tests | **3'647** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,35 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 29.11.2026 · Die Startseite liest sich menschlicher, die Kennzahlen 2024 sind ein Auszug (Branch `startseite-wording`)
+
+Christian wollte die Texte der Startseite menschlicher. Überarbeitet mit dem
+Skill human-writer-de: kürzere Sätze, keine Geviertstriche mehr, weniger
+Verdichtung. Der Analysator gibt 5 von 100 Punkten.
+
+Die Tabelle der beiden Städte heisst jetzt „Ein Beispiel: die beiden Städte
+im Jahrgang 2024“. Darunter steht, dass sie ein Auszug für ein Jahr ist, dass
+das Release die Jahrgänge 2021 bis 2026 enthält und dass das Dashboard die
+anderen Jahre zeigt. Die Jahre kommen aus dem Datenzeitraum des Release.
+
+Beim Überarbeiten fielen drei sachliche Fehler auf:
+
+- „Ein Sternschema: eine Faktentabelle, vier Dimensionen“ stand über einer
+  Tabelle mit acht Dimensionen und zwei Brückentabellen. Der Satz wird jetzt
+  aus der Tabelle gezählt.
+- Die Karte des Dashboards zählte fünf Bretter auf, das Dashboard hat acht.
+  Die Zahl wird jetzt aus `serving/dashboard/static` gezählt.
+- Der Startbefehl der Serverfassung nannte `docker/srv01-datenlauf.sh`. Seit
+  dem verwalteten Betrieb sperrt `storage.verwaltet` diesen Weg;
+  `STAPEL_DATENLAUF` zeigt jetzt auf `docker/srv01-konsole-datenlauf.sh`.
+
+Dazu ein Grammatikfehler („sonst verglichen man“) und „Die Sieben
+Kibana-Bretter“. Die Karte beschreibt Kibana jetzt als Option für die
+Vorführung, passend zum LN2-Entwurf. `docs/einstieg.html` ist neu erzeugt.
+Neuer Test `test_die_kennzahlen_sind_als_auszug_gekennzeichnet_und_das_schema_gezaehlt`.
+
+Tests 3'647 (+1), Standardauswahl 3'535.
 
 ## 29.11.2026 · Die Startseite nennt das Datum des Release statt seiner Kennung (Branch `startseite-release-datum`)
 

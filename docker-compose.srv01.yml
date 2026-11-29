@@ -496,7 +496,7 @@ services:
       # den Traefik-Regeln unten (test_die_hostnamen_folgen_dem_muster).
       EINSTIEG_ADRESSMUSTER: https://urbancrime-{dienst}.datenwerft.ch
       STAPEL_COMPOSE: docker-compose.srv01.yml
-      STAPEL_DATENLAUF: docker/srv01-datenlauf.sh
+      STAPEL_DATENLAUF: docker/srv01-konsole-datenlauf.sh
       # FR-61: DuckDB von innen begrenzen, unterhalb des Container-Limits.
       # Ohne Angabe nimmt DuckDB rund 80 % des Arbeitsspeichers der
       # **Maschine** - nicht des Containers -, und das waeren hier 6,3 GiB auf
@@ -836,7 +836,7 @@ services:
       # FR-46, wie in der Pipeline: Der Worker baut die Startseite ebenfalls.
       EINSTIEG_ADRESSMUSTER: https://urbancrime-{dienst}.datenwerft.ch
       STAPEL_COMPOSE: docker-compose.srv01.yml
-      STAPEL_DATENLAUF: docker/srv01-datenlauf.sh
+      STAPEL_DATENLAUF: docker/srv01-konsole-datenlauf.sh
       DUCKDB_MEMORY_LIMIT: 896MB
       DUCKDB_THREADS: "2"
       ADMIN_PROJECT_ROOT: /app

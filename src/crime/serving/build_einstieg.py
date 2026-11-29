@@ -241,13 +241,13 @@ def dienste(fassung: str = "lokal",
     # ``profiles: [analyse]`` aus ``up -d`` heraus. Ein Knopf ohne diesen Satz
     # ergaebe 404 oder "Verbindung abgelehnt", und die Karte wuesste es.
     jupyter_start = (
-        "<strong>Zeitweilig:</strong> Der Dienst trägt ein Compose-Profil und "
-        "läuft erst, wenn ihn jemand startet — <code>docker compose -f "
+        "<strong>Zeitweilig:</strong> Jupyter läuft nicht dauernd. Wer es "
+        "braucht, startet es mit <code>docker compose -f "
         + html.escape(werte.get("STAPEL_COMPOSE", ""))
         + " --profile analyse up -d jupyter</code>."
         if server else
-        "<strong>Von Hand zu starten:</strong> Der Entwicklungsverbund kennt "
-        "keinen Notebook-Server; der Verweis trägt, sobald in diesem "
+        "<strong>Von Hand zu starten:</strong> Lokal gibt es keinen "
+        "Notebook-Server. Der Verweis funktioniert, sobald in diesem "
         "Verzeichnis <code>jupyter lab</code> läuft.")
 
     # Seit dem 27.11.2026 nimmt Jupyter auf dem Server die Anmeldung bei
@@ -255,8 +255,8 @@ def dienste(fassung: str = "lokal",
     # liest, nach einem Token, das er nicht braucht und nicht sehen kann.
     jupyter_anmeldung = (
         "<strong>Anmeldung:</strong> Wer bei Cloudflare Access angemeldet ist, "
-        "ist es auch in Jupyter — ohne Token. Das Token gilt nur noch für den "
-        "Weg ohne Access, etwa über einen <code>ssh</code>-Tunnel. "
+        "ist es auch in Jupyter, ohne Token. Das Token braucht nur, wer ohne "
+        "Access kommt, etwa über einen <code>ssh</code>-Tunnel. "
         if server else "")
 
     def web(dienst: str, pfad: str, port: int) -> str:
@@ -272,25 +272,26 @@ def dienste(fassung: str = "lokal",
                 else f"http://localhost:{port}{pfad}")
 
     dashboard_weg = (
-        " Auf diesem Server ersetzt es seit dem 1.11.2026 Elasticsearch und "
-        "Kibana." if server else
+        " Auf diesem Server ist es seit dem 1.11.2026 der Hauptweg zu den "
+        "Daten." if server else
         " <strong>Von Hand zu starten:</strong> <code>python -m "
-        "serving.dashboard</code> — es liest dieselbe Ablage wie die Strecke.")
+        "serving.dashboard</code>. Es liest dieselbe Ablage wie die Strecke.")
     dashboard = (
-        "Dashboard", web("dashboard", "/", 8050), "Die Bretter, ohne Kibana",
-        "Überblick, Zeitverlauf, Geografie, Deliktstruktur und Datenqualität "
-        "nach Artans Entwürfen — Raten je 1'000 Einwohner nach derselben "
-        "Regel wie Gold, Fälle vorn. Es liest das aktive Release und lädt ein "
-        "neues von selbst nach." + dashboard_weg,
+        "Dashboard", web("dashboard", "/", 8050), "Die Bretter",
+        f"{ZAHLWORT[dashboard_bretter()].capitalize()} Bretter nach Artans "
+        "Entwürfen, vom Überblick bis zur Datenqualität. Die Raten je 1'000 "
+        "Einwohner rechnet es nach derselben Regel wie Gold, gezählt werden "
+        "Fälle. Es liest das aktive Release und holt ein neues von selbst."
+        + dashboard_weg,
         None, None)
 
     elastic = () if server else (
     ("Elasticsearch", es_adresse,
      "Das Sternschema, sechs Indizes",
-     "Volltext über die Beschreibung, Umkreissuche über den Ort — und seit "
-     "dem 5.10.2026 auch Kalender, Wetter und die Einwohnerzahlen je Tract "
-     "und Vintage. Ein Alias je Gold-Tabelle, jeder mit der Release-Kennung "
-     "dahinter." + es_weg,
+     "Volltextsuche in der Beschreibung, Umkreissuche über den Ort und seit "
+     "dem 5.10.2026 auch Kalender, Wetter und Einwohnerzahlen je Tract und "
+     "Vintage. Jede Gold-Tabelle hat einen Alias, und hinter jedem steht die "
+     "Release-Kennung." + es_weg,
      'GET /fact_offense/_search\n{"query": {\n'
      '  "geo_distance": {\n'
      '    "distance": "500m",\n'
@@ -299,9 +300,9 @@ def dienste(fassung: str = "lokal",
      '      "lon": -87.6233}}}}',
      es_vermerk),
     ("Kibana", web("kibana", "/app/dashboards", 15601), "Die Dashboards",
-     f"{bretter} Bretter, als Code gebaut — eines davon rechnet die Rate "
-     "je 1'000 Einwohner in der Kachel. Die "
-     "Suchleiste oben durchsucht die Beschreibung der Quelle.",
+     f"{bretter} Bretter, als Code gebaut. Eines davon rechnet die Rate je "
+     "1'000 Einwohner direkt in der Kachel. Die Suchleiste oben durchsucht "
+     "die Beschreibung der Quelle.",
      None, None),
     )
 
@@ -311,43 +312,44 @@ def dienste(fassung: str = "lokal",
     # die Sichten liegen auf dem Server nicht zum Öffnen bereit.
     kibana_vorfuehrung = (
         "Kibana", web("kibana", "/app/dashboards", 15601), "Die Vorführung",
-        f"Die {bretter} Kibana-Bretter, geladen in Elasticsearch auf der "
-        "Probe-VM der Vorführung und über diesen Server erreichbar. Kibana "
-        "läuft nicht dauernd: Die VM ist meist aus und stoppt jeden Abend um "
-        "20:00 von selbst. Ein Start kostet rund 0,09 $ je Stunde.",
+        f"Die {bretter.lower()} Kibana-Bretter laufen auf einer eigenen VM "
+        "und sind über diesen Server erreichbar. Kibana ist eine Option "
+        "für die Vorführung, kein Dauerbetrieb: Die VM ist meist aus und "
+        "stoppt jeden Abend um 20:00 von selbst. Eine Stunde kostet rund "
+        "0,09 $.",
         None, None)
     duckdb = (
     ("DuckDB", "https://duckdb.org/docs/stable/clients/cli/overview",
      "SQL über den Stern, mit Joins",
-     "Für alles, was nicht auf einem Brett steht."
+     "Für alles, was auf keinem Brett steht."
      + ("" if server else
-        " Tat und Nenner verbindet seit 8.19 auch Elasticsearch (ES|QL "
-        "<code>LOOKUP JOIN</code>) — hier liegt dafür der ganze Stern als SQL.")
+        " Tat und Nenner verbindet seit Version 8.19 auch Elasticsearch (ES|QL "
+        "<code>LOOKUP JOIN</code>). Hier liegt dafür der ganze Stern als SQL.")
      + " Die Sichten liegen in "
      "<code>data/serving/analyse.duckdb</code> und zeigen auf die "
-     "Parquet-Dateien — keine Kopie, kein Dienst.",
+     "Parquet-Dateien. Es gibt keine Kopie und keinen Dienst.",
      "SELECT reporting_city,\n       nibrs_family,\n       count(*) AS n\n"
      "FROM fact_offense\nGROUP BY 1, 2\nORDER BY n DESC\nLIMIT 10",
      None),)
     vorne = (kibana_vorfuehrung,) if server else duckdb
     return elastic + (dashboard,) + vorne + (
     ("Jupyter", web("jupyter", "/lab", 8888), "Notebooks, lesend",
-     "Die drei belegenden Notebooks auf dem Release: Sternschema, Kontrollen, "
-     "Quellbewegung. <code>data/</code> hängt schreibgeschützt, gelesen wird "
-     "die selbständige <code>analyse.duckdb</code> aus dem Release — nicht "
-     "die mit den Sichten, die zeigen auf Pfade dieses Rechners. Der "
-     "Arbeitsbereich daneben ist beschreibbar, die mitgelieferten Notebooks "
-     "sind Vorlagen. " + jupyter_anmeldung + jupyter_start,
+     "Die drei Notebooks, die das Release belegen: Sternschema, Kontrollen "
+     "und Quellbewegung. Sie lesen die selbständige <code>analyse.duckdb</code> "
+     "aus dem Release; <code>data/</code> ist nur lesbar eingehängt. Daneben "
+     "liegt ein Arbeitsbereich, in dem man schreiben darf. Die mitgelieferten "
+     "Notebooks sind Vorlagen. " + jupyter_anmeldung + jupyter_start,
      None, None),
     ("Admin-Konsole",
      web("admin", "/", 0) if server else None,
      "Betrieb und Kontrolle",
-     "Die Engineering-Konsole: Mapping- und Einstellungsvorschläge mit "
-     "Vier-Augen-Review, Kandidaten-Releases und ihre Freigabe, die Läufe "
-     "und der Stand der Dienste. Änderungen gehen als Pull Request ins "
-     "Repository, nicht direkt in die Daten."
-     + (" Auf diesem Server läuft sie seit dem 31.10.2026 hinter derselben "
-        "Access-Anwendung." if server else
+     "In der Engineering-Konsole schlägt man Mappings und Einstellungen vor, "
+     "eine zweite Person prüft sie, und neue Releases werden dort "
+     "freigegeben. Sie zeigt auch die Läufe und den Stand der Dienste. "
+     "Änderungen gehen als Pull Request ins Repository, nie direkt in die "
+     "Daten."
+     + (" Auf diesem Server läuft sie seit dem 31.10.2026, hinter derselben "
+        "Access-Anmeldung." if server else
         " <strong>Von Hand zu starten:</strong> Der Befehl gibt die Adresse "
         "samt Einmal-Token aus."),
      None, None if server else ("lokal", "python -m platform_admin serve")),
@@ -477,6 +479,20 @@ def dashboard_datei(name: str) -> str:
 
     return files("serving").joinpath(*DASHBOARD_STATISCH, name).read_text(
         encoding="utf-8")
+
+
+def dashboard_bretter() -> int:
+    """Wie viele Bretter das Dashboard hat - gezählt, nicht getippt.
+
+    Ein Brett ist eine HTML-Seite unter ``serving/dashboard/static``. Bis zum
+    29.11.2026 zählte die Karte fünf auf, während das Dashboard acht hatte.
+    """
+    from importlib.resources import files
+
+    # lokal mit Absicht: Die Bretter sind Dateien des installierten Pakets,
+    # keine Schicht der Ablage - sie liegen in jeder Umgebung im Abbild.
+    return sum(1 for datei in files("serving").joinpath(*DASHBOARD_STATISCH).iterdir()
+               if datei.name.endswith(".html"))
 
 
 def dashboard_wurzel() -> str:
@@ -646,8 +662,9 @@ def abschnitt_guete(guete: list[tuple]) -> str:
     return tabelle(
         ["Stadt", "im Stadtgebiet verortet", "exakt auf NIBRS", "nicht zugeordnet"],
         zeilen, rechts={1, 2, 3},
-        beschriftung="Dieselben Grössen, gegen die das Publish-Gate prüft. "
-                     "Gold entsteht nur, wenn jede Stadt jede Schwelle hält.")
+        beschriftung="Es sind dieselben Grössen, die das Publish-Gate prüft. "
+                     "Gold wird nur gebaut, wenn beide Städte jede Schwelle "
+                     "einhalten.")
 
 
 def release_datum(manifest: Mapping[str, Any], kennung: str) -> str:
@@ -862,6 +879,21 @@ def seite(kennung: str, manifest: dict, mass: dict,
          for s, f, e, r, rt in mass["staedte"]],
         rechts={1, 2, 3, 4})
 
+    # Gezählt aus der Tabelle darunter, nicht getippt: Bis zum 29.11.2026
+    # stand hier "vier Dimensionen", während die Tabelle acht zeigte.
+    namen = [n for n, *_ in mass["datensaetze"]]
+    teile = [(sum(1 for n in namen if n.startswith(vorsilbe)), einzahl, mehrzahl)
+             for vorsilbe, einzahl, mehrzahl in (
+                 ("fact_", "Faktentabelle", "Faktentabellen"),
+                 ("dim_", "Dimension", "Dimensionen"),
+                 ("bridge_", "Brückentabelle", "Brückentabellen"))]
+    teile = [f"{ZAHLWORT[n] if n < len(ZAHLWORT) else n} {einzahl if n == 1 else mehrzahl}"
+             .replace("ein Faktentabelle", "eine Faktentabelle")
+             .replace("ein Dimension", "eine Dimension")
+             .replace("ein Brückentabelle", "eine Brückentabelle")
+             for n, einzahl, mehrzahl in teile if n]
+    schema = (", ".join(teile[:-1]) + " und " + teile[-1]) if len(teile) > 1 else "".join(teile)
+
     zugaenge = dienste(fassung, umgebung)
     werte = serverwerte(umgebung) if fassung == "server" else {}
     karten = []
@@ -893,14 +925,14 @@ def seite(kennung: str, manifest: dict, mass: dict,
     treffer = geroutet_muster(muster) if muster else None
     geroutet = sum(1 for d in zugaenge if d[1] and treffer and treffer.match(d[1]))
     nachsatz = (
-        f" Die {ZAHLWORT[lokale]} Verweise auf <code>localhost</code> tragen "
-        "nur, solange das Gemeinte auf diesem Rechner läuft — je Karte steht "
-        "dabei, was dafür zu starten ist." if lokale else
+        f" Die {ZAHLWORT[lokale]} Verweise auf <code>localhost</code> "
+        "funktionieren nur, wenn der Dienst auf diesem Rechner läuft. Auf "
+        "jeder Karte steht, was dafür zu starten ist." if lokale else
         f" Die {ZAHLWORT[geroutet]} Verweise auf "
         f"<code>{html.escape(kurzname(muster))}</code> "
-        "liegen hinter der Access-Anwendung.")
+        "liegen hinter der Access-Anmeldung.")
     vorbehalt = ("".join(
-        f" Die <strong>{html.escape(d[0])}</strong> gibt es noch nicht — ihr "
+        f" Die <strong>{html.escape(d[0])}</strong> gibt es noch nicht. Ihr "
         f"Eintrag nennt den vorgesehenen Namen und verweist auf nichts."
         for d in zugaenge if ist_kuenftig(d)))
 
@@ -908,7 +940,7 @@ def seite(kennung: str, manifest: dict, mass: dict,
         '<a href="referenz/index.html">Code-Referenz</a> · '
         '<a href="architektur-ist-und-ziel.md">Architektur</a>'
         if fassung == "lokal" else
-        "Code-Referenz und Architektur liegen im Repository — ausgeliefert "
+        "Code-Referenz und Architektur liegen im Repository. Ausgeliefert "
         "wird hier nur diese Seite.")
 
     # Auch die Befehle haengen an der Fassung. Ein "docker compose up -d" auf
@@ -947,96 +979,102 @@ def seite(kennung: str, manifest: dict, mass: dict,
 <div class="einleitung">
   <p class="eyebrow">Chicago · Detroit · Vergleich der Kriminalitätslage</p>
   <h1>Einstieg</h1>
-  <p class="lead">Was hier liegt, und wo man es fragt. Alles auf dieser Seite
-  ist aus dem Release vom <strong>{html.escape(datum)}</strong> gemessen — keine
-  Zahl ist abgeschrieben. Die Seite wird erzeugt, nicht gepflegt.</p>
+  <p class="lead">Diese Seite zeigt, was im aktuellen Release steckt und wo man
+  damit weiterarbeitet. Jede Zahl darauf stammt aus dem Release vom
+  <strong>{html.escape(datum)}</strong>, keine ist abgetippt. Die Seite entsteht
+  bei jedem Lauf neu, niemand pflegt sie von Hand.</p>
 </div>
 
 <section>
   <h2>Der Stand</h2>
-  <p class="unter">Jede Zahl im Projekt lässt sich auf genau dieses Release
-  zurückführen. Der Code-Verweis sagt, mit welchem Stand es gebaut wurde.</p>
+  <p class="unter">Auf dieses Release lässt sich jede Zahl im Projekt
+  zurückführen. Der Code-Verweis zeigt, aus welchem Stand des Repositorys es
+  gebaut wurde.</p>
   <dl class="fakten">{fakten_html}</dl>
 </section>
 
 <section>
   <h2>Was drin liegt</h2>
-  <p class="unter">Ein Sternschema: eine Faktentabelle, vier Dimensionen.</p>
+  <p class="unter">Ein Sternschema: {schema}.</p>
   {datensaetze}
 </section>
 
 <section>
-  <h2>Die beiden Städte im Jahrgang {mass["ratenjahr"]}</h2>
-  <p class="unter">Gezählt werden Fälle — je Vorfall das schwerste Delikt, nach
-  derselben Regel für beide Städte; die Tatebene zählt jedes Delikt. Und nur
-  Fälle in Tracts, die einer der beiden Städte zugeordnet sind — sonst verglichen man Stadtgebiete verschiedenen
-  Zuschnitts. Und nur die des Jahrgangs {mass["ratenjahr"]}: Eine Rate braucht
-  einen Zeitraum, das Release trägt sechs.</p>
+  <h2>Ein Beispiel: die beiden Städte im Jahrgang {mass["ratenjahr"]}</h2>
+  <p class="unter">Die Tabelle ist ein Auszug für ein einziges Jahr. Das Release
+  enthält die Jahrgänge {str(von)[:4]} bis {str(bis)[:4]}; die Raten der anderen Jahre zeigt
+  das Dashboard. Eine Rate braucht einen festen Zeitraum, deshalb steht hier nur
+  einer.</p>
+  <p class="unter">Gezählt werden Fälle, also je Vorfall das schwerste Delikt, in
+  beiden Städten nach derselben Regel. Die Spalte „Tatebene“ zählt dagegen jedes
+  Delikt einzeln. Mit dabei sind nur Fälle in Tracts, die einer der beiden
+  Städte zugeordnet sind. Sonst würde man Gebiete mit unterschiedlichem
+  Zuschnitt vergleichen.</p>
   {staedte}
-  <p class="hinweis"><strong>Absolute Zahlen führen hier in die Irre.</strong>
-  Chicago hat in fast jeder Kategorie mehr Fälle und ist zugleich viermal so
-  gross. Erst die Rate macht die beiden vergleichbar.</p>
+  <p class="hinweis"><strong>Absolute Zahlen täuschen hier.</strong>
+  Chicago hat in fast jeder Kategorie mehr Fälle, ist aber auch viermal so
+  gross. Vergleichbar werden die beiden Städte erst über die Rate.</p>
 </section>
 
 <section>
   <h2>Was diese Zahlen nicht sagen</h2>
-  <p class="unter">Drei Grenzen, und keine davon ist ein Mangel der Daten —
-  sie gelten für jede Polizeistatistik und begrenzen, was aus dieser hier
-  folgt.</p>
+  <p class="unter">Drei Einschränkungen gelten für jede Polizeistatistik, auch
+  für diese. Sie sind kein Mangel der Daten, aber sie begrenzen, was man aus
+  ihnen schliessen darf.</p>
   <dl class="grenzen">
     <dt>Erfassung ist nicht Kriminalität</dt>
-    <dd>Beide Quellen sind Verwaltungsdaten einer Polizeibehörde: Was
-    <em>angezeigt</em> und <em>erfasst</em> wurde. Wie viel daneben
-    unangezeigt bleibt, steht nicht darin und lässt sich daraus nicht
-    schätzen. Unterschiedliches Anzeigeverhalten, unterschiedliche
-    Polizeipräsenz und unterschiedliche Erfassungsregeln sehen in dieser
-    Tabelle genauso aus wie unterschiedliche Kriminalität — und zwei Städte
-    mit zwei Behörden und zwei Codesystemen sind genau der Fall, in dem das
-    zählt.</dd>
+    <dd>Beide Quellen sind Verwaltungsdaten der Polizei. Sie enthalten, was
+    <em>angezeigt</em> und <em>erfasst</em> wurde. Wie viel nie angezeigt wird,
+    steht nicht darin und lässt sich auch nicht daraus schätzen. Ob Menschen
+    häufiger anzeigen, ob mehr Polizei unterwegs ist oder ob anders erfasst
+    wird: In der Tabelle sieht das alles aus wie mehr Kriminalität. Bei zwei
+    Städten mit zwei Behörden und zwei Codesystemen fällt das besonders ins
+    Gewicht.</dd>
     <dt>Tatort ist nicht Wohnort</dt>
-    <dd>Jedes Delikt zählt dort, wo es geschah. Der Nenner der Rate sind
-    die <em>Einwohner</em> dieses Tracts, der Zähler alle Anwesenden: Ein
-    Geschäftsviertel mit wenigen Bewohnern und vielen Besuchern bekommt
-    deshalb eine hohe Rate, ohne dass dort mehr passiert als zu erwarten
-    wäre. Weder Täter noch Betroffene müssen dort wohnen.</dd>
+    <dd>Ein Delikt zählt dort, wo es geschah. Geteilt wird durch die
+    <em>Einwohner</em> des Tracts, gezählt werden aber die Taten aller, die sich
+    dort aufhalten. Ein Geschäftsviertel mit wenigen Bewohnern und vielen
+    Besuchern hat deshalb eine hohe Rate, auch wenn dort nicht mehr passiert als
+    anderswo. Weder Täter noch Betroffene müssen dort wohnen.</dd>
     <dt>Ökologischer Fehlschluss</dt>
-    <dd>Diese Zahlen gelten für Flächen, nicht für Menschen. Aus einer hohen
-    Rate in einem Tract folgt nichts über irgendeine Person darin, und ein
-    Zusammenhang zwischen Tract-Merkmalen und der Rate ist keiner zwischen
-    Merkmalen von Menschen und ihrem Verhalten. Wer ihn so liest, zieht
-    einen Schluss, den die Aggregation nicht erlaubt.</dd>
+    <dd>Die Zahlen beschreiben Gebiete, nicht Menschen. Eine hohe Rate in einem
+    Tract sagt nichts über eine einzelne Person, die dort lebt. Und wenn
+    Merkmale eines Tracts mit seiner Rate zusammenhängen, folgt daraus kein
+    Zusammenhang zwischen den Merkmalen einzelner Menschen und ihrem
+    Verhalten.</dd>
   </dl>
 </section>
 
 <section>
   <h2>Güte der Daten</h2>
-  <p class="unter">Keine Zahl ohne ihre Unsicherheit.</p>
+  <p class="unter">Zu jeder Zahl gehört, wie verlässlich sie ist.</p>
   {abschnitt_guete(mass["guete"])}
 </section>
 
 <section>
   <h2>Wo man fragt</h2>
-  <p class="unter">{ZAHLWORT[len(jetzt)].capitalize()} Zugänge, je nach
-  Frage.{nachsatz}{vorbehalt}</p>
+  <p class="unter">{ZAHLWORT[len(jetzt)].capitalize()} Zugänge, je nachdem, was
+  man wissen will.{nachsatz}{vorbehalt}</p>
   <div class="karten">{''.join(karten)}</div>
 </section>
 
 <section>
   <h2>Starten</h2>
-  <p class="unter">Alles in diesen Diensten ist abgeleitet und wegwerfbar.
-  Keine Zahl der Abgabe hängt an ihnen — sie hängt am Release.</p>
+  <p class="unter">Was in diesen Diensten liegt, ist aus dem Release abgeleitet
+  und lässt sich jederzeit neu erzeugen. Keine Zahl der Abgabe hängt an ihnen,
+  alle hängen am Release.</p>
   <pre>{html.escape(aufbauen)}</pre>
-  <p class="unter">Ob danach alle geladenen Orte denselben Stand zeigen, beantwortet
-  ein Befehl. Diese Seite beantwortet es <em>nicht</em>: Sie ist eine Datei und
-  weiss nichts davon, was gerade läuft — ein festgehaltenes „alles in Ordnung"
-  wäre eine Behauptung über die Vergangenheit.</p>
+  <p class="unter">Ob danach überall derselbe Stand geladen ist, sagt ein eigener
+  Befehl. Diese Seite kann das <em>nicht</em> sagen: Sie ist eine Datei und
+  weiss nicht, was gerade läuft. Ein festgeschriebenes „alles in Ordnung“ wäre
+  eine Aussage über die Vergangenheit.</p>
   <pre>{html.escape(pruefen)}</pre>
 </section>
 
 </main>
 <footer>
   Erzeugt von <code>python -m serving.build_einstieg</code> aus Release
-  {html.escape(kennung)}. Nicht von Hand ändern — der nächste Lauf
+  {html.escape(kennung)}. Bitte nicht von Hand ändern, der nächste Lauf
   überschreibt es. Weiter: {fuss_weiter}
 </footer>
 </html>
