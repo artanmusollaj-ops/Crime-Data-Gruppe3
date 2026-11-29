@@ -386,7 +386,7 @@ Lesepfad für beide Städte.
 
 **Nachtrag 13.9.2026 — Aufbewahrung.** Läufe sind unveränderlich, also
 wachsen `raw/` und `bronze/` mit jedem Lauf. Was bleiben muss, sagt
-`orchestration.aufraeumen` (README 2.4): der jüngste Lauf und der davor,
+`orchestration.aufraeumen` ([Werkstattbuch](werkstattbuch.md) 2.4): der jüngste Lauf und der davor,
 alles, was ein Silver-Manifest nennt, und die Basis jedes Delta-Laufs;
 gelöscht wird nur auf Wunsch, Raw und Bronze zusammen. Detroits Lauf vom
 11.9.2026 bleibt bewusst, obwohl er kein Raw-Gegenstück hat — er ist der
@@ -645,7 +645,7 @@ Gold-Tabellen einchecken, weil sie klein sind.
 `Entscheid: Bei einem Daily Load wird darauf geschaut T-1 geladen wird. Dies muss ausgewiesen werden.`
 
 **Nachtrag 13.9.2026 — gemeinsamer Datenstand über SeaweedFS.** Seit der
-Storage-Abstraktion (`src/crime/storage/`, README 2.5) gibt es einen
+Storage-Abstraktion (`src/crime/storage/`, [Werkstattbuch](werkstattbuch.md) 2.5) gibt es einen
 gemeinsamen veröffentlichten Bestand: SeaweedFS über S3
 (`s3://urban-crime/…`, dieselbe Struktur wie `data/`). Im Hybridmodus liest
 jeder lokal, was er hat, und sonst von dort; publiziert wird nur, was Bau und

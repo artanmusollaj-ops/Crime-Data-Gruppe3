@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'601** |
+| Tests | **3'602** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,39 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 29.11.2026 · Das README ist aufgeräumt, der Rest steht im Werkstattbuch (Branch `readme-aufgeraeumt`)
+
+Das README war auf 1'262 Zeilen gewachsen. Zu fast jeder Funktion standen
+dort ihre Geschichte, die Begründung und die Messung. Christian wollte ein
+README, das sagt, was das Projekt ist, wie es funktioniert, wie man es
+installiert und bedient.
+
+- **`README.md`** hat jetzt 383 Zeilen in sechs Teilen: was das Projekt ist,
+  mit dem Stand in Zahlen und den Raten 2024; wie es funktioniert, also
+  Schichten, Stufen, Releases, Ablage und den Betrieb auf srv01 über die
+  Konsole; Installieren; Bedienen mit Gesamtlauf, einzelnen Stufen,
+  Abfragen, Dashboard, Ablage, Aufräumen und Container; „Wenn etwas klemmt“
+  mit einer neuen Zeile für den gesperrten, verwalteten Bestand; Tests.
+  Am Ende steht ein kurzer Wegweiser.
+- **`docs/intern/werkstattbuch.md`** ist neu und trägt den Rest, mit
+  derselben Nummerierung wie vorher (1.1 bis 2.7, 4). Ein älterer Verweis auf
+  „README 2.5“ meint jetzt „Werkstattbuch 2.5“. Die Verweise in
+  `architektur-ist-und-ziel.md`, `ausblick.md`, `projektabsprache.md` und
+  `ln2_konzept.md` zeigen auf das Werkstattbuch. In `ln2_konzept.md` 11.5 ist
+  es als internes Dokument eingetragen, weil Wegweiser und Konzept dieselbe
+  Liste führen müssen. Die Testzahlen und die Fehlertabelle stehen nur im
+  README, damit keine zweite Fassung unbewacht veraltet.
+- **Die Wächter sind mitgezogen**, wo ihre Aussage umgezogen ist: die
+  letzten acht Releases (`test_aufraeumen`), „von aussen gemessen“ mit
+  Abschnitt 16 (`test_betriebsstand`), die sieben Kibana-Dashboards
+  (`test_einstieg`) und die Silver-Zeilenzahlen (`test_abgabedokumente`).
+  Neu hält ein Referenzstand-Wächter auch `crime_offense` in der
+  Silver-Tabelle des Werkstattbuchs. Die Zahl steht dort ein zweites Mal
+  neben dem README-Kopf.
+
+Tests 3'602 (+1, ein Referenzstand-Wächter), Standardauswahl unverändert
+3'490.
 
 ## 29.11.2026 · E-5 und S-10 sind abgenommen (Branch `e5-s10-abgenommen`)
 

@@ -688,7 +688,8 @@ def test_im_s3_modus_wird_nicht_von_selbst_geholt(tmp_path, monkeypatch):
 # Am 17.9.2026 wurde s3.datenwerft.ch auf dem Netzweg blockiert (TLS-Reset je
 # nach SNI). Der Lauf meldete korrekt "Laeufe nicht geholt ... Nichts gebaut"
 # - und druckte danach sechzig Zeilen botocore-Stapel, weil das Aufnehmen des
-# Bestands fuer das Manifest erneut nach S3 griff. Das README sagt an dieser
+# Bestands fuer das Manifest erneut nach S3 griff. Das Werkstattbuch (2.5, bis
+# 29.11.2026 im README) sagt an dieser
 # Stelle "ein Satz statt eines boto3-Tracebacks" zu.
 
 

@@ -399,7 +399,7 @@ hat Entsprechungen, keine hat dieselben Namen.
 ### Was konkret nötig wäre
 
 - Container-Image mit gepinnten Abhängigkeiten — **gibt es seit dem
-  6.10.2026** (`Dockerfile`, aus `requirements.lock`, siehe README 2.7), und
+  6.10.2026** (`Dockerfile`, aus `requirements.lock`, siehe [Werkstattbuch](intern/werkstattbuch.md) 2.7), und
   seit dem 8.10.2026 läuft es auf `srv01`, per SHA-256-Digest gepinnt
 - Secret-Verwaltung statt `.env` (die Umgebung schlägt `.env` bereits)
 - Scheduler statt des Cron in `datenlauf.yml` — auf `srv01` ist es seit
