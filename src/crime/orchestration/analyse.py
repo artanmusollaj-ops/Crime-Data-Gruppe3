@@ -57,7 +57,13 @@ def benoetigte_dateien(notebook):
                            "silver/dataset=place/vintage=2024/part-0001.parquet"]
     if notebook == "37":
         return ["silver/dataset=source_change/part-0001.parquet"]
-    raise AnalyseFehler("Unterstuetzt werden Notebook 34 und 37")
+    if notebook == "38":
+        # Die Deliktschwere: Taten, Delikte und der Nenner der Raten. Eine
+        # Teilmenge dessen, was 34 braucht - hole_fehlende_analysetabellen
+        # holt sie deshalb schon ueber 34.
+        return [f"gold/dataset={name}/part-0001.parquet"
+                for name in ("fact_offense", "dim_offense", "dim_tract", "dim_tract_acs")]
+    raise AnalyseFehler("Unterstuetzt werden Notebook 34, 37 und 38")
 
 
 def hole_fehlende_analysetabellen(ablage):
@@ -108,7 +114,7 @@ def _pruefe(root, notebook):
     if value.get("version") != 1 or not value.get("run_id"):
         raise AnalyseFehler("Ungueltiger Herkunftsnachweis")
     files = value.get("files", {})
-    needed = {"silver", "gold"} if notebook == "34" else {"silver"}
+    needed = {"silver", "gold"} if notebook in ("34", "38") else {"silver"}
     if not needed.issubset(value.get("bereiche", [])):
         raise AnalyseFehler("Dieser Lauf hat die benoetigten Schichten nicht vollstaendig aufgebaut")
     required = benoetigte_dateien(notebook)

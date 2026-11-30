@@ -173,7 +173,7 @@ def test_der_takt_raeumt_vor_der_sicherung():
 
 
 def test_die_notebooks_lesen_die_aufgeloeste_wurzel():
-    for name in ("34_gold_sternschema", "37_quellbewegung"):
+    for name in ("34_gold_sternschema", "37_quellbewegung", "38_deliktschwere"):
         nb = json.loads((PROJECT / "notebooks" / f"{name}.ipynb").read_text(encoding="utf-8"))
         start = "".join(nb["cells"][2]["source"])
         assert start.index("Analysesitzung(DATA_ROOT") < start.index("DATA_ROOT = analyse.root"), name

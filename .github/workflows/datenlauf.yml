@@ -138,7 +138,7 @@ jobs:
           for nb in 03_chicago_data_quality 13_detroit_data_quality \
                     31_storage_evaluation 32_nibrs_source \
                     33_serving_evaluation 34_gold_sternschema \
-                    35_kontrollen 37_quellbewegung; do
+                    35_kontrollen 37_quellbewegung 38_deliktschwere; do
             echo "== $nb"
             python -m jupyter nbconvert --to notebook --execute \
               --ExecutePreprocessor.timeout=1200 \

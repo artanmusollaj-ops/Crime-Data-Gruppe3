@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'647** |
+| Tests | **3'654** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,36 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 30.11.2026 · Notebook 38 misst die Deliktschwere nach dem Crime Severity Index (Branch `deliktschwere-notebook`)
+
+Die Beurteilung von LN1 vermisste eine Metrik für die Schwere der Delikte. Das
+neue Notebook `38_deliktschwere` gewichtet die Fälle beider Städte nach dem
+Crime Severity Index von Statistics Canada und rechnet für jeden Jahrgang 2021
+bis 2026 die gewichtete Rate je 1'000 Einwohner und Jahr, das mittlere Gewicht
+je Fall und einen Index (beide Städte 2021 = 100). Ein laufender Jahrgang wird
+über die Tage mit Daten aufs Jahr gerechnet.
+
+- **Die Gewichte** sind die 25 Beispielgewichte und das Mittel aus Wallace et
+  al. (2009), Tabelle 1, Gerichtsdaten 2002/03 bis 2006/07. Die vollständige
+  Liste der Aktualisierungen 2013 und 2022 ist nicht frei zugänglich. Jeder
+  NIBRS-Code ist direkt, angenähert, über das Mittel (69) oder als „kein Delikt“
+  (09C, 90I) zugeordnet; das Notebook nennt den Anteil der Fälle je Art.
+- **Gezählt wie die Abgabedokumente:** Fallebene, Tracts mit Stadtzuordnung,
+  Nenner aus `gold_pipeline.einwohner_je_stadt`. Eine Gegenprobe hält die
+  ungewichtete Rate 2024 gegen `raten_je_stadt` (94,4 und 124,7).
+- **Sensitivität:** 13A als *Assault level 3*, Codes ohne Gewicht als 0, und
+  ohne Tötungsdelikte.
+- **Nur im Notebook.** Gold, Vertrag, Dashboard und die Zahlen der
+  Abgabedokumente bleiben unberührt.
+
+Eingebunden: `orchestration.analyse` kennt Notebook 38 (vier Gold-Tabellen,
+eine Teilmenge von 34), `tools/build_nachweise.py` und der Datenlauf führen es
+aus, `docs/ln2_konzept.md` 11.2 und `docs/README.md` nennen es. Neuer Test
+`test_notebook_38_braucht_gold_und_nur_die_vier_tabellen_der_schwere`; drei
+weitere Tests prüfen 38 neben 34 und 37 mit. Die Nachweise sind neu gebaut.
+
+Tests 3'654 (+7), Standardauswahl 3'542.
 
 ## 30.11.2026 · Das Budget der Probe ist so gross wie das Studienguthaben: 50 CHF (Branch `budget-50-chf`)
 
