@@ -1606,7 +1606,7 @@ python -m orchestration.run_all --ohne-ingestion    # Silver, Gold und Serving d
 | Die Kontrollen der Strecke, an einem Fall durchgespielt | [`notebooks/35_kontrollen.ipynb`](../notebooks/35_kontrollen.ipynb) |
 | Die sechs Hypothesen gemessen | [`notebooks/36_hypothesen.ipynb`](../notebooks/36_hypothesen.ipynb) |
 | Wie sich die Quellen zwischen zwei Läufen bewegen | [`notebooks/37_quellbewegung.ipynb`](../notebooks/37_quellbewegung.ipynb) |
-| Deliktschwere: die Raten nach dem Crime Severity Index gewichtet | [`notebooks/38_deliktschwere.ipynb`](../notebooks/38_deliktschwere.ipynb) |
+| Deliktschwere: die Raten nach Strafe (Crime Severity Index) und nach Kosten (Miller et al. 2021) gewichtet | [`notebooks/38_deliktschwere.ipynb`](../notebooks/38_deliktschwere.ipynb) |
 
 ### 11.3 Vertiefungen, die in die Abgabe einfliessen
 
