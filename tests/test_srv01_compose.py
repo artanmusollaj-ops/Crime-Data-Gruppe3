@@ -96,9 +96,10 @@ GRENZEN_MIB = {
     # 30.11.2026: der eigene Betriebsblick. Abgelesen auf srv01 am geteilten
     # Stapel, der dieselben Fassungen mit weit mehr Last faehrt: Prometheus
     # 116 MiB bei zehn Scrapes, Grafana 170 MiB mit allen Brettern des
-    # Servers. Auf srv01 nachzumessen.
+    # Servers. Am selben Abend auf srv01 gemessen: metriken 84 MiB, grafana
+    # 212 MiB in Ruhe mit einer Spitze genau an 256 - deshalb 384.
     "metriken": 192,
-    "grafana": 256,
+    "grafana": 384,
 }
 
 # Verfuegbar waren am 6.10.2026 **4'325 MiB** neben 31 Containern. Dazu kommt,
@@ -334,9 +335,9 @@ def test_der_dauerbetrieb_ist_entschieden(dienste):
 
     **Am 30.11.2026 der eigene Betriebsblick** (Entscheid Christian: Artan und
     die Pruefenden sollen ihn sehen). Prometheus (`metriken`, 192 MiB) und
-    Grafana (256 MiB) laufen dauernd, sonst meldet niemand einen
-    ausgefallenen Lauf: 1'280 + 448 = **1'728 MiB** dauernd, mit dem
-    Zeitweiligen **3'008** von 4'325.
+    Grafana (384 MiB, nach der Messung auf srv01; erst 256) laufen dauernd,
+    sonst meldet niemand einen ausgefallenen Lauf: 1'280 + 576 = **1'856 MiB**
+    dauernd, mit dem Zeitweiligen **3'136** von 4'325.
     """
     dauernd = sorted(n for n, d in dienste.items() if not d.get("profiles"))
     assert dauernd == ["admin", "dashboard", "grafana", "kibana", "kibana-steuerung",
@@ -345,12 +346,12 @@ def test_der_dauerbetrieb_ist_entschieden(dienste):
         "dem Dashboard (640 MiB), der Einstiegsseite (32 MiB), dem "
         "Konsolen-Webdienst (160 MiB), dem Kibana-Tunnel (256 MiB) und der "
         "Kibana-Steuerung (192 MiB), seit dem 30.11.2026 mit Prometheus "
-        "(192 MiB) und Grafana (256 MiB); Pipeline, Konsolen-Worker und "
+        "(192 MiB) und Grafana (384 MiB); Pipeline, Konsolen-Worker und "
         "Jupyter sind zeitweilig"
     )
     summe = sum(mib(dienste[n]["mem_limit"]) for n in dauernd)
     zeitweilig = max(mib(d["mem_limit"]) for d in dienste.values() if d.get("profiles"))
-    assert (summe, summe + zeitweilig) == (1728, 3008), (summe, zeitweilig)
+    assert (summe, summe + zeitweilig) == (1856, 3136), (summe, zeitweilig)
 
 
 # --------------------------------------------------------------------------

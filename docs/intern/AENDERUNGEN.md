@@ -113,6 +113,19 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 30.11.2026 · Grafana bekommt 384 MiB statt 256 (Branch `grafana-speichergrenze`)
+
+Beim Einsetzen auf `srv01` lag der neue Grafana nach dem ersten Start bei
+233 MiB und blieb ohne eine einzige Anmeldung bei 212 MiB stehen; die Spitze
+erreichte die Grenze genau (`memory.peak` 256,0 MiB). Die 256 MiB stammten vom
+geteilten Grafana (170 MiB) und waren nicht an diesem gemessen. Jetzt 384 MiB.
+`metriken` lag bei 84 von 192 MiB und bleibt. Dauerbetrieb 1'856 MiB, mit dem
+Zeitweiligen 3'136 von 4'325. `storage-architektur.md` führt beide Dienste
+jetzt auch in der Tabelle der Speichergrenzen, die #348 nicht nachgezogen
+hatte.
+
+Tests unverändert.
+
 ## 30.11.2026 · Prometheus und Grafana laufen im eigenen Stapel (Branch `betriebsblick-eigener-stapel`)
 
 Bis heute hingen Scrape, Alarmregeln und Brett am geteilten
