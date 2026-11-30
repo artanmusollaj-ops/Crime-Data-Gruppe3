@@ -647,9 +647,9 @@ ergibt sich folgender Stand:
 | 5 | **Storage-Begründung** | ● **erledigt** | Notebook 31 misst NDJSON gegen Parquet, Kapitel 7 schreibt es aus; das Bronze-Format ist mit [Absprache 4.1](projektabsprache.md) auf Parquet entschieden |
 | 6 | **Arbeitsteilung** | ● **geregelt am 12.9.2026** | Christian: Silver, Gold, Pipeline. Artan: Dokumentation, Präsentation, Hypothesen |
 
-Dazu zwei Entscheide, die in dieser Liste bisher fehlten und weiterhin offen
-sind — beide in Abschnitt 10.1: **Sichtbarkeit** des Repositorys und **Ablage**
-der Abgabe. Sie hängen an der Abgabeform, nicht an der Technik.
+Dazu zwei Entscheide, die in dieser Liste bisher fehlten — beide in
+Abschnitt 10.1: **Sichtbarkeit** des Repositorys (entschieden: öffentlich,
+geprüft am 30.11.2026) und **Ablage** der Abgabe. Sie hängen an der Abgabeform, nicht an der Technik.
 
 **Eine echte Entscheidung bleibt also: 6.** Die Punkte 1 und 2 sind seit der
 Abgabe beantwortet — eingereicht und bewertet wurden sechs Teilfragen mit sechs
@@ -694,23 +694,22 @@ Gruppe — **zu gleichen Teilen unter den Mitgliedern aufgeteilt** —, danach
 
 ### 10.1 Abgabe über das Repository statt über Moodle
 
-Statt eines Uploads geben wir das GitHub-Repository an. Daraus folgen ein
+Statt eines Uploads geben wir das GitHub-Repository an. Daraus folgten ein
 Blocker, eine Einsicht und eine Empfehlung.
 
-#### Blocker: Das Repository ist nicht öffentlich erreichbar
+#### Erledigt: Das Repository ist öffentlich
 
-`https://github.com/artanmusollaj-ops/Crime-Data-Gruppe3` antwortet mit
-**HTTP 404**. GitHub antwortet auf private Repositories genau so — es ist also
-vermutlich privat, nicht gelöscht. Solange das gilt, nützt der Link den
-Prüfenden nichts.
+Als dieser Abschnitt entstand, antwortete
+`https://github.com/artanmusollaj-ops/Crime-Data-Gruppe3` mit **HTTP 404**, so
+wie GitHub auf private Repositories antwortet. Inzwischen ist es öffentlich: Am
+30.11.2026 antwortete die Adresse abgemeldet mit HTTP 200, und GitHub führt die
+Sichtbarkeit als `PUBLIC`.
 
-Zwei Wege: **öffentlich schalten** oder die Prüfenden **als Mitarbeitende
-einladen**. Vor dem Öffentlichmachen habe ich die Historie geprüft: Es wurde nie
-ein Schlüssel committet, nur eine `.env.example`, und die Suche nach
-`SOCRATA_APP_TOKEN` oder `CENSUS_API_KEY` im gesamten Verlauf bleibt leer. Aus
-dieser Sicht spricht nichts gegen ein öffentliches Repository.
+Vor dem Öffentlichmachen war die Historie geprüft: Es wurde nie ein Schlüssel
+committet, nur eine `.env.example`, und die Suche nach `SOCRATA_APP_TOKEN` oder
+`CENSUS_API_KEY` im gesamten Verlauf blieb leer.
 
-`Entscheid Sichtbarkeit: __________________________________`
+`Entscheid Sichtbarkeit: öffentlich`
 
 #### Einsicht: Nur zwei der fünf Quellen müssen überhaupt abgelegt werden
 
@@ -913,7 +912,7 @@ fast immer besser, als ertappt zu werden.
 
 ### 10.5 Vor der Abgabe
 
-- [ ] Repository öffentlich oder Prüfende eingeladen — heute antwortet es mit 404
+- [x] Repository öffentlich (geprüft am 30.11.2026: HTTP 200, Sichtbarkeit `PUBLIC`)
 - [ ] Referenzstand als Release veröffentlicht, `fetch_data.py` einmal auf einem fremden Rechner getestet
 - [ ] `python -m pytest` läuft grün auf **beiden** Rechnern
 - [ ] Notebooks laufen von oben nach unten durch, ohne gespeicherte Outputs

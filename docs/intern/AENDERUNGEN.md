@@ -154,6 +154,14 @@ weitere Tests prüfen 38 neben 34 und 37 mit. Die Nachweise sind neu gebaut.
 
 Tests 3'654 (+7), Standardauswahl 3'542.
 
+## 30.11.2026 · `leistungsnachweise.md` sagt, dass das Repository öffentlich ist (Branch `leistungsnachweise-repo-oeffentlich`)
+
+Abschnitt 10.1 führte noch einen Blocker „Das Repository ist nicht öffentlich
+erreichbar (HTTP 404)“, die Liste in 10.5 ebenso, und der Entscheid zur
+Sichtbarkeit stand leer. Am 30.11.2026 antwortete die Adresse abgemeldet mit
+HTTP 200, `gh repo view` meldet `PUBLIC`. Der Blocker heisst jetzt „Erledigt“,
+der Entscheid lautet „öffentlich“, und der Punkt in 10.5 ist abgehakt.
+
 ## 30.11.2026 · Das Budget der Probe ist so gross wie das Studienguthaben: 50 CHF (Branch `budget-50-chf`)
 
 Das Studienguthaben für Google Cloud beträgt 50 CHF, nicht 60 $ wie im Plan
