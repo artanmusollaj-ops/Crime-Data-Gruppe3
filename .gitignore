@@ -41,6 +41,9 @@ data-konsole/
 
 # Releases: der ganze Stand unter einer Kennung, wie serving/ abgeleitet und nicht versioniert.
 data/releases/
+# Der lokale Betriebsstand fuer Prometheus im Profil `betrieb`
+# (python -m serving.betriebsstand --ziel data/betriebsstand/metrics).
+data/betriebsstand/
 # Claude AI related files
 .claude/
 Claude outputs/

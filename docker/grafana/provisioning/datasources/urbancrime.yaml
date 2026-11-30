@@ -1,0 +1,20 @@
+# Die eine Datenquelle des projekteigenen Grafana: das Prometheus des
+# Vorhabens (Dienst `metriken`), auf srv01 wie lokal unter demselben Namen.
+#
+# Die uid ist nicht frei: Jedes Panel in docker/grafana-brett/urbancrime.json
+# nennt seine Datenquelle ausdruecklich mit uid "prometheus". Eine andere uid
+# liesse jedes Panel leer - und eine leere Flaeche liest sich wie "null",
+# nicht wie ein Fehler. tests/test_betriebsblick.py haelt beides gegeneinander.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://metriken:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      # Der kuerzeste Scrape-Takt in docker/prometheus/*.yaml.
+      timeInterval: 1m

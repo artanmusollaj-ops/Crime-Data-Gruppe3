@@ -244,25 +244,24 @@ def test_das_schweigen_selbst_wird_gemeldet(regeln):
         "keine Regel auf absent() - eine leere Metrikdatei bliebe stumm"
 
 
-def test_der_jobname_der_regel_steht_so_im_ablagedokument(regeln):
+def test_der_jobname_der_regel_steht_so_im_scrape(regeln):
     """``up{job="..."}`` haengt am Namen des Scrapes - und der steht woanders.
 
-    Der Scrape wird im Monitoring-Stapel eingetragen, also ausserhalb dieses
-    Repositories; das Ablagedokument nennt den Block zum Einsetzen. Heisst
-    der Job dort anders, ist genau die Regel stumm, die das Schweigen aller
-    anderen melden soll - und zwar ohne Fehlermeldung.
+    Bis zum 30.11.2026 stand der Scrape im geteilten Monitoring-Stapel, und
+    dieser Test hielt den Block im Ablagedokument fest. Seither liegt er hier
+    im Repository, in ``docker/prometheus/srv01.yaml`` und ``lokal.yaml``.
+    Heisst der Job dort anders, ist genau die Regel stumm, die das Schweigen
+    aller anderen melden soll - und zwar ohne Fehlermeldung.
     """
-    if not ABLAGEDOKUMENT.is_file():
-        pytest.skip("docs/storage-architektur.md fehlt")
     aus_regel = {m for r in regeln
                  for m in re.findall(r'up\{job="([^"]+)"\}', r["expr"])}
     assert aus_regel, "keine Regel nennt einen Jobnamen"
-    doku = ABLAGEDOKUMENT.read_text(encoding="utf-8")
-    fehlen = [name for name in aus_regel
-              if not re.search(rf"job_name:\s*{re.escape(name)}\b", doku)]
-    assert not fehlen, (
-        f"die Regel fragt job={fehlen}, das Ablagedokument nennt keinen "
-        f"solchen 'job_name:' - der Scrape-Block dort gehoert mitgezogen")
+    for datei in sorted((PROJECT_ROOT / "docker" / "prometheus").glob("*.yaml")):
+        jobs = {j["job_name"] for j in
+                yaml.safe_load(datei.read_text(encoding="utf-8"))["scrape_configs"]}
+        fehlen = sorted(aus_regel - jobs)
+        assert not fehlen, (
+            f"die Regel fragt job={fehlen}, {datei.name} scrapet {sorted(jobs)}")
 
 
 # --------------------------------------------------------------------------

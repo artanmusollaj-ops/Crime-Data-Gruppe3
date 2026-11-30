@@ -1,0 +1,30 @@
+# Prometheus des Vorhabens auf dem Entwicklungsrechner - der Dienst
+# `metriken` im Profil `betrieb` von docker-compose.yml.
+#
+# Dieselben Regeln und derselbe Job wie auf srv01 (docker/prometheus/srv01.yaml),
+# aber ohne Alertmanager und ohne node-exporter: Lokal meldet niemand an
+# Telegram, und die Plattenfuellung eines Entwicklungsrechners sagt nichts
+# ueber den Server. Die Regeln werden trotzdem ausgewertet - Grafana zeigt
+# ihren Zustand, und eine Regel, die lokal nie feuert, faellt so auch lokal
+# auf.
+#
+# Den Betriebsstand schreibt `python -m serving.betriebsstand --ziel
+# data/betriebsstand/metrics`; der Dienst `start` liefert ihn aus.
+
+global:
+  scrape_interval: 1m
+  evaluation_interval: 1m
+
+rule_files:
+  - /etc/prometheus/rules/*.yaml
+
+scrape_configs:
+  # Derselbe Jobname wie auf srv01 - MetrikenUnerreichbar fragt danach.
+  - job_name: urbancrime
+    scrape_interval: 2m
+    static_configs:
+      - targets: [start:80]
+
+  - job_name: metriken
+    static_configs:
+      - targets: [localhost:9090]

@@ -262,24 +262,11 @@ services:
       # unter seinem Namen aufloesbar ist.
       proxy:
       urbancrime:
-      # **monitoring, damit Prometheus den Betriebsstand abholen kann**
-      # (FR-30). Bis zum 18.10.2026 lag `start` nur in den ersten beiden,
-      # Prometheus in `monitoring` - und damit war die Metrikdatei
-      # geschrieben, aber unerreichbar.
-      #
-      # **Mit Alias, nicht nur beitreten.** Compose setzt den Dienstnamen als
-      # Netzalias, und auf `monitoring` liegen zehn fremde Stapel: `start`
-      # ist dort ein Name, den jeder zweite haben koennte. Unter
-      # `urbancrime-start` kann ihn keiner verwechseln - so heisst der Dienst
-      # auch nach aussen (urbancrime-start.datenwerft.ch).
-      monitoring:
-        # Als Blockliste und nicht als Flussfolge: Der minimale YAML-Leser in
-        # tests/test_srv01_compose.py traegt Listen aus Skalaren, eine
-        # Flussfolge behaelt er als Zeichenkette. Docker liest beides gleich;
-        # der Waechter soll aber ueber Eintraege gehen und nicht ueber
-        # Zeichen.
-        aliases:
-          - urbancrime-start
+      # **Nicht mehr in `monitoring` (seit 30.11.2026).** Vom 18.10. bis
+      # 30.11.2026 lag `start` dort, mit Alias urbancrime-start, damit das
+      # geteilte Prometheus den Betriebsstand holen konnte. Jetzt holt ihn
+      # das eigene (`metriken`, unten) ueber `urbancrime` - unter dem
+      # Dienstnamen, der hier niemandem sonst gehoert.
     volumes:
       # Die Seite kommt aus einem benannten Datentraeger, **nicht** aus einem
       # Bind-Mount des Repositorys: Ein eingehaengtes docs/einstieg.html
@@ -338,6 +325,140 @@ services:
       traefik.http.routers.urbancrime-start.service: urbancrime-start
       traefik.http.middlewares.urbancrime-start-proto.headers.customrequestheaders.X-Forwarded-Proto: https
       traefik.http.services.urbancrime-start.loadbalancer.server.port: "80"
+
+  # --------------------------------------------------------------------
+  # Der Betriebsblick: eigenes Prometheus und eigenes Grafana (30.11.2026)
+  # --------------------------------------------------------------------
+  metriken:
+    # Prometheus des Vorhabens. Bis zum 30.11.2026 hingen Regeln, Scrape und
+    # Brett am geteilten Monitoring-Stapel; dessen Grafana kennt nur ein
+    # Admin-Konto, und Artan und die Pruefenden kamen nicht hin. Konfiguration
+    # in docker/prometheus/srv01.yaml, Regeln in docker/prometheus-regeln/.
+    #
+    # **Der Dienst heisst nicht `prometheus`.** Er tritt dem Netz `monitoring`
+    # bei, um den Alertmanager zu erreichen, und dort heisst der geteilte
+    # Prometheus schon so - der Grafana des geteilten Stapels fragt
+    # http://prometheus:9090. Zwei Container unter einem Namen beantwortet
+    # Dockers DNS abwechselnd; der fremde Grafana zeigte dann mal unsere,
+    # mal seine Werte. tests/test_betriebsblick.py haelt das.
+    #
+    # Dieselbe Fassung wie im geteilten Stapel (v3.12.0), per Digest gepinnt.
+    # Der Digest ist der RepoDigest auf srv01, abgelesen am 30.11.2026.
+    image: prom/prometheus:v3.12.0@sha256:69f5241418838263316593f7274a304b095c40bcf22e57272865da91bd60a8ac
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/konfig/srv01.yaml
+      - --storage.tsdb.path=/prometheus
+      # Rund 90 Zeitreihen im Zweiminutentakt: ein Jahr ist wenige MiB.
+      # Lang genug, um den Verlauf ueber das ganze Studienjahr zu zeigen.
+      - --storage.tsdb.retention.time=400d
+    networks:
+      # urbancrime, um `start` zu scrapen; monitoring, um den Alertmanager
+      # (Telegram) und node-exporter zu erreichen.
+      urbancrime:
+      monitoring:
+    volumes:
+      # Verzeichnisse, nicht Dateien: Ein Datei-Bind-Mount haengt am Inode,
+      # und `git pull` ersetzt die Datei, statt sie zu aendern.
+      - ./docker/prometheus:/etc/prometheus/konfig:ro
+      - ./docker/prometheus-regeln:/etc/prometheus/rules:ro
+      - metriken-daten:/prometheus
+    # FR-13, am 30.11.2026 auf srv01 abgelesen: Das geteilte Prometheus
+    # belegt mit zehn Scrapes und allen Regeln des Servers 116 MiB. Dieses
+    # hier traegt einen Bruchteil davon. Die Grenze laesst Platz fuer die
+    # Verdichtung des TSDB-Kopfs; auf srv01 nachzumessen.
+    mem_limit: 192m
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  grafana:
+    # Grafana des Vorhabens: urbancrime-grafana.datenwerft.ch, hinter
+    # derselben Access-Anwendung ueber urbancrime-* wie alles andere (FR-22).
+    # Die Pruefenden kommen ueber die befristete Policy aus FR-23 dazu.
+    #
+    # **Angemeldet wird mit der Identitaet aus Cloudflare Access**, wie bei
+    # Jupyter und der Konsole: Access setzt bei jeder Anfrage das signierte
+    # JWT in Cf-Access-Jwt-Assertion, Grafana prueft es gegen die Schluessel
+    # der Access-Anwendung und legt die Person beim ersten Besuch an. Jede
+    # Person ist Betrachterin; Admin ist nur GRAFANA_ADMIN_EMAIL aus der .env.
+    # Kein Anmeldeformular, keine Basic-Auth, kein anonymer Zugang - ein
+    # zweites Passwort neben Access waere ein zweiter Weg hinein.
+    #
+    # Dieselbe Fassung wie im geteilten Stapel (13.1.0), per Digest gepinnt,
+    # abgelesen auf srv01 am 30.11.2026.
+    image: grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
+    restart: unless-stopped
+    environment:
+      GF_SERVER_DOMAIN: urbancrime-grafana.datenwerft.ch
+      GF_SERVER_ROOT_URL: https://urbancrime-grafana.datenwerft.ch
+      # Ohne Wert - das Passwort steht in der .env des Stapels (FR-18). Es
+      # oeffnet nichts von aussen: Formular und Basic-Auth sind aus. Gesetzt
+      # wird es trotzdem, damit kein Konto mit dem Vorgabepasswort entsteht.
+      GF_SECURITY_ADMIN_PASSWORD:
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_AUTH_JWT_ENABLED: "true"
+      GF_AUTH_JWT_HEADER_NAME: Cf-Access-Jwt-Assertion
+      GF_AUTH_JWT_EMAIL_CLAIM: email
+      GF_AUTH_JWT_USERNAME_CLAIM: email
+      GF_AUTH_JWT_AUTO_SIGN_UP: "true"
+      # Dieselben Werte wie bei Jupyter und admin: dieselbe Access-Anwendung.
+      GF_AUTH_JWT_JWK_SET_URL: ${CF_ACCESS_ISSUER:?CF_ACCESS_ISSUER fehlt in der .env}/cdn-cgi/access/certs
+      GF_AUTH_JWT_EXPECT_CLAIMS: '{"iss": "${CF_ACCESS_ISSUER}", "aud": "${CF_ACCESS_AUD:?CF_ACCESS_AUD fehlt in der .env}"}'
+      GF_AUTH_JWT_ROLE_ATTRIBUTE_PATH: "email == '${GRAFANA_ADMIN_EMAIL:-}' && 'Admin' || 'Viewer'"
+      # Startseite ist das Brett; gelesen wird es aus dem Repository.
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards-urbancrime/urbancrime.json
+      # Keine Plugins aus dem Netz nachladen, keine Rueckmeldung nach aussen.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    networks:
+      # proxy fuer Traefik, urbancrime fuer `metriken`. Nicht monitoring: Dort
+      # heisst der geteilte Grafana schon so.
+      proxy:
+      urbancrime:
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana-brett:/var/lib/grafana/dashboards-urbancrime:ro
+      - grafana-daten:/var/lib/grafana
+    # FR-13, am 30.11.2026 auf srv01 abgelesen: Der geteilte Grafana belegt
+    # mit allen Brettern des Servers 170 MiB. Auf srv01 nachzumessen.
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: proxy
+      traefik.http.routers.urbancrime-grafana.rule: Host(`urbancrime-grafana.datenwerft.ch`)
+      traefik.http.routers.urbancrime-grafana.entrypoints: web
+      traefik.http.routers.urbancrime-grafana.middlewares: urbancrime-grafana-proto
+      traefik.http.routers.urbancrime-grafana.service: urbancrime-grafana
+      traefik.http.middlewares.urbancrime-grafana-proto.headers.customrequestheaders.X-Forwarded-Proto: https
+      traefik.http.services.urbancrime-grafana.loadbalancer.server.port: "3000"
 
   # --------------------------------------------------------------------
   # Die Strecke - ein Stapellauf, kein Dienst
@@ -879,7 +1000,8 @@ networks:
     external: true
   # Das Netz des Monitoring-Stapels, von der Ingress-Beschreibung angelegt
   # ("docker network create monitoring"). external, weil es dieser Stapel
-  # nicht besitzt - nur `start` tritt bei, damit Prometheus ihn scrapen kann.
+  # nicht besitzt. Seit dem 30.11.2026 tritt nur `metriken` bei, um den
+  # Alertmanager (Telegram) und node-exporter zu erreichen.
   monitoring:
     external: true
   # Das Netz des Stapels: Hier finden sich Dashboard, Konsole, Pipeline,
@@ -896,6 +1018,11 @@ volumes:
   # sicherungswuerdig: Der Bestand liegt auf SeaweedFS.
   arbeitsdaten:
   jupyter-arbeit:
+  # Der Verlauf des Betriebsblicks und Grafanas Benutzer. Nicht in der
+  # Sicherung: Der Verlauf ist ein Rueckblick, kein Bestand, und die Benutzer
+  # entstehen beim naechsten Besuch neu aus Access.
+  metriken-daten:
+  grafana-daten:
   # Nur Koordination, keine Daten und keine Sicherung. Laufzeitstatus im OS.
   datensperren:
   # **Der Sicherungssatz - das einzige Volume dieses Stapels, das in die

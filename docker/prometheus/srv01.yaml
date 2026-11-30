@@ -1,0 +1,56 @@
+# Prometheus des Vorhabens auf srv01 - der Dienst `metriken` in
+# docker-compose.srv01.yml.
+#
+# **Warum ein eigenes Prometheus (30.11.2026).** Bis dahin hingen Regeln,
+# Scrape und Brett am geteilten Monitoring-Stapel unter
+# /srv/docker/infrastructure/monitoring. Dessen Grafana kennt nur ein
+# Admin-Konto; Artan und die Pruefenden kamen dort nicht hin. Jetzt liegt der
+# ganze Betriebsblick im Repository und laeuft im Stapel des Vorhabens. Aus
+# dem geteilten Stapel bleibt genau eines: der Alertmanager mit dem
+# Telegram-Empfaenger. Ihn zu verdoppeln hiesse, Bot-Token und Chat-ID ein
+# zweites Mal abzulegen.
+#
+# Lokal gilt docker/prometheus/lokal.yaml - dieselben Regeln und derselbe
+# Job, aber ohne Alertmanager und ohne node-exporter, die es dort nicht gibt.
+# tests/test_betriebsblick.py haelt beide Dateien gegeneinander.
+
+global:
+  # Die Werte des Vorhabens aendern sich wochentaktig; der Takt hier gilt fuer
+  # node-exporter und Prometheus selbst.
+  scrape_interval: 1m
+  evaluation_interval: 1m
+
+rule_files:
+  # Das Verzeichnis docker/prometheus-regeln, eingehaengt als Ordner. Die
+  # Endung muss .yaml sein, der Glob zaehlt nur diese Form
+  # (tests/test_alarmregeln.py).
+  - /etc/prometheus/rules/*.yaml
+
+alerting:
+  alertmanagers:
+    # Der Alertmanager des geteilten Stapels, erreichbar ueber das Netz
+    # `monitoring`. Seine Route hat keine Matcher: Jeder Alarm geht an
+    # Telegram.
+    - static_configs:
+        - targets: [alertmanager:9093]
+
+scrape_configs:
+  # Der Betriebsstand (FR-30), ausgeliefert vom Dienst `start` unter
+  # /metrics. Der Jobname ist nicht frei: Die Regel MetrikenUnerreichbar
+  # fragt up{job="urbancrime"}, und ein anderer Name macht genau die Regel
+  # stumm, die das Schweigen aller anderen melden soll.
+  - job_name: urbancrime
+    # Wochentaktige Werte; oefter zu fragen findet nichts und kostet.
+    scrape_interval: 2m
+    static_configs:
+      - targets: [start:80]
+
+  # Die Plattenfuellung fuer das Brett (FR-30 nennt sie ausdruecklich). Der
+  # node-exporter gehoert dem geteilten Stapel; gelesen wird er nur.
+  - job_name: node
+    static_configs:
+      - targets: [node-exporter:9100]
+
+  - job_name: metriken
+    static_configs:
+      - targets: [localhost:9090]

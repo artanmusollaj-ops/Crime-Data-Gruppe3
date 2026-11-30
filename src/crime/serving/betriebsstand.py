@@ -22,28 +22,20 @@ Eine Datei, die bei einem fehlenden Lauf schweigt, sieht aus wie eine, die
 Erfolg meldet; das ist die teuerste Art, falsch zu sein. Mit der Null kann
 ``absent()`` auf der anderen Seite alarmieren, und ein Mensch sieht es auch.
 
-**Wo die Grenze dieses Moduls liegt - und sie ist am 17.10.2026 gemessen.**
-Es schreibt eine Datei. Dass jemand sie liest, ist Infrastruktur und liegt
-**nicht in diesem Repository**:
+**Wer die Datei liest.** Es schreibt eine Datei; dass jemand sie liest, ist
+Sache des Stapels. Seit dem 30.11.2026 ist das ein eigenes Prometheus
+(Dienst ``metriken``, ``docker/prometheus/``), das sie vom Dienst ``start``
+holt, die Regeln aus ``docker/prometheus-regeln/`` auswertet und Alarme an den
+Alertmanager des Servers (Telegram) schickt. Daneben zeigt ein eigener
+Grafana das Brett aus ``docker/grafana-brett/``. Lokal laufen beide im Profil
+``betrieb`` von ``docker-compose.yml``; die Datei schreibt dann::
 
-* Prometheus wird auf ``srv01`` aus
-  ``/srv/docker/infrastructure/monitoring/prometheus/prometheus.yaml``
-  konfiguriert - geteilt mit paperless, n8n, docmost - und scrapet heute nur
-  sich selbst.
-* Prometheus liegt im Netz ``monitoring``, der Dienst ``start`` dieses
-  Vorhabens in ``proxy``. Ein Scrape braucht eine Netzzeile; der
-  Pipeline-Container erreicht ``alertmanager:9093`` nachweislich nicht.
-* Alertmanager laeuft, traegt aber die **Beispielvorgabe**
-  (``webhook_configs: http://127.0.0.1:5001/``) - dort hoert nichts. Es gibt
-  auf ``srv01`` kein ``MAILTO``, kein ``sendmail`` und keinen laufenden MTA,
-  und der Crontab leitet ohnehin alles in ein Log und unterdrueckt damit die
-  Cron-Mail.
+    python -m serving.betriebsstand --ziel data/betriebsstand/metrics
 
-Deshalb erfuellt dieses Modul **FR-30 zur Haelfte und FR-17 nicht**: Ein
-Meldekanal laesst sich nicht erfinden, und welcher es sein soll, ist eine
-Entscheidung ueber fremde Dienste. Was hier steht, ist der Teil, der ohne
-diese Entscheidung richtig ist - und ab dem Tag, an dem eine Scrape-Zeile
-dazukommt, ist der Betriebsblick da.
+Bis dahin hingen Scrape, Regeln und Brett am geteilten Monitoring-Stapel des
+Servers. Am 17.10.2026 war dort noch kein Scrape eingetragen, und dieses
+Modul erfuellte FR-30 nur zur Haelfte; die Geschichte steht in
+``docs/storage-architektur.md``, Abschnitt "Der Betriebsblick".
 """
 
 from __future__ import annotations

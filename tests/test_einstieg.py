@@ -336,21 +336,22 @@ def test_die_seite_nennt_ihre_zugaenge(werkzeug, text):
     1.11.2026 die Admin-Konsole, die bis dahin als *künftig* nicht mitzaehlte.
     Auf srv01 vier - dort ersetzt das Dashboard Elasticsearch (C-9), und seit
     dem 29.11.2026 steht Kibana aus der Google-Cloud-Probe an der Stelle von
-    DuckDB.
+    DuckDB. Seit dem 30.11.2026 in beiden Fassungen einer mehr: der eigene
+    Grafana mit dem Betriebsblick.
 
     Geprueft wird beides: die Liste im Erzeuger und die abgelegte Seite. Nur
     das Erste waere ein Test des Generators gegen sich selbst - genau der
     Fehler, der "Drei Bretter" vier Tage ueberlebt hat.
     """
     server = [d[0] for d in werkzeug.dienste("server") if not werkzeug.ist_kuenftig(d)]
-    assert server == ["Dashboard", "Kibana", "Jupyter", "Admin-Konsole"], server
+    assert server == ["Dashboard", "Kibana", "Jupyter", "Admin-Konsole", "Grafana"], server
     wort = werkzeug.ZAHLWORT[len(server)].capitalize()
     assert f"{wort} Zugänge" in blatt(werkzeug, "server")
 
     zugaenge = [d for d in werkzeug.dienste() if not werkzeug.ist_kuenftig(d)]
     namen = [d[0] for d in zugaenge]
     assert namen == ["Elasticsearch", "Kibana", "Dashboard", "DuckDB", "Jupyter",
-                     "Admin-Konsole"], namen
+                     "Admin-Konsole", "Grafana"], namen
     wort = werkzeug.ZAHLWORT[len(namen)].capitalize()
     assert f"{wort} Zugänge" in text, (
         f"die Seite nennt nicht {wort.lower()} Zugänge. "
