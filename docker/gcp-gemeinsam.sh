@@ -48,11 +48,13 @@
 # Der Abendstopp (Entscheid vom 15.11.2026): taeglich 20:00 Zuericher Zeit.
 : "${GCP_ABENDSTOPP:=0 20 * * *}"
 : "${GCP_ZEITZONE:=Europe/Zurich}"
-# Budget mit drei Schwellen bei 15, 30 und 45 von 60 (Plan, Always). Die
-# Waehrung ist die des Rechnungskontos; ein Studienguthaben in Dollar
-# braucht USD, ein Konto in Franken CHF.
-: "${GCP_BUDGET_BETRAG:=60}"
-: "${GCP_BUDGET_WAEHRUNG:=USD}"
+# Budget mit drei Schwellen bei 12.50, 25 und 37.50 von 50 CHF: so gross ist
+# das Studienguthaben (bestaetigt von Christian am 30.11.2026; vorher stand
+# hier 60 USD aus dem Plan). Die Waehrung muss die des Rechnungskontos sein.
+# Ein bestehendes Budget aendert gcp-aufbauen.sh nicht (budget_anlegen meldet
+# "besteht"); das geht in der Console unter Billing, Budgets & alerts.
+: "${GCP_BUDGET_BETRAG:=50}"
+: "${GCP_BUDGET_WAEHRUNG:=CHF}"
 : "${GCP_BUDGET_SCHWELLEN:=0.25 0.50 0.75}"
 # Wohin die HMAC-Schluessel geschrieben werden: auf den Rechner, der
 # aufbaut, ausserhalb des Repositorys, nur fuer den Besitzer lesbar.

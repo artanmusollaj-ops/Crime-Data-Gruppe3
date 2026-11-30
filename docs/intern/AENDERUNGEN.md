@@ -113,6 +113,19 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 30.11.2026 · Das Budget der Probe ist so gross wie das Studienguthaben: 50 CHF (Branch `budget-50-chf`)
+
+Das Studienguthaben für Google Cloud beträgt 50 CHF, nicht 60 $ wie im Plan
+vom 15.11.2026. `docker/gcp-gemeinsam.sh` setzt das Budget jetzt
+vorgabemässig auf 50 CHF, die Schwellen (25, 50 und 75 %) liegen damit bei
+12.50, 25 und 37.50 CHF. Ein schon angelegtes Budget ändert `gcp-aufbauen.sh`
+nicht, es meldet nur „besteht“. Ob das angelegte Budget stimmt, prüft
+Christian in der Console.
+`test_das_budget_hat_drei_schwellen_und_zaehlt_das_guthaben_nicht` prüft jetzt
+`--budget-amount=50CHF` und die Schwellen 12.50, 25 und 37.50.
+
+Tests 3'647 (unverändert), Standardauswahl 3'535.
+
 ## 29.11.2026 · Die Startseite liest sich menschlicher, die Kennzahlen 2024 sind ein Auszug (Branch `startseite-wording`)
 
 Christian wollte die Texte der Startseite menschlicher. Überarbeitet mit dem
