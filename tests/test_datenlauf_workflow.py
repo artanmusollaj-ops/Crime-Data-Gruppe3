@@ -65,7 +65,7 @@ def test_er_committet_keine_daten():
 BELEGEN = ("03_chicago_data_quality", "13_detroit_data_quality",
            "31_storage_evaluation", "32_nibrs_source",
            "33_serving_evaluation", "34_gold_sternschema",
-           "35_kontrollen", "37_quellbewegung")
+           "35_kontrollen", "37_quellbewegung", "38_deliktschwere")
 #: Liest die gepinnten LN1-Laeufe, die ein frischer Lauf nicht hat. Belegt
 #: wird es ueber docs/nachweise/ (tools/build_nachweise.py).
 GEPINNT = ("36_hypothesen",)

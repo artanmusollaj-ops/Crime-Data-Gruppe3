@@ -58,7 +58,7 @@ ZIEL = PROJEKT / "docs" / "nachweise"
 
 #: Die Notebooks, deren Ausgaben Aussagen der Abgabe tragen. 31 und 33 die
 #: Benchmarks, 34 das Sternschema, 35 die Kontrollen, 36 die Hypothesen samt
-#: Replay, 37 die Quellbewegung.
+#: Replay, 37 die Quellbewegung, 38 die Deliktschwere (seit 30.11.2026).
 NOTEBOOKS = (
     "31_storage_evaluation",
     "33_serving_evaluation",
@@ -66,6 +66,7 @@ NOTEBOOKS = (
     "35_kontrollen",
     "36_hypothesen",
     "37_quellbewegung",
+    "38_deliktschwere",
 )
 
 #: Was sauber sein muss, damit der Commit den gelaufenen Code beschreibt.

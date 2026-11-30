@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'647** |
+| Tests | **3'654** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,47 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 30.11.2026 · Notebook 38 misst die Deliktschwere nach Strafe und nach Kosten (Branch `deliktschwere-notebook`)
+
+Die Beurteilung von LN1 vermisste eine Metrik für die Schwere der Delikte. Das
+neue Notebook `38_deliktschwere` gewichtet die Fälle beider Städte auf zwei
+unabhängige Arten und rechnet je Jahrgang 2021 bis 2026 die gewichtete Rate und
+das mittlere Gewicht je Fall: nach dem Crime Severity Index von Statistics
+Canada (Strafe; je 1'000 Einwohner und Jahr, dazu ein Index mit beiden Städten
+2021 = 100) und nach den Kosten je Delikt in den USA von Miller et al. (2021)
+(Schaden; Dollar je Einwohner und Jahr). Die zweite Gewichtung kam auf Christians
+Einwand dazu, dass kanadische Gewichte für US-Städte fremd sind. Ein laufender Jahrgang wird
+über die Tage mit Daten aufs Jahr gerechnet.
+
+- **Die Gewichte** sind die 25 Beispielgewichte und das Mittel aus Wallace et
+  al. (2009), Tabelle 1, Gerichtsdaten 2002/03 bis 2006/07. Die vollständige
+  Liste der Aktualisierungen 2013 und 2022 ist nicht frei zugänglich. Jeder
+  NIBRS-Code ist direkt, angenähert, über das Mittel (69) oder als „kein Delikt“
+  (09C, 90I) zugeordnet; das Notebook nennt den Anteil der Fälle je Art.
+- **Die Kosten** stammen aus Tabelle 5 von Miller et al. (2021), Dollar von 2017,
+  bei sechs Delikten die Zeile für der Polizei gemeldete Fälle. Die Quelle
+  trennt schwere und einfache Angriffe nicht; 13A und 13B kosten deshalb gleich
+  viel. Codes ohne Zeile (darunter 13C) bekommen die Auffangzeile, 501 Dollar.
+  Abgedeckt sind direkt 85 % (Chicago) und 90 % (Detroit) der Fälle. Das PDF
+  ist lizenziert und liegt nicht im Repository, nur die abgeschriebenen Zahlen.
+- **Gezählt wie die Abgabedokumente:** Fallebene, Tracts mit Stadtzuordnung,
+  Nenner aus `gold_pipeline.einwohner_je_stadt`. Eine Gegenprobe hält die
+  ungewichtete Rate 2024 gegen `raten_je_stadt` (94,4 und 124,7).
+- **Sensitivität:** 13A als *Assault level 3*, Codes ohne Gewicht als 0, ohne
+  Tötungsdelikte, und für die Kosten ohne einfache Angriffe und ohne
+  Tötungsdelikte. Detroit liegt in jeder Variante und jedem Jahr vor Chicago,
+  nach Kosten mit dem 1,53- bis 1,84-Fachen.
+- **Nur im Notebook.** Gold, Vertrag, Dashboard und die Zahlen der
+  Abgabedokumente bleiben unberührt.
+
+Eingebunden: `orchestration.analyse` kennt Notebook 38 (vier Gold-Tabellen,
+eine Teilmenge von 34), `tools/build_nachweise.py` und der Datenlauf führen es
+aus, `docs/ln2_konzept.md` 11.2 und `docs/README.md` nennen es. Neuer Test
+`test_notebook_38_braucht_gold_und_nur_die_vier_tabellen_der_schwere`; drei
+weitere Tests prüfen 38 neben 34 und 37 mit. Die Nachweise sind neu gebaut.
+
+Tests 3'654 (+7), Standardauswahl 3'542.
 
 ## 30.11.2026 · `leistungsnachweise.md` sagt, dass das Repository öffentlich ist (Branch `leistungsnachweise-repo-oeffentlich`)
 

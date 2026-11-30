@@ -151,7 +151,7 @@ def test_worker_laesst_queue_bei_belegtem_bestand_unberuehrt(bestand, monkeypatc
 
 
 def test_notebooks_sind_syntaktisch_gueltig_und_beenden_sitzung():
-    for name in ("34_gold_sternschema", "37_quellbewegung"):
+    for name in ("34_gold_sternschema", "37_quellbewegung", "38_deliktschwere"):
         nb = json.loads((PROJECT / "notebooks" / (name + ".ipynb")).read_text(encoding="utf-8"))
         cells = ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
         for cell in cells:
@@ -160,7 +160,8 @@ def test_notebooks_sind_syntaktisch_gueltig_und_beenden_sitzung():
         assert cells[-1] == "analyse.beenden()"
 
 
-@pytest.mark.parametrize("name", ["34_gold_sternschema", "37_quellbewegung"])
+@pytest.mark.parametrize("name", ["34_gold_sternschema", "37_quellbewegung",
+                                  "38_deliktschwere"])
 def test_startzelle_ohne_daten_bricht_verstaendlich_ab(name, tmp_path, monkeypatch):
     monkeypatch.chdir(PROJECT)
     monkeypatch.setenv("CRIME_ANALYSIS_ROOT", str(tmp_path))
@@ -305,3 +306,15 @@ def test_eine_lokale_analysetabelle_wird_nicht_ueberschrieben(bestand):
                             s3_secret_key="s"), fake)
     assert hole_fehlende_analysetabellen(ablage) == []
     assert (bestand / "silver/dataset=source_change/part-0001.parquet").read_bytes() == b"PAR1test"
+
+
+def test_notebook_38_braucht_gold_und_nur_die_vier_tabellen_der_schwere(bestand):
+    """38 liest Taten, Delikte und den Nenner - eine Teilmenge von 34."""
+    from orchestration.analyse import benoetigte_dateien
+
+    vier = benoetigte_dateien("38")
+    assert vier == [f"gold/dataset={name}/part-0001.parquet"
+                    for name in ("fact_offense", "dim_offense", "dim_tract", "dim_tract_acs")]
+    assert set(vier) <= set(benoetigte_dateien("34"))
+    with Analysesitzung(bestand, "38"):
+        pass
