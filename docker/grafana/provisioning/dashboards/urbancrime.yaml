@@ -1,0 +1,20 @@
+# Das Brett des Vorhabens, aus dem Repository (docker/grafana-brett/).
+#
+# Eingehaengt wird das Verzeichnis, nicht die Datei: Ein Datei-Bind-Mount
+# haengt am Inode, und `git pull` ersetzt eine Datei, statt sie zu aendern.
+# Der Container saehe danach fuer immer die alte Fassung.
+apiVersion: 1
+
+providers:
+  - name: urbancrime
+    orgId: 1
+    folder: Urban Crime
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    # Was jemand in der Oberflaeche aendert, ist beim naechsten Einlesen weg.
+    # Das Brett kommt aus dem Repository, und tests/test_grafana_brett.py
+    # haelt es gegen die Messwerte, die es wirklich gibt.
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards-urbancrime

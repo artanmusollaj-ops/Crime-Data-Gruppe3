@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'656** |
+| Tests | **3'672** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,53 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 30.11.2026 · Prometheus und Grafana laufen im eigenen Stapel (Branch `betriebsblick-eigener-stapel`)
+
+Bis heute hingen Scrape, Alarmregeln und Brett am geteilten
+Monitoring-Stapel von `srv01`. Dessen Grafana (`infra-grafana`) kennt nur ein
+Admin-Konto; Artan und die Prüfenden kamen nicht hin. Entscheid Christian:
+ein eigener Stapel, auf `srv01` und lokal, Anmeldung über Cloudflare Access,
+Alarme ziehen mit um.
+
+- **`metriken`** (Prometheus 3.12.0, `docker/prometheus/srv01.yaml`) holt den
+  Betriebsstand von `start`, wertet die neun Regeln aus `docker/prometheus-regeln/`
+  aus und schickt Alarme an den Alertmanager des Servers, also weiter an
+  Telegram. Der Dienst heisst nicht `prometheus`: Er liegt dafür im Netz
+  `monitoring`, und dort heisst der geteilte Prometheus schon so.
+- **`grafana`** (13.1.0) unter `urbancrime-grafana.datenwerft.ch` zeigt das
+  Brett aus `docker/grafana-brett/` als Startseite. Angemeldet wird mit dem
+  JWT aus Cloudflare Access (`Cf-Access-Jwt-Assertion`, geprüft gegen
+  `iss` und `aud` der Access-Anwendung). Jede Person ist Betrachterin, Admin
+  ist nur `GRAFANA_ADMIN_EMAIL` aus der `.env`. Formular, Basic-Auth und
+  anonymer Zugang sind aus. Die Prüfenden kommen über FR-23 dazu.
+- **`start`** liegt nicht mehr im Netz `monitoring`.
+- **Lokal** laufen dieselben Abbilder im Profil `betrieb` von
+  `docker-compose.yml` (Grafana auf 13000, Prometheus auf 19090, an
+  `127.0.0.1`), ohne Alertmanager und ohne node-exporter. Den Betriebsstand
+  schreibt `python -m serving.betriebsstand --ziel data/betriebsstand/metrics`;
+  `data/betriebsstand/` steht in `.gitignore`.
+- Die Startseite hat eine Karte „Grafana“.
+- Speicher: 192 MiB für `metriken`, 256 MiB für `grafana`, abgelesen am
+  geteilten Stapel (116 und 170 MiB unter mehr Last). Dauerbetrieb 1'728 MiB,
+  mit dem Zeitweiligen 3'008 von 4'325.
+
+`tests/test_betriebsblick.py` hält die Verbindungen zwischen den Teilen:
+Jobname gegen Regel, Regelpfad, Konfigurationsdatei je Fassung,
+Datenquellen-uid gegen jedes Panel, Brett-Pfad gegen den Anbieter, die
+Anmeldung auf `srv01` und die Bindung an `127.0.0.1` lokal. Der Jobname-Wächter
+in `tests/test_alarmregeln.py` liest jetzt die beiden Konfigurationen statt des
+Ablagedokuments; die zwei Tests zum Netz `monitoring` in
+`tests/test_srv01_compose.py` sind durch zwei ersetzt, die das Gegenteil
+halten.
+
+Am Einsatztag zu tun, ausserhalb des Repositorys: die Tunnel-Route für
+`urbancrime-grafana` (Christian), `GF_SECURITY_ADMIN_PASSWORD` und
+`GRAFANA_ADMIN_EMAIL` in der `.env`, und im geteilten Stapel Scrape,
+Regelverzeichnis und Brett-Anbieter des Vorhabens entfernen, sonst meldet
+jeder Alarm zweimal.
+
+Tests 3'672 (+16), Standardauswahl 3'560.
 
 ## 30.11.2026 · Notebook 38 liegt auch im Jupyter-Abbild (Branch `jupyter-notebook-38`)
 

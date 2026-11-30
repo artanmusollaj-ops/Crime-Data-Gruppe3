@@ -250,8 +250,8 @@ mit Daten, die sie fangen soll.
 
 | Wo | Was | Wann |
 | --- | --- | --- |
-| **Pull Request** | 3'656 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
-| **Frischer Klon** | Im Linux-CI-Lauf laufen hochgerechnet (am PR-Lauf zu bestätigen, nicht gemessen) 3'457 davon — die übrigen 87 werden übersprungen, unter anderem wegen fehlender Daten, Dienste oder ungetrackter Dokumente. Die 112 Referenzstand-Wächter sind abgewählt | |
+| **Pull Request** | 3'672 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
+| **Frischer Klon** | Im Linux-CI-Lauf laufen hochgerechnet (am PR-Lauf zu bestätigen, nicht gemessen) 3'473 davon — die übrigen 87 werden übersprungen, unter anderem wegen fehlender Daten, Dienste oder ungetrackter Dokumente. Die 112 Referenzstand-Wächter sind abgewählt | |
 | **Datenlauf** | montags: alle sechs Quellen laden, die Strecke bauen, die ganze Suite, acht Notebooks ausführen | wöchentlich |
 | **Referenzstand** | 111 Wächter halten dokumentierte Zahlen gegen Parquet | lokal, nicht im Datenlauf |
 
@@ -386,8 +386,9 @@ kostet.
 
 *Das Bild ist der Plan vom September 2026.* Gebaut ist es mit zwei
 Abweichungen: Elasticsearch und Kibana sind auf `srv01` seit dem 6.11.2026
-durch das eigene Dashboard ersetzt (B.4), und Grafana ist kein eigener Dienst
-des Stapels, sondern Teil der Serverüberwachung (B.5).
+durch das eigene Dashboard ersetzt (B.4), und Grafana war bis zum 30.11.2026
+Teil der Serverüberwachung; seither ist es mit einem eigenen Prometheus ein
+Dienst des Stapels (B.5).
 
 ## B.2 Betrieb: die Strecke als Container
 
@@ -559,12 +560,15 @@ Umkreissuche und Exploration.
 **Gebaut, mit Datum.** Alle drei stehen, unter anderem Namen als im Plan:
 Die **Einstiegsseite** (`start`, nginx, Route seit dem 14.10.2026) ist die
 homepage. Die **Engineering-Konsole** (`platform_admin`, seit dem 30.10.2026,
-auf `srv01` als `admin` und `worker`) ist admin-web. Und **Grafana** gehört
-zur Überwachung des Servers; dort liegen seit Oktober 2026 das Brett
+auf `srv01` als `admin` und `worker`) ist admin-web. Und **Grafana** hing von
+Oktober bis zum 30.11.2026 an der Überwachung des Servers, mit dem Brett
 `docker/grafana-brett/urbancrime.json` und neun Alarmregeln
-(`docker/prometheus-regeln/urbancrime.yaml`), die über den bestehenden
-Telegram-Empfänger melden (`storage-architektur.md`, Abschnitt 6a). Der Plan
-darunter bleibt als Begründung stehen.
+(`docker/prometheus-regeln/urbancrime.yaml`). Weil dieser Grafana nur ein
+Admin-Konto kennt, laufen seither ein eigenes Prometheus (`metriken`) und ein
+eigener Grafana im Stapel, unter `urbancrime-grafana.datenwerft.ch` mit der
+Anmeldung aus Cloudflare Access. Gemeldet wird weiter über den
+Telegram-Empfänger des Servers (`storage-architektur.md`, „Der Betriebsblick").
+Der Plan darunter bleibt als Begründung stehen.
 
 **homepage** — eine Startseite, die alle Dienste mit Status auflistet. Klein,
 aber sie beantwortet die Frage, die bei einem Verbund aus sechs Containern

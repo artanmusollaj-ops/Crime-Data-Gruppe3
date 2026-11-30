@@ -93,6 +93,12 @@ GRENZEN_MIB = {
     # Seit dem ganzen Start kopiert er auch das Release: lokal 92 MiB Spitze.
     # Die Grenze laesst das Doppelte. Auf srv01 nachzumessen.
     "kibana-steuerung": 192,
+    # 30.11.2026: der eigene Betriebsblick. Abgelesen auf srv01 am geteilten
+    # Stapel, der dieselben Fassungen mit weit mehr Last faehrt: Prometheus
+    # 116 MiB bei zehn Scrapes, Grafana 170 MiB mit allen Brettern des
+    # Servers. Auf srv01 nachzumessen.
+    "metriken": 192,
+    "grafana": 256,
 }
 
 # Verfuegbar waren am 6.10.2026 **4'325 MiB** neben 31 Containern. Dazu kommt,
@@ -325,18 +331,26 @@ def test_der_dauerbetrieb_ist_entschieden(dienste):
     **Noch am 29.11.2026 der ganze Start**: Die Steuerung kopiert das Release
     selbst, 96 -> 192 MiB. 1'088 + 192 = **1'280 MiB** dauernd, mit dem
     Zeitweiligen **2'560** von 4'325.
+
+    **Am 30.11.2026 der eigene Betriebsblick** (Entscheid Christian: Artan und
+    die Pruefenden sollen ihn sehen). Prometheus (`metriken`, 192 MiB) und
+    Grafana (256 MiB) laufen dauernd, sonst meldet niemand einen
+    ausgefallenen Lauf: 1'280 + 448 = **1'728 MiB** dauernd, mit dem
+    Zeitweiligen **3'008** von 4'325.
     """
     dauernd = sorted(n for n, d in dienste.items() if not d.get("profiles"))
-    assert dauernd == ["admin", "dashboard", "kibana", "kibana-steuerung", "start"], (
+    assert dauernd == ["admin", "dashboard", "grafana", "kibana", "kibana-steuerung",
+                       "metriken", "start"], (
         f"Dauerbetrieb ist {dauernd}; FR-13 rechnet seit dem 29.11.2026 mit "
         "dem Dashboard (640 MiB), der Einstiegsseite (32 MiB), dem "
         "Konsolen-Webdienst (160 MiB), dem Kibana-Tunnel (256 MiB) und der "
-        "Kibana-Steuerung (192 MiB); Pipeline, Konsolen-Worker und Jupyter "
-        "sind zeitweilig"
+        "Kibana-Steuerung (192 MiB), seit dem 30.11.2026 mit Prometheus "
+        "(192 MiB) und Grafana (256 MiB); Pipeline, Konsolen-Worker und "
+        "Jupyter sind zeitweilig"
     )
     summe = sum(mib(dienste[n]["mem_limit"]) for n in dauernd)
     zeitweilig = max(mib(d["mem_limit"]) for d in dienste.values() if d.get("profiles"))
-    assert (summe, summe + zeitweilig) == (1280, 2560), (summe, zeitweilig)
+    assert (summe, summe + zeitweilig) == (1728, 3008), (summe, zeitweilig)
 
 
 # --------------------------------------------------------------------------
@@ -627,7 +641,7 @@ def test_kein_webdienst_veroeffentlicht_einen_port(dienste):
 def test_der_geroutete_port_ist_der_container_port(dienste):
     """Punkt 3 der Serververeinbarung - und ein Fehler, der still 502 ergibt."""
     erwartet = {"dashboard": "8050", "jupyter": "8888", "start": "80", "admin": "8765",
-                "kibana": "5601"}
+                "kibana": "5601", "grafana": "3000"}
     for name, dienst in webdienste(dienste).items():
         port = dienst["labels"][
             f"traefik.http.services.urbancrime-{name}.loadbalancer.server.port"]
@@ -1002,10 +1016,15 @@ def test_die_entwicklungsfassung_bleibt_lauffaehig():
         "Traefik-Labels in der Entwicklungsfassung - dort gibt es kein Traefik"
     )
     gelesen = lade(entwicklung)
-    assert set(gelesen["services"]) == {"clickhouse", "elasticsearch", "kibana"}, (
-        "die Entwicklungsfassung traegt andere Dienste als die drei "
+    ohne_profil = {n for n, d in gelesen["services"].items() if not d.get("profiles")}
+    assert ohne_profil == {"clickhouse", "elasticsearch", "kibana"}, (
+        "die Entwicklungsfassung startet andere Dienste als die drei "
         "Analysedienste - dann stimmt die Arbeitsteilung der beiden Dateien nicht"
     )
+    # Seit dem 30.11.2026 der Betriebsblick, nur auf Verlangen (Profil).
+    betrieb = {n for n, d in gelesen["services"].items()
+               if "betrieb" in str(d.get("profiles", ""))}
+    assert betrieb == {"start", "metriken", "grafana"}, betrieb
 
 
 # --------------------------------------------------------------------------
@@ -1047,47 +1066,42 @@ def test_das_modul_schreibt_in_dieses_volume_und_nicht_daneben(dienste):
         "unter /app/data liegt 'arbeitsdaten', und das wird nicht gesichert")
 
 
-def test_start_liegt_im_netz_monitoring_und_zwar_mit_alias(dienste, beschreibung):
+def test_der_betriebsstand_wird_im_eigenen_stapel_geholt(dienste, beschreibung):
     """Sonst schreibt der Betriebsstand ins Leere (FR-30).
 
-    Bis zum 18.10.2026 lag ``start`` nur in ``proxy`` und ``urbancrime``,
-    Prometheus in ``monitoring``. Die Metrikdatei war damit geschrieben und
-    **unerreichbar** - und genau so sieht ein Betriebsblick aus, der nichts
-    meldet, ohne dass etwas kaputt ist.
-
-    **Der Alias ist kein Schmuck.** Compose setzt den Dienstnamen als
-    Netzalias, und auf ``monitoring`` liegen zehn fremde Stapel: ``start``
-    ist dort ein Name, den jeder zweite haben koennte.
+    Vom 18.10. bis 30.11.2026 lag ``start`` im geteilten Netz ``monitoring``,
+    damit das geteilte Prometheus ihn erreichte. Seit dem 30.11.2026 holt ihn
+    das eigene (``metriken``) ueber ``urbancrime``. Beide muessen dort liegen;
+    ``start`` gehoert nicht mehr ins fremde Netz.
     """
-    netze = dienste["start"]["networks"]
-    assert "monitoring" in netze, (
-        f"start liegt in {sorted(netze)} - Prometheus kommt dann nicht hin")
-    aliasse = (netze["monitoring"] or {}).get("aliases", [])
-    assert aliasse, "ohne Alias heisst es auf dem geteilten Netz nur 'start'"
+    assert "urbancrime" in dienste["start"]["networks"]
+    assert "urbancrime" in dienste["metriken"]["networks"], (
+        "metriken liegt nicht in urbancrime - es erreicht start nicht")
+    assert "monitoring" not in dienste["start"]["networks"], (
+        "start liegt wieder im geteilten Netz monitoring - das braucht seit "
+        "dem eigenen Prometheus niemand mehr")
     erklaert = beschreibung["networks"].get("monitoring") or {}
     assert erklaert.get("external") == "true", (
         f"monitoring muss external sein, erklaert ist {erklaert} - sonst "
-        f"legt dieser Stapel ein zweites, leeres Netz dieses Namens an und "
-        f"Prometheus sieht nichts darin")
+        f"legt dieser Stapel ein zweites, leeres Netz an und der Alertmanager "
+        f"ist nicht darin")
 
 
-def test_das_ablagedokument_scrapet_genau_diesen_alias(dienste):
-    """Zwei Seiten einer Zuordnung, und die eine liegt ausserhalb des Repos.
+def test_im_geteilten_netz_heisst_kein_dienst_wie_ein_fremder(dienste):
+    """Zwei Container unter einem Namen beantwortet Dockers DNS abwechselnd.
 
-    Der Scrape-Block wird im Monitoring-Stapel eingetragen; das Ablagedokument
-    nennt ihn zum Einsetzen. Heisst der Alias hier anders als das Ziel dort,
-    scrapet Prometheus einen Namen, den kein Dienst traegt - und meldet eine
-    Luecke, keinen Fehler.
+    Im Netz ``monitoring`` heissen der geteilte Prometheus ``prometheus``
+    und der geteilte Grafana ``grafana``; dessen Datenquelle fragt
+    ``http://prometheus:9090``. Ein Dienst dieses Stapels mit einem solchen
+    Namen in diesem Netz liesse den fremden Grafana mal unsere, mal seine
+    Werte zeigen - ohne Fehlermeldung.
     """
-    doku = PROJECT_ROOT / "docs" / "storage-architektur.md"
-    if not doku.is_file():
-        pytest.skip("docs/storage-architektur.md fehlt")
-    netze = dienste["start"]["networks"]
-    aliasse = (netze["monitoring"] or {}).get("aliases", [])
-    text = doku.read_text(encoding="utf-8")
-    assert any(f"targets: [{a}:" in text for a in aliasse), (
-        f"das Ablagedokument scrapet keinen der Aliasse {aliasse} - "
-        f"der Block dort gehoert mitgezogen")
+    fremd = {"prometheus", "grafana", "alertmanager", "node-exporter", "loki",
+             "alloy", "cadvisor"}
+    darin = {n for n, d in dienste.items() if "monitoring" in (d.get("networks") or {})}
+    assert darin == {"metriken"}, (
+        f"im Netz monitoring liegen {sorted(darin)} - erwartet ist nur metriken")
+    assert not darin & fremd, f"Namenskonflikt im Netz monitoring: {darin & fremd}"
 
 
 def test_der_betriebsstand_wird_als_prometheus_text_ausgeliefert(dienste):

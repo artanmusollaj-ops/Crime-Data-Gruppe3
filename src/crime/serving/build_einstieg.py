@@ -355,6 +355,19 @@ def dienste(fassung: str = "lokal",
         " <strong>Von Hand zu starten:</strong> Der Befehl gibt die Adresse "
         "samt Einmal-Token aus."),
      None, None if server else ("lokal", "python -m platform_admin serve")),
+    # Seit dem 30.11.2026 ein eigener Grafana fuer das Vorhaben, damit Artan
+    # und die Pruefenden den Betriebsblick sehen. Der geteilte Grafana des
+    # Servers kennt nur ein Admin-Konto.
+    ("Grafana", web("grafana", "/", 13000), "Betrieb, lesend",
+     "Der Betriebsblick: ob der letzte Lauf grün war, wie alt jede Quelle "
+     "ist, wo die Drift steht und wie voll die Platte ist. Die Werte holt "
+     "ein eigenes Prometheus, das bei einem Fehler über Telegram meldet."
+     + (" <strong>Anmeldung:</strong> Wer bei Cloudflare Access angemeldet "
+        "ist, ist es auch in Grafana, als Betrachter." if server else
+        " <strong>Von Hand zu starten:</strong> <code>python -m "
+        "serving.betriebsstand --ziel data/betriebsstand/metrics</code>, "
+        "dann <code>docker compose --profile betrieb up -d</code>."),
+     None, None),
     )
 
 def ist_kuenftig(eintrag: tuple) -> bool:

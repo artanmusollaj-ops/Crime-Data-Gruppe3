@@ -16,19 +16,18 @@
 # `StandVeraltet`), weil nicht das Programm meldet, sondern etwas, das *von
 # aussen* hinsieht.
 #
-# **Der Kanal steht schon und ist Telegram.** Der Alertmanager auf `srv01`
-# hat einen fertigen Empfaenger mit Bot-Token und Chat-ID als Secrets, ein
-# eigenes Ausgangsnetz (`alerting-egress`) und `send_resolved`; die Route
-# hat keine Matcher, also geht jeder Alarm dorthin. Diese Datei braucht
-# deshalb nichts ueber Zustellung zu wissen - sie sagt, *wann* etwas nicht
-# stimmt, und der Stapel sagt, *wohin*.
+# **Der Kanal ist Telegram.** Ausgewertet werden die Regeln seit dem
+# 30.11.2026 vom Prometheus des Vorhabens (Dienst `metriken`,
+# docker/prometheus/srv01.yaml). Es schickt an den Alertmanager des geteilten
+# Stapels auf `srv01`, der einen fertigen Empfaenger mit Bot-Token und
+# Chat-ID als Secrets hat; seine Route hat keine Matcher, also geht jeder
+# Alarm dorthin. Diese Datei braucht deshalb nichts ueber Zustellung zu
+# wissen - sie sagt, *wann* etwas nicht stimmt, und der Alertmanager sagt,
+# *wohin*. Lokal (Profil `betrieb`) werden sie ausgewertet, aber nirgends
+# hingeschickt.
 #
-# **Einhaengen** (im Monitoring-Stapel, nicht hier - der genaue Block steht
-# in docs/storage-architektur.md, "Der Meldeweg"). Prometheus laedt dort
-# schon `/etc/prometheus/rules/*.yaml`; es genuegt, dieses Verzeichnis
-# zusaetzlich dorthin zu haengen:
-#
-#   - /srv/docker/apps/urbancrime/docker/prometheus-regeln:/etc/prometheus/rules-urbancrime:ro
+# **Eingehaengt** wird dieses Verzeichnis unter /etc/prometheus/rules, in
+# docker-compose.srv01.yml wie in docker-compose.yml.
 #
 # **Das Verzeichnis, nicht die Datei.** Ein Datei-Bind-Mount haengt am
 # Inode, und `git pull` *ersetzt* eine Datei, statt sie zu aendern - der

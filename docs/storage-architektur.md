@@ -481,13 +481,37 @@ Zwei Eigenschaften sind Absicht und von Wächtern gehalten:
   anderen Seite als „keine Daten" — und das wird in jedem Dashboard als Lücke
   gezeichnet, nicht als Alarm.
 
-**Was dieses Repository nicht leisten kann** (am 17.10.2026 auf `srv01`
-gemessen): Prometheus wird aus
-`/srv/docker/infrastructure/monitoring/prometheus/prometheus.yaml`
-konfiguriert — geteilt mit anderen Diensten — und scrapet nur sich selbst.
-Es liegt im Netz `monitoring`, der Dienst `start` in `proxy`. Damit der Blick
-entsteht, braucht es dort **zwei Zeilen**: einen Scrape auf
-`http://start/metrics` und eine Netzzuordnung, die ihn erreichbar macht.
+**Wer die Datei liest — seit dem 30.11.2026 ein eigener Stapel.** Am
+17.10.2026 scrapete das geteilte Prometheus des Servers nur sich selbst, und
+der Blick entstand erst, als dort ein Scrape, eine Netzzeile und das
+Regelverzeichnis dazukamen (unten). Am 30.11.2026 ist das alles ins Vorhaben
+umgezogen: Der Grafana des geteilten Stapels kennt nur ein Admin-Konto, und
+Artan und die Prüfenden sollen den Betriebsblick sehen. Seither laufen im
+Stapel des Vorhabens
+
+| Dienst | Abbild | Aufgabe | Konfiguration |
+| --- | --- | --- | --- |
+| `metriken` | Prometheus 3.12.0 | holt `start:80/metrics`, wertet die neun Regeln aus, schickt Alarme an den Alertmanager des Servers | `docker/prometheus/srv01.yaml`, Regeln aus `docker/prometheus-regeln` |
+| `grafana` | Grafana 13.1.0 | zeigt das Brett unter `urbancrime-grafana.datenwerft.ch` | `docker/grafana/provisioning`, Brett aus `docker/grafana-brett` |
+
+Vom geteilten Stapel bleibt genau eines: der Alertmanager mit dem
+Telegram-Empfänger. Ihn zu verdoppeln hiesse, Bot-Token und Chat-ID ein
+zweites Mal abzulegen. `metriken` tritt dafür dem Netz `monitoring` bei, und
+deshalb heisst der Dienst nicht `prometheus`: Dort heisst der geteilte
+Prometheus schon so, und dessen Grafana fragt `http://prometheus:9090`. Zwei
+Container unter einem Namen beantwortet Dockers DNS abwechselnd.
+`tests/test_betriebsblick.py` hält das und jede andere Verbindung zwischen den
+Teilen: Jobname, Regelpfad, Datenquellen-uid, Brett-Pfad, Anmeldung.
+
+**Lokal** laufen dieselben Abbilder mit denselben Regeln und demselben Brett im
+Profil `betrieb` von `docker-compose.yml`, ohne Alertmanager, ohne
+node-exporter und ohne Anmeldung, an `127.0.0.1` gebunden:
+
+```bash
+python -m serving.betriebsstand --ziel data/betriebsstand/metrics
+docker compose --profile betrieb up -d
+# Grafana: http://localhost:13000 · Prometheus: http://localhost:19090
+```
 
 ### Der Meldeweg — und eine widerrufene Messung
 
@@ -533,56 +557,33 @@ jede Quelle aus `run_all.ERWARTETE_QUELLEN` gegen **genau eine** der beiden
 Schwellen — eine weitere Quelle fällt damit auf, bevor sie unbewacht bleibt
 oder doppelt alarmiert.
 
-**1 · `start` muss für Prometheus erreichbar sein.** Heute liegt der Dienst in
-`proxy` und `urbancrime`, Prometheus in `monitoring`
-(`apps/urbancrime/docker-compose.srv01.yml`):
+**So war es eingehängt, vom 18.10. bis 30.11.2026:** `start` trat dem Netz
+`monitoring` bei (mit Alias `urbancrime-start`), der Scrape `job_name:
+urbancrime` stand in `infrastructure/monitoring/prometheus/prometheus.yaml`,
+und das Regelverzeichnis war dort unter `/etc/prometheus/rules-urbancrime`
+eingehängt. Mit dem eigenen Stapel sind diese drei Einträge aus dem geteilten
+Stapel entfernt, sonst meldete jeder Alarm zweimal. Was heute gilt, steht im
+Repository:
 
 ```yaml
-  start:
-    networks:
-      proxy:
-      urbancrime:
-      # **Mit Alias, nicht nur beitreten.** Compose setzt den Dienstnamen als
-      # Netzalias - auf `monitoring` liegen zehn fremde Stapel, und `start`
-      # ist dort ein Name, den jeder zweite haben koennte. Unter
-      # `urbancrime-start` kann ihn keiner verwechseln.
-      monitoring:
-        aliases: [urbancrime-start]
-```
-
-```yaml
-networks:
-  monitoring:
-    external: true
-```
-
-**2 · Der Scrape** (`infrastructure/monitoring/prometheus/prometheus.yaml`,
-unter `scrape_configs`). Der Jobname ist nicht frei: Die Regel
-`MetrikenUnerreichbar` fragt `up{job="urbancrime"}`, und ein anderer Name
-macht lautlos genau die Regel stumm, die das Schweigen aller anderen melden
-soll. Ein Test hält diesen Block gegen die Regeldatei.
-
-```yaml
+# docker/prometheus/srv01.yaml
+rule_files:
+  - /etc/prometheus/rules/*.yaml        # docker/prometheus-regeln, als Ordner
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]  # geteilter Stapel, Netz monitoring
+scrape_configs:
   - job_name: urbancrime
-    # Wochentaktige Werte; oefter zu fragen findet nichts und kostet.
     scrape_interval: 2m
     static_configs:
-      - targets: [urbancrime-start:80]
+      - targets: [start:80]
 ```
 
-**3 · Das Regelverzeichnis** (`infrastructure/monitoring/compose.yaml`, beim
-Dienst `prometheus`) und eine zweite Glob-Zeile in `prometheus.yaml`:
-
-```yaml
-    volumes:
-      - /srv/docker/apps/urbancrime/docker/prometheus-regeln:/etc/prometheus/rules-urbancrime:ro
-```
-
-```yaml
-rule_files:
-  - /etc/prometheus/rules/*.yaml
-  - /etc/prometheus/rules-urbancrime/*.yaml
-```
+Der Jobname ist nicht frei: Die Regel `MetrikenUnerreichbar` fragt
+`up{job="urbancrime"}`, und ein anderer Name macht lautlos genau die Regel
+stumm, die das Schweigen aller anderen melden soll. Ein Test hält beide
+Konfigurationen gegen die Regeldatei.
 
 **Das Verzeichnis, nicht die Datei** — und das ist kein Geschmack: Ein
 Datei-Bind-Mount hängt am Inode, und `git pull` *ersetzt* eine Datei, statt
@@ -590,14 +591,14 @@ sie zu ändern. Der Container sähe danach für immer die alte Fassung, ohne
 Fehlermeldung. Aus demselben Grund heisst die Datei `.yaml` und nicht `.yml`:
 Der Glob zählt nur die eine Form.
 
-**Dann einsetzen und nachsehen:**
+**Einsetzen und nachsehen:**
 
 ```bash
-cd /srv/docker/apps/urbancrime        && docker compose -f docker-compose.srv01.yml up -d start
-cd /srv/docker/infrastructure/monitoring && docker compose up -d prometheus
-# Neun Regeln geladen? Und das Ziel oben?
-docker exec prometheus wget -qO- http://127.0.0.1:9090/api/v1/rules | grep -c urbancrime
-docker exec prometheus wget -qO- "http://127.0.0.1:9090/api/v1/targets?state=active" | grep urbancrime
+cd /srv/docker/apps/urbancrime && docker compose -f docker-compose.srv01.yml up -d metriken grafana start
+# Neun Regeln geladen, das Ziel oben, der Alertmanager gefunden?
+docker compose -f docker-compose.srv01.yml exec metriken wget -qO- http://127.0.0.1:9090/api/v1/rules | grep -c '"name":"'
+docker compose -f docker-compose.srv01.yml exec metriken wget -qO- "http://127.0.0.1:9090/api/v1/targets?state=active"
+docker compose -f docker-compose.srv01.yml exec metriken wget -qO- http://127.0.0.1:9090/api/v1/alertmanagers
 ```
 
 **Und der Endpunkt nennt seinen Typ.** `serving.betriebsstand` schreibt
@@ -621,38 +622,33 @@ ein Fehler.** `tests/test_grafana_brett.py` hält jeden Ausdruck gegen einen
 echten Lauf von `serving.betriebsstand` und prüft, dass alle vier Dinge aus
 FR-30 vorkommen.
 
-**1 · Das Verzeichnis einhängen** (`infrastructure/monitoring/compose.yaml`,
-beim Dienst `grafana`):
+**Seit dem 30.11.2026 im eigenen Grafana.** Bis dahin war das Verzeichnis
+im geteilten Grafana eingehängt, mit einem eigenen Anbieter. Jetzt liest der
+Dienst `grafana` dieses Verzeichnis und den Anbieter aus
+`docker/grafana/provisioning/dashboards/urbancrime.yaml`, dazu die eine
+Datenquelle aus `docker/grafana/provisioning/datasources/urbancrime.yaml`. Ihre
+uid ist `prometheus`, weil jedes Panel seine Datenquelle mit genau dieser uid
+nennt; eine andere liesse jede Fläche leer. Das Brett ist zugleich die
+Startseite von Grafana.
 
-```yaml
-      - /srv/docker/apps/urbancrime/docker/grafana-brett:/var/lib/grafana/dashboards-urbancrime:ro
-```
+**Angemeldet wird über Cloudflare Access.** Grafana liegt unter
+`urbancrime-grafana.datenwerft.ch` hinter derselben Access-Anwendung über
+`urbancrime-*` wie alles andere. Access setzt bei jeder Anfrage das signierte
+JWT in `Cf-Access-Jwt-Assertion`; Grafana prüft es gegen die Schlüssel der
+Anwendung (`CF_ACCESS_ISSUER`/`cdn-cgi/access/certs`, dazu `aud` und `iss`) und
+legt die Person beim ersten Besuch an. Jede Person ist Betrachterin, Admin ist
+nur `GRAFANA_ADMIN_EMAIL` aus der `.env`. Anmeldeformular, Basic-Auth und
+anonymer Zugang sind aus. Die Prüfenden kommen über die befristete Policy aus
+FR-23 dazu, die für jede `urbancrime-*`-Adresse gilt.
 
-**2 · Einen zweiten Anbieter** (`grafana/provisioning/dashboards/urbancrime.yaml`):
+**Was es auf `srv01` braucht, das keine Compose-Zeile sagen kann:**
 
-```yaml
-apiVersion: 1
-
-providers:
-  - name: urbancrime
-    orgId: 1
-    folder: urbancrime
-    type: file
-    disableDeletion: true
-    updateIntervalSeconds: 30
-    # Wie beim Anbieter srv01: Was jemand in der Oberflaeche aendert, ist
-    # beim naechsten Einlesen weg. Das Brett kommt aus dem Repository.
-    allowUiUpdates: false
-    options:
-      path: /var/lib/grafana/dashboards-urbancrime
-```
-
-Ein eigener Anbieter und kein Eintrag im bestehenden Verzeichnis: So landet
-das Brett in seinem eigenen Ordner, und `git pull` im Vorhaben zieht es mit —
-ein Datei-Bind-Mount hinge am Inode und zeigte für immer die alte Fassung.
-
-Danach `docker compose up -d grafana`; der Anbieter liest alle 30 Sekunden
-neu, ein Neustart ist nur für die Einhängung nötig.
+1. Die Tunnel-Route `urbancrime-grafana.datenwerft.ch` auf `http://traefik:80`
+   (Cloudflare, wie bei den anderen Diensten; die Access-Anwendung deckt sie
+   über das Muster mit).
+2. In der `.env` des Stapels `GF_SECURITY_ADMIN_PASSWORD` (zufällig, öffnet
+   von aussen nichts, verhindert aber das Vorgabepasswort) und
+   `GRAFANA_ADMIN_EMAIL`.
 
 **Die Gegenprobe gehört dazu**, denn ein Meldeweg, den niemand ausgelöst hat,
 ist eine Vermutung. Sie schickt eine echte Telegram-Nachricht:
@@ -663,9 +659,9 @@ docker exec alertmanager /bin/amtool --alertmanager.url=http://127.0.0.1:9093 \
     --annotation=summary="Probe, bitte ignorieren"
 ```
 
-Solange diese Probe nicht einmal gelaufen ist, bleibt FR-17 **teilweise**:
-Die Regeln stehen und sind bewacht, der Kanal existiert — aber dass eine
-Nachricht ankommt, hat für *unsere* Alarme niemand gesehen.
+Sie prüft den Alertmanager und Telegram, nicht den Weg von `metriken` dorthin.
+Diesen Weg zeigt `api/v1/alertmanagers` oben: Steht dort `alertmanager:9093`
+unter `activeAlertmanagers`, erreicht ein Alarm den Empfänger.
 
 ### Gesichert wird, was sich nicht nachrechnen lässt
 
