@@ -1522,7 +1522,7 @@ Das Notebook, das Hypothesen prüft, bleibt auf dem Entwicklungsrechner: Es
 misst Hardware und startet Neubauten. Auf einer geteilten, auslagernden
 Maschine misst es das Rauschen der Nachbarn.
 
-### Das zweite Abbild: JupyterLab und drei Vorlagen
+### Das zweite Abbild: JupyterLab und vier Vorlagen
 
 [`Dockerfile.jupyter`](../Dockerfile.jupyter) setzt auf dem Strecken-Abbild
 auf, statt eine zweite Abhängigkeitsliste zu führen — die wäre eine zweite
@@ -1623,18 +1623,19 @@ auflösen, aber keinen Pin verschieben. Ohne diese Nebenbedingung zöge pip
 `jinja2`, `tornado`, `traitlets` oder `nbformat` mit, und das Analyse-Abbild
 rechnete mit anderen Paketen als die Strecke, deren Zahlen es zeigt.
 
-**Mit kommen die drei lesenden Notebooks** — `34_gold_sternschema`,
-`35_kontrollen` und `37_quellbewegung`. `35` läuft ohne alles, `34` und `37`
-brauchen einen vollständig aufgebauten, ausdrücklich gewählten Bestand aus
-Bronze/Silver beziehungsweise Silver/Gold. Eine Ergebnis-Release-Datenbank
+**Mit kommen die vier lesenden Notebooks** — `34_gold_sternschema`,
+`35_kontrollen`, `37_quellbewegung` und seit dem 30.11.2026
+`38_deliktschwere`. `35` läuft ohne alles, `34`, `37` und `38` brauchen
+einen vollständig aufgebauten, ausdrücklich gewählten Bestand aus
+Bronze/Silver beziehungsweise Silver/Gold (`38` wie `34`). Eine Ergebnis-Release-Datenbank
 allein genügt für ihre Pipeline-Gegenproben nicht. Netz braucht keines, und
 keines schreibt in den Bestand. **Nicht mit kommt `36_hypothesen`**: Es misst
 Hardware und startet Silber-, Gold- und Serving-Neubauten als Unterprozesse,
-und 768 MiB sprengt es dabei (E9). Die `.dockerignore` stellt die drei
+und 768 MiB sprengt es dabei (E9). Die `.dockerignore` stellt die vier
 einzeln frei und nicht den Ordner — damit liegt `36_hypothesen` nicht einmal
 im Baukontext.
 
-**Die drei sind Vorlagen, keine Arbeitskopien.** Sie liegen im Abbild unter
+**Die vier sind Vorlagen, keine Arbeitskopien.** Sie liegen im Abbild unter
 `/vorlagen`, nur lesbar, und das Einstiegsskript
 [`docker/jupyter-einstieg.sh`](../docker/jupyter-einstieg.sh) legt sie
 **einmal** in den Arbeitsbereich, solange dort nichts liegt. Liegt dort etwas — und nach dem
@@ -1655,7 +1656,7 @@ aufhebt. Und
 `/app/arbeit` statt `/arbeit`, weil die Notebooks ihre Projektwurzel beim
 Arbeitsverzeichnis und **eine Ebene darüber** suchen, erkannt an `config/`:
 Von `/app/arbeit` aus finden sie `/app`, von `/arbeit` aus nichts — jedes der
-drei bräche in seiner ersten Zelle ab. `tests/test_jupyter_abbild.py` misst
+vier bräche in seiner ersten Zelle ab. `tests/test_jupyter_abbild.py` misst
 das an den Notebooks nach, statt es zu behaupten.
 
 **Kein Geheimnis im Abbild.** Kein Token, keine S3-Schlüssel, kein

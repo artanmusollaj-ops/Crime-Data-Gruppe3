@@ -50,10 +50,12 @@ COMPOSE = PROJECT_ROOT / "docker-compose.srv01.yml"
 DOKUMENT = PROJECT_ROOT / "docs" / "storage-architektur.md"
 LOCKFILE = PROJECT_ROOT / "requirements.lock"
 
-#: Die drei **lesenden** Notebooks. Aus dem Addendum, Befund "Die Notebooks im
-#: Container": 35 laeuft ohne alles, 34 und 37 brauchen gebaute Daten. Netz
+#: Die vier **lesenden** Notebooks. Aus dem Addendum, Befund "Die Notebooks im
+#: Container": 35 laeuft ohne alles, 34 und 37 brauchen gebaute Daten; 38
+#: (Deliktschwere, 30.11.2026) liest Gold wie 34. Netz
 #: braucht keines von ihnen, und keines schreibt in den Bestand.
-VORLAGEN = ("34_gold_sternschema", "35_kontrollen", "37_quellbewegung")
+VORLAGEN = ("34_gold_sternschema", "35_kontrollen", "37_quellbewegung",
+            "38_deliktschwere")
 
 #: Das eine, das ausdruecklich nicht mitkommt (E9). Es misst Hardware und
 #: startet Silber-, Gold- und Serving-Neubauten als Unterprozesse.
@@ -118,7 +120,7 @@ def muster() -> list[str]:
 def kopien(dockerfile: str) -> list[tuple[list[str], str]]:
     """Jedes ``COPY`` als (Quellen, Ziel) - Fortsetzungszeilen zusammengefasst.
 
-    Die drei Notebooks stehen in **einem** ``COPY`` ueber vier Zeilen; ein
+    Die vier Notebooks stehen in **einem** ``COPY`` ueber fuenf Zeilen; ein
     Leser, der Zeile fuer Zeile liest, saehe davon nur die erste.
     """
     ganze = dockerfile.replace("\\\n", " ")
@@ -247,7 +249,7 @@ def test_der_server_fehlt_im_lockfile_und_deshalb_dieses_abbild(dockerfile):
 
 @pytest.mark.parametrize("name", VORLAGEN)
 def test_jede_lesende_vorlage_kommt_mit(dockerfile, name):
-    """Die drei aus dem Addendum, einzeln - und sie muessen es wirklich geben."""
+    """Die lesenden Vorlagen, einzeln - und sie muessen es wirklich geben."""
     quellen = [q for quellen, _ in kopien(dockerfile) for q in quellen]
     erwartet = f"notebooks/{name}.ipynb"
     assert erwartet in quellen, f"{erwartet} wird nicht ins Abbild kopiert"
@@ -289,7 +291,7 @@ def test_jede_vorlage_ist_im_baukontext_freigestellt(muster, name):
     versteht: die Datei einzeln, mit ``!``.
     """
     assert "notebooks/" in muster or "notebooks" in muster, (
-        "notebooks/ steht nicht mehr in .dockerignore - dann gehoeren die drei "
+        "notebooks/ steht nicht mehr in .dockerignore - dann gehoeren die "
         "Freistellungen weg, sonst taeuschen sie eine Regel vor"
     )
     assert f"!notebooks/{name}.ipynb" in muster, (
@@ -298,7 +300,7 @@ def test_jede_vorlage_ist_im_baukontext_freigestellt(muster, name):
     )
 
 
-def test_keine_freistellung_holt_mehr_als_die_drei(muster):
+def test_keine_freistellung_holt_mehr_als_die_vorlagen(muster):
     """Eine Ausnahme fuer den ganzen Ordner waere bequem und falsch.
 
     Dann lage ``36_hypothesen`` im Baukontext, und zwischen "liegt im
@@ -307,8 +309,8 @@ def test_keine_freistellung_holt_mehr_als_die_drei(muster):
     """
     freigestellt = sorted(z for z in muster if z.startswith("!notebooks"))
     assert freigestellt == sorted(f"!notebooks/{n}.ipynb" for n in VORLAGEN), (
-        f"freigestellt sind {freigestellt} - erwartet sind genau die drei "
-        "lesenden Notebooks"
+        f"freigestellt sind {freigestellt} - erwartet sind genau die "
+        "lesenden Notebooks aus VORLAGEN"
     )
 
 
@@ -384,7 +386,7 @@ def test_der_verbund_haengt_den_arbeitsbereich_genau_dorthin(dockerfile, jupyter
 def test_der_arbeitsbereich_liegt_eine_ebene_unter_der_projektwurzel(dockerfile):
     """Gemessen an den Notebooks, nicht behauptet.
 
-    Alle drei Vorlagen suchen ihre Projektwurzel beim Arbeitsverzeichnis und
+    Alle Vorlagen suchen ihre Projektwurzel beim Arbeitsverzeichnis und
     **eine** Ebene darueber, erkannt an ``config/``. Ein Arbeitsbereich
     daneben (``/arbeit``) liesse jedes von ihnen in der ersten Zelle mit
     "Projektwurzel nicht gefunden" abbrechen - und zwar erst im Browser, nach
@@ -565,7 +567,7 @@ def lauf(tmp_path: Path, *befehl: str, arbeit: Path | None = None,
 
 @pytest.fixture
 def gelegt(tmp_path: Path) -> tuple[Path, Path]:
-    """Ein Vorlagenverzeichnis mit den drei Namen und ein leerer Arbeitsbereich.
+    """Ein Vorlagenverzeichnis mit den Namen aus VORLAGEN und ein leerer Arbeitsbereich.
 
     Die Vorlagen sind hier **nur lesbar**, wie im Abbild - sonst entgeht
     diesem Test genau der Fehler, den das ``chmod u+w`` im Einstieg behebt.

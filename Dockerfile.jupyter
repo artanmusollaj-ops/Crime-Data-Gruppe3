@@ -41,24 +41,25 @@ COPY requirements.lock /requirements.lock
 RUN python -m pip install --no-cache-dir -c /requirements.lock \
     "jupyterlab==${JUPYTERLAB}"
 
-# Die drei **lesenden** Notebooks als Vorlagen. Sie liegen bewusst neben dem
+# Die vier **lesenden** Notebooks als Vorlagen. Sie liegen bewusst neben dem
 # Arbeitsbereich und nicht darin: Der Arbeitsbereich ist ein Datentraeger und
 # ueberdeckte beim Start alles, was das Abbild dort liegen hat. Das Skript
 # unten legt sie einmal hinein.
 #
-# 35_kontrollen laeuft ohne alles - es erzeugt seine Beispiele selbst; 34 und
-# 37 brauchen gebaute Daten unter data/. **Nicht dabei ist 36_hypothesen**:
+# 35_kontrollen laeuft ohne alles - es erzeugt seine Beispiele selbst; 34, 37
+# und 38 brauchen gebaute Daten unter data/. **Nicht dabei ist 36_hypothesen**:
 # Es misst Hardware und startet Silber-, Gold- und Serving-Neubauten als
 # Unterprozesse. Auf einer geteilten, auslagernden Maschine misst es das
 # Rauschen der Nachbarn, und das Speicherbudget des Dienstes (768 MiB)
 # sprengte es dabei (E9). Ebenso nicht dabei sind die Notebooks, die Netz
 # brauchen oder in den Bestand schreiben - 12_detroit_bronze_ingestion ist
 # der Fall, gegen den data/ schreibgeschuetzt eingehaengt wird.
-# .dockerignore haelt notebooks/ draussen und holt genau diese drei herein;
+# .dockerignore haelt notebooks/ draussen und holt genau diese vier herein;
 # 36_hypothesen ist damit nicht einmal im Baukontext.
 COPY notebooks/34_gold_sternschema.ipynb \
      notebooks/35_kontrollen.ipynb \
      notebooks/37_quellbewegung.ipynb \
+     notebooks/38_deliktschwere.ipynb \
      /vorlagen/
 # Lesbar fuer jeden Benutzer, denn den gibt der Verbund vor (docker run
 # --user ...). Nicht beschreibbar: Die Fassung im Abbild ist die
@@ -76,7 +77,7 @@ RUN chmod -R a=rX /vorlagen
 # Projektwurzel beim Arbeitsverzeichnis und eine Ebene darueber
 # (Path.cwd(), dann .parent, erkannt an config/). Ein Arbeitsbereich unter
 # /arbeit laege eine Ebene unter der Wurzel des Dateisystems, und jedes der
-# drei Notebooks braeche in seiner ersten Zelle mit "Projektwurzel nicht
+# vier Notebooks braeche in seiner ersten Zelle mit "Projektwurzel nicht
 # gefunden" ab. Unter /app/arbeit findet dieselbe Probe /app - mit config/,
 # mit data/ und mit dem editierbar installierten Code.
 # tests/test_jupyter_abbild.py misst das an den Notebooks nach, statt es zu
