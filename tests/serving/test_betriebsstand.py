@@ -12,6 +12,7 @@ Eine Metrikdatei, die dann schweigt, sieht aus wie eine, die Erfolg meldet.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 
 import pytest
 
@@ -96,10 +97,31 @@ def test_ein_unlesbares_protokoll_gilt_als_keines(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------
 
 
-def test_das_alter_des_standes_steht_da():
-    """FR-30 nennt es ausdruecklich: *wie alt der Stand ist*."""
+def test_der_stand_steht_als_zeitpunkt_da():
+    """FR-30 nennt es ausdruecklich: *wie alt der Stand ist*.
+
+    Die Datei traegt dafuer seit dem 30.11.2026 den **Zeitpunkt** des
+    Laufendes; das Alter rechnet Prometheus bei der Abfrage aus
+    (``time() - urbancrime_lauf_ende_sekunden``).
+    """
     w = werte(bs.metriken(protokoll(), jetzt=JETZT))
-    assert w["urbancrime_lauf_alter_sekunden"] == pytest.approx(3600, abs=1)
+    assert w["urbancrime_lauf_ende_sekunden"] == pytest.approx(JETZT - 3600, abs=1)
+    assert "urbancrime_lauf_alter_sekunden" not in w
+
+
+def test_die_datei_haengt_nicht_vom_schreibzeitpunkt_ab():
+    """Der Fehler bis zum 30.11.2026, als Eigenschaft festgehalten.
+
+    Die Datei wird nach einem Lauf geschrieben und liegt dann still. Stand
+    darin ein Alter, blieb es auf dem Wert vom Schreiben stehen - fast null -,
+    und faellt der naechste Lauf aus, schreibt niemand neu. StandVeraltet
+    konnte so nie feuern. Dieselbe Eingabe muss deshalb zu jedem Zeitpunkt
+    dieselbe Datei ergeben.
+    """
+    eingabe = protokoll(source_freshness={"city=chicago": "2026-10-17T08:00:00Z"})
+    frueh = bs.metriken(eingabe, jetzt=JETZT)
+    spaet = bs.metriken(eingabe, jetzt=JETZT + 30 * 24 * 3600)
+    assert frueh == spaet
 
 
 def test_jede_stufe_traegt_ihren_exitcode():
@@ -128,8 +150,12 @@ def test_die_quellenfrische_steht_je_quelle_da():
         "city=chicago": "2026-10-17T08:00:00Z",
         "dataset=noaa_ghcnd": "2026-10-12T14:41:31Z",
     }), jetzt=JETZT)
-    assert 'urbancrime_quelle_alter_sekunden{quelle="city=chicago"}' in text
-    assert 'urbancrime_quelle_alter_sekunden{quelle="dataset=noaa_ghcnd"}' in text
+    chicago = datetime(2026, 10, 17, 8, tzinfo=timezone.utc).timestamp()
+    zeile = next(z for z in text.splitlines()
+                 if z.startswith('urbancrime_quelle_stand_sekunden{quelle="city=chicago"}'))
+    assert float(zeile.rpartition(" ")[2]) == pytest.approx(chicago)
+    assert 'urbancrime_quelle_stand_sekunden{quelle="dataset=noaa_ghcnd"}' in text
+    assert "urbancrime_quelle_alter_sekunden" not in text
 
 
 # --------------------------------------------------------------------------

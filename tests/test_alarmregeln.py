@@ -38,7 +38,8 @@ EIGENE_VON_PROMETHEUS = frozenset({"up"})
 #: Metrikname aussehen.
 PROMQL = frozenset({"absent", "rate", "increase", "sum", "avg", "max", "min",
                     "count", "by", "without", "on", "ignoring", "and", "or",
-                    "unless", "time", "changes", "delta", "offset"})
+                    "unless", "time", "changes", "delta", "offset",
+                    "label_replace"})
 
 
 def test_die_regeldatei_liegt_da_wo_der_glob_sie_findet():
@@ -149,6 +150,13 @@ def namen_im_ausdruck(ausdruck: str) -> set[str]:
     Klammer, also kann der Block weg.
     """
     ohne_marken = re.sub(r"\{[^}]*\}", " ", ausdruck)
+    # Zeichenketten ebenso (30.11.2026): ``label_replace`` traegt Marke und
+    # Wert als Argumente, ``"dataset=tiger_tract"`` ist kein Metrikname.
+    ohne_marken = re.sub(r'"[^"]*"', " ", ohne_marken)
+    # Und die Markenlisten der Verknuepfungen: ``on(quelle)`` nennt eine
+    # Marke, keinen Messwert.
+    ohne_marken = re.sub(r"\b(on|ignoring|by|without|group_left|group_right)\s*\([^)]*\)",
+                         " ", ohne_marken)
     roh = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_]*", ohne_marken))
     return roh - PROMQL
 
@@ -224,7 +232,7 @@ def test_der_fall_lauf_gar_nicht_gelaufen_ist_abgedeckt(regeln):
     ausdruecke = " ".join(r["expr"] for r in regeln)
     assert "urbancrime_lauf_erfolgreich" in ausdruecke, \
         "keine Regel auf einen gescheiterten Lauf"
-    assert "urbancrime_lauf_alter_sekunden" in ausdruecke, \
+    assert "time() - urbancrime_lauf_ende_sekunden" in ausdruecke, \
         "keine Regel auf einen ausgefallenen Lauf (Alter des Standes)"
     assert "urbancrime_lauf_bekannt" in ausdruecke, \
         "keine Regel auf ein fehlendes Protokoll"
@@ -269,60 +277,76 @@ def test_der_jobname_der_regel_steht_so_im_scrape(regeln):
 # --------------------------------------------------------------------------
 
 
-def test_jede_erwartete_quelle_faellt_unter_genau_eine_altersregel(regeln):
-    """Sonst hat eine Quelle keine Schwelle - oder zwei.
+def abgedeckte_quellen(regel: dict, alle: list[str]) -> set[str]:
+    """Welche Quellen eine Regel nennt - ueber ``quelle=~"..."`` oder
+    ``label_replace(..., "quelle", "<quelle>", ...)``."""
+    import re as regex
+
+    gedeckt = set()
+    for muster in regex.findall(r'quelle=~"([^"]+)"', regel["expr"]):
+        gedeckt |= {q for q in alle if regex.fullmatch(muster, q)}
+    gedeckt |= set(regex.findall(r'"quelle",\s*"([^"]+)"', regel["expr"]))
+    return gedeckt
+
+
+def test_jede_erwartete_quelle_faellt_unter_genau_eine_quellenregel(regeln):
+    """Sonst hat eine Quelle keine Wache - oder zwei.
 
     **Der Fall.** Die erste Fassung hatte **eine** Schwelle fuer alle sechs
-    Quellen und stand beim ersten Scharfschalten sofort auf ``pending``, mit
-    drei Alarmen: ``tiger_tract``, ``tiger_place`` und ``acs5_tract`` waren
-    14 Tage alt. Nach der Regel zu Recht, nach der Welt falsch - das sind
-    Jahrgangsdaten des Zensus, die nur im Volllauf am zweiten Montag kommen.
-    Ein Alarm, der im Normalbetrieb feuert, wird abgeschaltet; dann schweigt
-    auch der Fall, fuer den er da war.
+    Quellen und stand beim ersten Scharfschalten sofort auf ``pending``: Die
+    Zensus-Jahrgaenge waren 14 Tage alt. Die zweite gab ihnen 35 Tage und
+    stand ab dem 8.11.2026 dauernd an, denn ein eingefrorener Jahrgang wird
+    nie neu geladen. Seit dem 30.11.2026 haben die woechentlichen Quellen eine
+    Altersregel und die Jahrgaenge eine, die nur ihr Fehlen meldet.
 
     **Geprueft wird gegen das Register der Strecke**,
     ``run_all.ERWARTETE_QUELLEN``, und nicht gegen eine Liste hier: Eine
     siebte Quelle taucht dort auf, sobald sie eine Stufe hat - und faellt
     dann hier auf, bevor sie unbewacht bleibt oder doppelt alarmiert.
     """
-    import re as regex
-
     from orchestration.run_all import ERWARTETE_QUELLEN
 
-    muster = [regex.compile(m) for r in regeln
-              for m in regex.findall(r'quelle=~"([^"]+)"', r["expr"])]
-    assert muster, "keine Regel unterscheidet die Quellen nach Namen"
-
+    alle = list(ERWARTETE_QUELLEN)
+    je_regel = {r["alert"]: abgedeckte_quellen(r, alle) for r in regeln}
     fehler = []
-    for quelle in ERWARTETE_QUELLEN:
-        treffer = [m.pattern for m in muster if m.fullmatch(quelle)]
+    for quelle in alle:
+        treffer = sorted(name for name, q in je_regel.items() if quelle in q)
         if len(treffer) != 1:
             fehler.append(f"{quelle}: {len(treffer)} Regel(n) - {treffer}")
     assert not fehler, (
-        "jede Quelle braucht genau eine Altersschwelle:\n  "
-        + "\n  ".join(fehler))
+        "jede Quelle braucht genau eine Quellenregel:\n  " + "\n  ".join(fehler))
 
 
-def test_die_jahrgangsquellen_haben_die_groessere_schwelle(regeln):
-    """Die Richtung muss stimmen, nicht nur die Trennung.
+def test_die_jahrgaenge_haben_kein_alter_nur_ein_fehlen(regeln):
+    """Ein eingefrorener Jahrgang wird nicht neu geladen (``download_tiger``,
+    ``download_acs``: schon geladen, also kein neuer Lauf). Eine Altersregel
+    auf ihn feuert deshalb im Normalbetrieb - so geschehen vom 8. bis
+    30.11.2026."""
+    from orchestration.run_all import ERWARTETE_QUELLEN
 
-    Zwei Regeln mit vertauschten Schwellen waeren getrennt und falsch: Die
-    woechentlichen Quellen duerften dann einen Monat schweigen.
+    jahrgaenge = {q for q in ERWARTETE_QUELLEN
+                  if q in {"dataset=tiger_tract", "dataset=tiger_place", "dataset=acs5_tract"}}
+    assert len(jahrgaenge) == 3, jahrgaenge
+    for regel in regeln:
+        gedeckt = abgedeckte_quellen(regel, list(ERWARTETE_QUELLEN))
+        if gedeckt & jahrgaenge:
+            assert "time()" not in regel["expr"] and "24 * 3600" not in regel["expr"], (
+                f"{regel['alert']} haelt einen Zensus-Jahrgang gegen ein Alter")
+            assert "unless" in regel["expr"], (
+                f"{regel['alert']} meldet nicht das Fehlen der Jahrgaenge")
+
+
+def test_jedes_alter_rechnet_prometheus_aus(regeln):
+    """Kein Alter aus der Datei - es bliebe auf dem Wert vom Schreiben stehen.
+
+    Bis zum 30.11.2026 fragten StandVeraltet und QuelleVeraltet ein Alter,
+    das ``betriebsstand`` beim Schreiben rechnete. Die Datei liegt nach einem
+    Lauf still, das Alter blieb fast null, und faellt der Lauf aus, schreibt
+    niemand neu. Jede Altersschwelle muss deshalb von ``time()`` ausgehen.
     """
-    def schwelle(name: str) -> float:
-        expr = next(r["expr"] for r in regeln if r["alert"] == name)
-        treffer = re.search(r">\s*([\d.]+)\s*\*\s*24\s*\*\s*3600", expr)
-        assert treffer, f"{name}: keine Tagesschwelle in {expr!r}"
-        return float(treffer.group(1))
-
-    woechentlich = schwelle("QuelleVeraltet")
-    monatlich = schwelle("JahrgangsquelleVeraltet")
-    assert woechentlich < monatlich, (
-        f"die woechentliche Schwelle ({woechentlich} Tage) muss kleiner sein "
-        f"als die monatliche ({monatlich} Tage)")
-    assert woechentlich >= 8, (
-        f"{woechentlich} Tage sind zu knapp - sieben Tage Abstand sind der "
-        f"Normalfall")
-    assert monatlich >= 32, (
-        f"{monatlich} Tage sind zu knapp - zwei zweite Montage koennen 35 "
-        f"Tage auseinanderliegen")
+    for regel in regeln:
+        assert "_alter_sekunden" not in regel["expr"], (
+            f"{regel['alert']} fragt ein beim Schreiben gerechnetes Alter")
+        if "24 * 3600" in regel["expr"]:
+            assert "time() - " in regel["expr"], (
+                f"{regel['alert']} hat eine Altersschwelle ohne time()")

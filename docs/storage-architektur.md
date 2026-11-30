@@ -546,16 +546,34 @@ bewacht in diesem Repository (`docker/prometheus-regeln/urbancrime.yaml`, **neun
 Regeln); `tests/test_alarmregeln.py` hält jeden Namen und jede Marke darin
 gegen einen echten Lauf von `serving.betriebsstand`.
 
-**Die Quellen haben zwei Takte, und das kostete eine neunte Regel.** Beim
+**Die Quellen haben zwei Arten, und das kostete eine neunte Regel.** Beim
 ersten Scharfschalten stand `QuelleVeraltet` sofort auf `pending`, mit drei
 Alarmen: `tiger_tract`, `tiger_place` und `acs5_tract` waren 14 Tage alt.
 Nach der Regel zu Recht, nach der Welt falsch — das sind **Jahrgangsdaten**
-des Zensus, die nur im Volllauf am zweiten Montag geholt werden. Taten und
-Wetter kommen wöchentlich (acht Tage), die drei Jahrgänge monatlich (35 Tage,
-denn zwei zweite Montage können so weit auseinanderliegen). Ein Wächter hält
-jede Quelle aus `run_all.ERWARTETE_QUELLEN` gegen **genau eine** der beiden
-Schwellen — eine weitere Quelle fällt damit auf, bevor sie unbewacht bleibt
-oder doppelt alarmiert.
+des Zensus. Die zweite Fassung gab ihnen 35 Tage, weil sie annahm, der
+Volllauf am zweiten Montag hole sie neu. **Das tut er nicht, und mit
+Absicht:** Ein Jahrgang ist eingefroren, `download_tiger` und `download_acs`
+sehen, dass er geladen ist, und schreiben keinen neuen Lauf. Die jüngsten
+Läufe auf `srv01` sind vom 4.10.2026, und vom 8. bis 30.11.2026 stand
+`JahrgangsquelleVeraltet` dauernd an — ein Fehlalarm. Seither gilt: Taten,
+Wetter und Gebiete kommen wöchentlich und haben eine Altersschwelle von acht
+Tagen (`QuelleVeraltet`); für einen eingefrorenen Jahrgang gibt es kein „zu
+alt“, nur ein „fehlt“ (`JahrgangsquelleFehlt`). Ein Wächter hält jede Quelle
+aus `run_all.ERWARTETE_QUELLEN` gegen **genau eine** der beiden Regeln — eine
+weitere Quelle fällt damit auf, bevor sie unbewacht bleibt oder doppelt
+alarmiert.
+
+**Das Alter rechnet Prometheus, nicht die Datei** (seit 30.11.2026). Bis
+dahin schrieb `serving.betriebsstand` ein Alter in die Metrikdatei, gerechnet
+beim Schreiben. Die Datei liegt nach einem Lauf still, also blieb das Alter
+auf dem Wert vom Schreiben stehen, fast immer bei null — das Brett zeigte für
+einen Stand vom Vortag „3 ms“. Fällt ein Lauf aus, schreibt niemand neu:
+`StandVeraltet` konnte genau den Fall nicht sehen, für den es sie gibt. Die
+Datei trägt seither nur Zeitpunkte (`urbancrime_lauf_ende_sekunden`,
+`urbancrime_quelle_stand_sekunden`), und Regeln wie Brett rechnen mit
+`time() - …`. `promtool test rules` hat das am 30.11.2026 nachgespielt: Mit
+unveränderter Datei schweigt `StandVeraltet` nach sieben Tagen und feuert
+nach acht.
 
 **So war es eingehängt, vom 18.10. bis 30.11.2026:** `start` trat dem Netz
 `monitoring` bei (mit Alias `urbancrime-start`), der Scrape `job_name:

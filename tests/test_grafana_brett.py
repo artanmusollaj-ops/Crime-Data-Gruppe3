@@ -146,11 +146,20 @@ def test_die_vier_dinge_aus_fr30_kommen_vor(panels):
     alle = " ".join(expr for _, expr in ausdruecke(panels))
     fehlen = [was for was, nadel in (
         ("ob die Strecke laeuft", "urbancrime_lauf_erfolgreich"),
-        ("wie alt jede Quelle ist", "urbancrime_quelle_alter_sekunden"),
+        ("wie alt jede Quelle ist", "time() - urbancrime_quelle_stand_sekunden"),
         ("wo die Drift steht", "urbancrime_drift"),
         ("wie voll die Platte ist", "node_filesystem"),
     ) if nadel not in alle]
     assert not fehlen, f"FR-30 verlangt auch: {fehlen}"
+
+
+def test_kein_panel_zeigt_ein_beim_schreiben_gerechnetes_alter(panels):
+    """Bis zum 30.11.2026 zeigte "Alter des Standes" 0,003 s fuer einen Stand
+    vom Vortag: Das Alter stand in der Datei, gerechnet beim Schreiben, und
+    die Datei liegt nach einem Lauf still. Ein Alter rechnet Prometheus aus
+    einem Zeitpunkt aus, mit ``time()``."""
+    for titel, expr in ausdruecke(panels):
+        assert "_alter_sekunden" not in expr, f"{titel}: {expr}"
 
 
 def test_das_brett_traegt_eine_feste_kennung_und_ist_nicht_bearbeitbar(brett):

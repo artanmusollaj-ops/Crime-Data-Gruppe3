@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'672** |
+| Tests | **3'675** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,49 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 30.11.2026 · Das Alter rechnet Prometheus, und die Zensus-Jahrgänge melden nur ihr Fehlen (Branch `betriebsstand-alter-zur-abfragezeit`)
+
+Zwei Fehler im Betriebsblick, beide beim Umzug in den eigenen Stapel
+aufgefallen.
+
+**„Alter des Standes“ stand still.** `serving.betriebsstand` schrieb
+`urbancrime_lauf_alter_sekunden` und `urbancrime_quelle_alter_sekunden`,
+gerechnet beim Schreiben der Datei. Die Datei liegt nach einem Lauf still; das
+Brett zeigte für den Stand vom 29.11.2026 „3 ms“. Fällt ein Lauf aus,
+schreibt niemand neu, und `StandVeraltet` konnte genau diesen Fall, den vom
+12. und 15.10.2026, nie melden. Im Verlauf seit Mitte Oktober war das Alter
+höchstens drei Tage. Die Datei trägt jetzt nur Zeitpunkte
+(`urbancrime_lauf_ende_sekunden`, neu `urbancrime_quelle_stand_sekunden`), und
+Regeln wie Brett rechnen mit `time() - …`.
+
+**`JahrgangsquelleVeraltet` war ein Fehlalarm.** Die Regel gab TIGER und ACS
+35 Tage, in der Annahme, der Volllauf am zweiten Montag hole sie neu. Er tut
+es nicht: Ein Jahrgang ist eingefroren, `download_tiger` und `download_acs`
+schreiben für einen geladenen Jahrgang keinen neuen Lauf. Die jüngsten Läufe
+auf `srv01` sind vom 4.10.2026; vom 8. bis 30.11. stand der Alarm dauernd an.
+An ihre Stelle tritt `JahrgangsquelleFehlt`: Es gibt ein Laufprotokoll, aber
+keinen fertigen Lauf der Quelle. Das Brett zeigt im Panel zum Quellenalter nur
+noch die wöchentlichen Quellen.
+
+`promtool test rules` hat die neuen Regeln nachgespielt: Mit unveränderter
+Datei schweigt `StandVeraltet` nach sieben Tagen und feuert nach acht,
+`QuelleVeraltet` ebenso, und `JahrgangsquelleFehlt` meldet einen fehlenden
+ACS-Jahrgang, aber nicht 200 Stunden alte TIGER-Jahrgänge. Neue Wächter: Die
+Datei hängt nicht vom Schreibzeitpunkt ab, keine Regel und kein Panel fragt ein
+`_alter_sekunden`, jede Altersschwelle geht von `time()` aus, und für die
+Jahrgänge gibt es keine Altersschwelle. Der Namensleser in
+`tests/test_alarmregeln.py` überspringt jetzt Zeichenketten und Markenlisten
+(`on(quelle)`).
+
+Richtiggestellt in `storage-architektur.md` und `ausblick.md`; in
+`fr-stand.md` als Nachtrag.
+
+**Offen, bewusst nicht hier:** Der „Stand“ ist der letzte Konsolen-Auftrag mit
+Arbeit, nicht der letzte Datenlauf. Am 29.11.2026 war es ein
+Nacharbeiten-Auftrag von 19,5 Sekunden.
+
+Tests 3'675 (+3), Standardauswahl 3'561.
 
 ## 30.11.2026 · Grafana bekommt 384 MiB statt 256 (Branch `grafana-speichergrenze`)
 
