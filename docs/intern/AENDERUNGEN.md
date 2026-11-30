@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'654** |
+| Tests | **3'656** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,30 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 30.11.2026 · Notebook 38 liegt auch im Jupyter-Abbild (Branch `jupyter-notebook-38`)
+
+Das Analyse-Abbild bringt jetzt vier Vorlagen mit statt drei:
+`38_deliktschwere` kommt zu `34_gold_sternschema`, `35_kontrollen` und
+`37_quellbewegung`. Es liest wie 34 nur Gold über die Analysesitzung, braucht
+kein Netz und schreibt nicht in den Bestand. `Dockerfile.jupyter`,
+`.dockerignore` und `VORLAGEN` in `tests/test_jupyter_abbild.py` nennen es,
+Abschnitt 16 von `storage-architektur.md` ebenso.
+
+Die Jupyter-Karte der Startseite sagte, die Notebooks läsen die selbständige
+`analyse.duckdb` aus dem Release. Das stimmte für keines: 34, 37 und 38 lesen
+über die Analysesitzung den gebauten Datenbestand, 35 erzeugt seine Beispiele
+selbst. Die Karte sagt das jetzt und nennt die vier.
+
+**Auf `srv01` erscheint es nicht von selbst.** Der Einstieg legt Vorlagen
+nur in einen leeren Arbeitsbereich, und der dortige ist belegt. Nach dem
+Einsetzen muss die Vorlage einmal von Hand aus `/vorlagen` in den
+Arbeitsbereich kopiert werden.
+
+Die Zahl der datengebundenen Wächter stand in `ln2_konzept.md` (Kapitel 5)
+und `architektur-ist-und-ziel.md` als 111; es sind 112.
+
+Tests 3'656 (+2), Standardauswahl 3'544.
 
 ## 30.11.2026 · Notebook 38 misst die Deliktschwere nach Strafe und nach Kosten (Branch `deliktschwere-notebook`)
 

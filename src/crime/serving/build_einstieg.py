@@ -334,9 +334,11 @@ def dienste(fassung: str = "lokal",
     vorne = (kibana_vorfuehrung,) if server else duckdb
     return elastic + (dashboard,) + vorne + (
     ("Jupyter", web("jupyter", "/lab", 8888), "Notebooks, lesend",
-     "Die drei Notebooks, die das Release belegen: Sternschema, Kontrollen "
-     "und Quellbewegung. Sie lesen die selbständige <code>analyse.duckdb</code> "
-     "aus dem Release; <code>data/</code> ist nur lesbar eingehängt. Daneben "
+     "Vier Notebooks: Sternschema, Kontrollen und Quellbewegung belegen das "
+     "Release, Deliktschwere gewichtet die Raten nach Strafe und nach Kosten. "
+     "Kontrollen erzeugt seine Beispiele selbst, die anderen drei lesen über "
+     "die Analysesitzung einen vollständig gebauten Datenbestand; <code>data/</code> "
+     "ist nur lesbar eingehängt. Daneben "
      "liegt ein Arbeitsbereich, in dem man schreiben darf. Die mitgelieferten "
      "Notebooks sind Vorlagen. " + jupyter_anmeldung + jupyter_start,
      None, None),
