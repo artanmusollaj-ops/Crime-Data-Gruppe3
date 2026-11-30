@@ -113,6 +113,24 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 30.11.2026 · Die Sternbild-Tests mit Daten sind Referenzstand-Wächter (Branch `sternbild-referenzstand`)
+
+Der wöchentliche Datenlauf vom 30.11.2026 fiel nicht nur bei „Drift
+ausweisen“, sondern auch bei „Alle Tests, jetzt mit Daten“, mit zwei Fehlern
+in `tests/test_sternbild.py`: `stern.svg` hiess veraltet, und
+`sternschema-und-wuerfel.md` nannte nicht 1'904'556 Taten. Beide Tests
+halten die abgelegten Zahlen gegen das Gold, das gerade unter `data/` liegt.
+Auf dem frischen Bestand des Datenlaufs weichen sie gewollt ab, genau wie die
+Drift. Ein Fehler der Strecke war es nicht.
+
+`test_ein_zweiter_lauf_liefert_dieselben_bytes` und
+`test_die_kopfzahlen_passen_zu_den_manifesten` tragen jetzt den Marker
+`referenzstand`. Sie laufen nach jedem Neubau des Referenzstands mit
+`pytest -m referenzstand` und nicht mehr im Standardlauf. In der CI ändert
+sich nichts: Ohne Gold-Manifeste wurden beide dort schon übersprungen.
+
+Tests 3'656 (unverändert), Standardauswahl 3'542, Referenzstand-Wächter 114.
+
 ## 30.11.2026 · Notebook 38 liegt auch im Jupyter-Abbild (Branch `jupyter-notebook-38`)
 
 Das Analyse-Abbild bringt jetzt vier Vorlagen mit statt drei:

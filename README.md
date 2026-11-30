@@ -167,11 +167,11 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'544 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'542 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
-Die Summenzeile nennt daneben **112 abgewählte**. Das sind die Wächter mit dem
+Die Summenzeile nennt daneben **114 abgewählte**. Das sind die Wächter mit dem
 Marker `referenzstand`, die die Zahlen der Abgabedokumente gegen die gebauten
 Daten halten. Ohne gebaute Daten sagen sie nichts; nach einem Silver- oder
 Gold-Neubau laufen sie mit:
@@ -359,7 +359,7 @@ und die Zahlen der Abgabedokumente gegen die gebauten Daten.
 
 GitHub Actions führt die Suite auf jedem Pull Request unter Linux mit Python
 3.11 aus, auf `main` zusätzlich unter Windows mit 3.13. Im Linux-CI-Lauf
-werden hochgerechnet **3'457 der 3'544 Tests** des Standardlaufs ausgeführt
+werden hochgerechnet **3'457 der 3'542 Tests** des Standardlaufs ausgeführt
 (am PR-Lauf zu bestätigen, nicht gemessen); der Rest braucht gebaute Daten,
 die nicht versioniert sind. Montags fährt der Workflow `datenlauf.yml` die
 ganze Strecke mit echten Daten und führt die Notebooks aus, die Zahlen
