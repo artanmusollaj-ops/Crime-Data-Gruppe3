@@ -435,9 +435,13 @@ services:
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./docker/grafana-brett:/var/lib/grafana/dashboards-urbancrime:ro
       - grafana-daten:/var/lib/grafana
-    # FR-13, am 30.11.2026 auf srv01 abgelesen: Der geteilte Grafana belegt
-    # mit allen Brettern des Servers 170 MiB. Auf srv01 nachzumessen.
-    mem_limit: 256m
+    # FR-13, am 30.11.2026 auf srv01 gemessen: Erst stand hier 256 MiB, nach
+    # dem geteilten Grafana (170 MiB). Dieser hier lag nach dem ersten Start
+    # bei 233 MiB und blieb ohne eine Anmeldung bei 212 MiB stehen; die
+    # Spitze erreichte die Grenze genau (memory.peak 256,0 MiB). Mit
+    # Anmeldungen und Abfragen riesse sie. 384 MiB lassen gut die Haelfte
+    # ueber dem Ruhewert.
+    mem_limit: 384m
     security_opt:
       - no-new-privileges:true
     logging:

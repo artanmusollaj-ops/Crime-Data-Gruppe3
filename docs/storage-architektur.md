@@ -1265,6 +1265,8 @@ bereits belegt. Die vorher veranschlagten 5'632 MiB lagen damit **1'307 MiB
 | `jupyter` | 768 MiB | zeitweilig; passt nur, wenn cadvisor gedeckelt wird |
 | `admin` | 160 MiB | am 31.10.2026 auf `srv01` gemessen: **52 MiB** in Ruhe, Spitze **66 MiB** mit laufendem Takt. Impact-Downloads werden gestreamt, der grösste denkbare (173 MiB ZIP) blieb bei 46 MiB |
 | `worker` | 1'280 MiB | dieselben Bauten wie `pipeline`, zeitweilig und nie neben ihr |
+| `metriken` | 192 MiB | Prometheus des Vorhabens, seit 30.11.2026. Abgelesen am geteilten Prometheus (116 MiB bei zehn Scrapes); auf `srv01` gemessen am 30.11.2026: **84 MiB** nach dem Start |
+| `grafana` | 384 MiB | Grafana des Vorhabens, seit 30.11.2026. Zuerst 256 MiB nach dem geteilten Grafana (170 MiB); auf `srv01` gemessen: **233 MiB** nach dem ersten Start, **212 MiB** in Ruhe ohne Anmeldung, die Spitze erreichte 256,0 MiB. Deshalb 384 |
 
 **Die Rechnung.** Dauerbetrieb sind Elasticsearch, Kibana und `start` mit
 zusammen 2'848 MiB. Pipeline und Jupyter sind zeitweilig und streiten um
@@ -1318,6 +1320,13 @@ Datei für Datei über die Platte (`S3Client.upload`) und braucht lokal 92 MiB.
 Grenze 192 MiB: 1'088 + 192 = **1'280 MiB** dauernd, mit dem grösseren
 Zeitweiligen **2'560 von 4'325 MiB**. Platz für die eine Datei unterwegs gibt
 das Volume `kibana-steuerung-arbeit`, denn ein tmpfs zählte zum Speicher.
+
+**Am 30.11.2026 kommt der eigene Betriebsblick dazu** (Entscheid: Artan und
+die Prüfenden sollen ihn sehen). Prometheus (`metriken`, 192 MiB) und Grafana
+(384 MiB) laufen dauernd, sonst meldet niemand einen ausgefallenen Lauf:
+1'280 + 576 = **1'856 MiB** dauernd, mit dem grösseren Zeitweiligen
+**3'136 von 4'325 MiB**. Grafana stand zuerst auf 256 MiB und erreichte die
+Grenze schon beim ersten Start ohne eine einzige Anmeldung.
 
 **Die eine Voraussetzung, die nicht in dieser Datei steht:** cadvisor muss auf
 **256 MiB** gedeckelt werden. Es belegt heute 1'047 MiB — 29 % des gesamten
