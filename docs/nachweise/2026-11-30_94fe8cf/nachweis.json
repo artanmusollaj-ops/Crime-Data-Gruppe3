@@ -1,0 +1,89 @@
+{
+  "erstellt_utc": "2026-11-30T13:30:05+00:00",
+  "commit": "94fe8cf3f7e86c28cfdc435ec5e9708a7a48e294",
+  "umgebung": {
+    "python": "3.13.0",
+    "system": "Darwin 25.6.0 arm64",
+    "pakete": {
+      "duckdb": "1.5.5",
+      "pyarrow": "25.0.1",
+      "pandas": "3.0.5",
+      "nbclient": "0.11.0",
+      "nbconvert": "7.17.1",
+      "ipykernel": "6.31.0"
+    }
+  },
+  "datenstand": {
+    "jahrgaenge": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "silver_crime_offense": {
+      "zeilen": 1922278,
+      "gebaut_utc": "2026-11-30T13:31:33.635708+00:00",
+      "input_fingerprint": "6c54608789ef06591aae36c4d761d3d0a7cb96c0bd034e7e4505d52b829ad265"
+    },
+    "gold_fact_offense": {
+      "zeilen": 1900131,
+      "gebaut_utc": "2026-11-30T13:31:48.247148Z"
+    },
+    "release_aktuell": "2026-11-26T05-27-08Z",
+    "release_input_fingerprint": "93735e475567dd92d9efb8d33a120e8619c5a290a0161d3c22305a5f0aa62371",
+    "release_silver_input_fingerprint": "6c54608789ef06591aae36c4d761d3d0a7cb96c0bd034e7e4505d52b829ad265",
+    "release_passt_zum_arbeitsstand": true,
+    "aufbau": {
+      "befehl": "python -m orchestration.run_all --ohne-ingestion --jahre 2021,2022,2023,2024,2025,2026",
+      "laufzeit_s": 105.5,
+      "exit": 0
+    }
+  },
+  "notebooks": {
+    "31_storage_evaluation": {
+      "code_sha256": "1f76f21cf682f1a49e3b273530a029dc9850daed5fc205557ba9062110a15bcf",
+      "html_sha256": "aed16b4495164c9c58ad14baaa35196cac92f35eeed595917c223b0d993d030c",
+      "laufzeit_s": 2.7,
+      "codezellen": 9
+    },
+    "33_serving_evaluation": {
+      "code_sha256": "fe3dc0f0f76b30c74aeab2db1304af8109b66e5ebf64bc145e1094ca9d3696c9",
+      "html_sha256": "01341534b2fcbe6e1dd215605b1384d1cb58d4dfe66c503837247d2efd48959c",
+      "laufzeit_s": 2.0,
+      "codezellen": 7
+    },
+    "34_gold_sternschema": {
+      "code_sha256": "f6cd02592b94bdf14bdbc42d6e7ddced1b3a6190735b4b5987187477a3ec4566",
+      "html_sha256": "18dcfb0f1d33e8c1da75eeed20b7c3e0a9ac5b7b60e7c1c9bd6b092fd3969894",
+      "laufzeit_s": 9.3,
+      "codezellen": 19
+    },
+    "35_kontrollen": {
+      "code_sha256": "76dbad4cfa3c079949be50009c5b833ab44bba63eef25e14000ab7e549d06bf6",
+      "html_sha256": "08f983938f931eb883f9a3faf99d57b1fb0dea9e216d7db76584161b7b3d927f",
+      "laufzeit_s": 1.2,
+      "codezellen": 40
+    },
+    "36_hypothesen": {
+      "code_sha256": "7387221da053a4e9b6da0dd80fdc02405e7e4b9113c6f7a699c249647200d85b",
+      "html_sha256": "fdbcc74f3bd59df982f71a40eff5bb32048ce3d5b1765541a53abc5566be32a0",
+      "laufzeit_s": 368.4,
+      "codezellen": 16
+    },
+    "37_quellbewegung": {
+      "code_sha256": "d9c2145aef470ee1a42002a360f170b6d94a647e15535d880bb66741648d4557",
+      "html_sha256": "aca52e85a08b8f708e37a9cf6ae3ad76dbc940fd910f81bbc4c6fd0650edd197",
+      "laufzeit_s": 1.2,
+      "codezellen": 15
+    },
+    "38_deliktschwere": {
+      "code_sha256": "b28d163dbf9e55b80421dc73070d52c36dfc4879e507298a70e71263b4ddeb07",
+      "html_sha256": "0de80a1cdcd7705cd3541c51aceaab1235ce87c62b24654ff43d75c98f9f89eb",
+      "laufzeit_s": 1.9,
+      "codezellen": 13
+    }
+  },
+  "hinweis": "Ausgefuehrt in einer Kopie des Projekts mit STORAGE_BACKEND=local. Kein Erzeugnis: Laufzeiten wiederholen sich nicht byteweise."
+}
