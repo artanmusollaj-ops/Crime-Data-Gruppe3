@@ -525,9 +525,11 @@ def test_der_abendstopp_ist_gesetzt(aufbau):
 def test_das_budget_hat_drei_schwellen_und_zaehlt_das_guthaben_nicht(aufbau):
     budget = zeilen(aufbau, "billing budgets create")
     assert len(budget) == 1
+    # So gross wie das Studienguthaben (30.11.2026: 50 CHF, nicht 60 $).
+    assert "--budget-amount=50CHF" in budget[0], budget[0]
     betrag = float(re.search(r"--budget-amount=(\d+)", budget[0]).group(1))
     schwellen = [float(s) for s in re.findall(r"--threshold-rule=percent=([0-9.]+)", budget[0])]
-    assert sorted(round(betrag * s) for s in schwellen) == [15, 30, 45]
+    assert sorted(betrag * s for s in schwellen) == [12.5, 25, 37.5]
     assert "--credit-types-treatment=exclude-all-credits" in budget[0]
     assert "--filter-projects=projects/urbancrime" in budget[0]
 
