@@ -152,8 +152,13 @@ def metriken(protokoll: dict[str, Any] | None,
     Die Reihenfolge ist fest und die Hilfetexte stehen dabei: Eine
     Metrikdatei ist eine Schnittstelle, und eine Schnittstelle, deren Felder
     sich je Lauf anders ordnen, ist keine.
+
+    ``jetzt`` bleibt als Parameter stehen, wirkt aber seit dem 30.11.2026
+    nicht mehr: Die Datei traegt nur noch Zeitpunkte, kein Alter. Ein Alter,
+    das beim Schreiben gerechnet wird, bleibt stehen, solange niemand
+    schreibt - also genau dann, wenn ein Lauf ausfaellt.
     """
-    jetzt = jetzt if jetzt is not None else datetime.now(timezone.utc).timestamp()
+    del jetzt  # seit 30.11.2026 ohne Wirkung, siehe unten bei lauf_ende_sekunden
     aus: list[str] = [
         "# HELP " + VORSILBE + "_lauf_bekannt Ob ein Laufprotokoll vorliegt.",
         "# TYPE " + VORSILBE + "_lauf_bekannt gauge",
@@ -178,10 +183,15 @@ def metriken(protokoll: dict[str, Any] | None,
             "# HELP " + VORSILBE + "_lauf_ende_sekunden Unixzeit des Laufendes.",
             "# TYPE " + VORSILBE + "_lauf_ende_sekunden gauge",
             _zeile("lauf_ende_sekunden", round(ende, 3)),
-            "# HELP " + VORSILBE + "_lauf_alter_sekunden Wie alt der Stand ist.",
-            "# TYPE " + VORSILBE + "_lauf_alter_sekunden gauge",
-            _zeile("lauf_alter_sekunden", round(jetzt - ende, 3)),
         ]
+        # **Kein Alter, nur der Zeitpunkt (30.11.2026).** Bis dahin stand hier
+        # auch ``lauf_alter_sekunden = jetzt - ende``. Die Datei wird aber nur
+        # nach einem Lauf geschrieben und liegt dann still: Das Alter blieb
+        # auf dem Wert vom Schreiben stehen, meist fast null. Faellt der Lauf
+        # aus, schreibt niemand die Datei neu - und genau dann haette das
+        # Alter wachsen muessen. Die Regel StandVeraltet konnte so nie
+        # feuern. Das Alter rechnet jetzt Prometheus bei jeder Abfrage aus:
+        # ``time() - urbancrime_lauf_ende_sekunden``.
     if beginn is not None and ende is not None:
         aus += [
             "# HELP " + VORSILBE + "_lauf_dauer_sekunden Dauer des letzten Laufs.",
@@ -210,16 +220,20 @@ def metriken(protokoll: dict[str, Any] | None,
             for s in stufen
         ]
 
+    # Wie beim Lauf: der Zeitpunkt des juengsten Laufs je Quelle, nicht sein
+    # Alter. Das Alter rechnet Prometheus bei der Abfrage aus
+    # (``time() - urbancrime_quelle_stand_sekunden``), sonst bliebe es auf
+    # dem Wert vom Schreiben der Datei stehen.
     frische = protokoll.get("source_freshness") or {}
     if frische:
         aus += [
-            "# HELP " + VORSILBE + "_quelle_alter_sekunden Alter des juengsten Laufs je Quelle.",
-            "# TYPE " + VORSILBE + "_quelle_alter_sekunden gauge",
+            "# HELP " + VORSILBE + "_quelle_stand_sekunden Unixzeit des juengsten Laufs je Quelle.",
+            "# TYPE " + VORSILBE + "_quelle_stand_sekunden gauge",
         ]
         for quelle in sorted(frische):
             wann = _zeit(frische[quelle])
             if wann is not None:
-                aus.append(_zeile("quelle_alter_sekunden", round(jetzt - wann, 3),
+                aus.append(_zeile("quelle_stand_sekunden", round(wann, 3),
                                   quelle=quelle))
 
     zeilen = protokoll.get("output_rows") or {}

@@ -102,7 +102,7 @@
     {
       "type": "stat",
       "title": "Alter des Standes",
-      "description": "Der Anstoss ist wochentaktig: Sieben Tage sind normal, acht sind einer zu viel.",
+      "description": "Der Anstoss ist wochentaktig: Sieben Tage sind normal, acht sind einer zu viel. Prometheus rechnet das Alter bei jeder Abfrage aus dem Laufende aus; es waechst also auch, wenn kein Lauf mehr kommt.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -145,7 +145,7 @@
       },
       "targets": [
         {
-          "expr": "urbancrime_lauf_alter_sekunden",
+          "expr": "time() - urbancrime_lauf_ende_sekunden",
           "refId": "A",
           "instant": true,
           "datasource": {
@@ -548,8 +548,8 @@
     },
     {
       "type": "bargauge",
-      "title": "Alter je Quelle",
-      "description": "Taten und Wetter kommen woechentlich (acht Tage), die drei Zensus-Jahrgaenge nur im Volllauf am zweiten Montag (35 Tage).",
+      "title": "Alter je woechentlicher Quelle (Tage)",
+      "description": "Taten, Wetter und Gebiete kommen woechentlich: acht Tage sind einer zu viel. Die Zensus-Jahrgaenge (TIGER, ACS) stehen nicht hier: Ein Jahrgang ist eingefroren und wird nie neu geladen, er kann nur fehlen. Das meldet die Regel JahrgangsquelleFehlt.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -576,7 +576,7 @@
               },
               {
                 "color": "red",
-                "value": 35
+                "value": 14
               }
             ]
           }
@@ -596,7 +596,7 @@
       },
       "targets": [
         {
-          "expr": "urbancrime_quelle_alter_sekunden / 86400",
+          "expr": "(time() - urbancrime_quelle_stand_sekunden{quelle=~\"city=.*|dataset=(noaa_ghcnd|gebiete)\"}) / 86400",
           "refId": "A",
           "instant": true,
           "datasource": {

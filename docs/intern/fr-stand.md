@@ -186,7 +186,10 @@ beschrieben.
 Zwei Dinge hat das Scharfschalten gelehrt, und beide stehen in den
 Einträgen vom 18.10.: Der Endpunkt muss seinen **Typ** nennen (Prometheus 3
 rät nicht mehr), und die Quellen haben **zwei Takte** — eine Schwelle für
-alle sechs hätte im Normalbetrieb Alarm geschlagen.
+alle sechs hätte im Normalbetrieb Alarm geschlagen. (Am 30.11.2026
+nachgebessert: Die Zensus-Jahrgänge werden nie neu geladen, auch ihre
+35 Tage feuerten ab dem 8.11. im Normalbetrieb; seither meldet die Regel nur
+ihr Fehlen. Und das Alter rechnet Prometheus, nicht die Datei.)
 
 **Und FR-30 steht seit demselben Abend auf ●**: Das Brett ist eingespielt,
 und alle vier Dinge der Anforderung kommen mit Daten an — auch die Drift, die

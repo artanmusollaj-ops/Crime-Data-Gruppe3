@@ -712,9 +712,11 @@ soll sich nicht ändern. Heute rettet sie nur, dass der wöchentliche Lauf sie
 jedes Mal neu lädt. Sauber wäre eine Regel je Quelle — fortlaufend gegen eine
 Frist, eingefroren gegen eine erwartete Vintage.
 
-Die Alarme auf `srv01` haben diese Regel seit Oktober 2026 zur Hälfte: acht
-Tage für Taten, Wetter und Gebiete, 35 Tage für die drei Jahrgangsquellen des
-Zensus (`storage-architektur.md`, Abschnitt 6a). Der Gesamtlauf selbst
+Die Alarme auf `srv01` haben diese Regel seit dem 30.11.2026: acht Tage für
+Taten, Wetter und Gebiete, und für die drei Jahrgangsquellen des Zensus nur
+die Frage, ob sie fehlen (`storage-architektur.md`, „Der Meldeweg“). Vorher
+standen dort 35 Tage, und weil ein geladener Jahrgang auf `srv01` nie neu
+geladen wird, feuerte der Alarm ab dem 8.11. im Normalbetrieb. Der Gesamtlauf selbst
 (`run_all --maximal-alter-tage`) misst weiter alle Quellen an einer Schwelle.
 
 ---
