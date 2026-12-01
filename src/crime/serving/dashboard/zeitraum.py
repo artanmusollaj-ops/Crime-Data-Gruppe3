@@ -10,6 +10,12 @@ Monat. Ganze Monate eines Jahres bleiben je Monat, wie bisher: Ein Link auf
 »Maerz bis Mai 2024« zeigt drei Punkte, nicht 92. Die erste und die letzte
 Periode sind am Zeitraum abgeschnitten; eine Woche beginnt am Montag.
 
+Das gilt seit dem 1.12.2026 nur fuer die **Monatswahl** (``jahr=2024&von=3&
+bis=5``). Wer auf »Tage« umschaltet, bekommt die Achse nach der Spanne, auch
+fuer Daten auf Monatsgrenzen: Die Leiste uebernimmt beim Umschalten den
+bisherigen Zeitraum, und vorher blieb das Diagramm dann monatlich - es sah
+aus, als habe das Umschalten nichts bewirkt (Christian, 1.12.2026).
+
 **Rate je Jahr.** Faelle je 1'000 Einwohner und Jahr. Der Nenner sind
 Personenjahre: Jeder Tag im Zeitraum, fuer den die Stadt Daten hat, zaehlt
 mit den Einwohnern seines Vintage, geteilt durch die Tage seines Jahres.
@@ -68,8 +74,12 @@ def benutzt(sql: str, param: dict[str, Any]) -> dict[str, Any]:
 
 
 def koernung(a: Any) -> str:
-    """``tag``, ``woche`` oder ``monat`` - die Achse fuer die Auswahl ``a``."""
-    if a.ganze_monate or a.tage > WOCHENACHSE:
+    """``tag``, ``woche`` oder ``monat`` - die Achse fuer die Auswahl ``a``.
+
+    Ganze Monate eines Jahres bleiben je Monat, aber nur aus der Monatswahl;
+    eine Tageswahl folgt immer der Spanne (``Auswahl.tagesgenau``).
+    """
+    if a.tage > WOCHENACHSE or (a.ganze_monate and not a.tagesgenau):
         return "monat"
     return "tag" if a.tage <= TAGESACHSE else "woche"
 

@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'675** |
+| Tests | **3'680** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,34 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 01.12.2026 · Wer auf »Tage« umschaltet, bekommt die Achse nach der Spanne (Branch `achse-tageswahl-nach-spanne`)
+
+Gemeldet von Christian: Im Brett »Überblick« blieb nach dem Umschalten von
+»Monate« auf »Tage« das Diagramm »Monatliche Entwicklung registrierter
+Delikte« monatlich. Die Leiste übernimmt beim Umschalten den bisherigen
+Zeitraum, also ganze Monate, und `zeitraum.koernung` gab für ganze Monate eines
+Jahres immer »monat« zurück, egal wie gewählt. Der Titel war zur Achse
+passend, die Achse aber nicht zur Wahl.
+
+Die Regel aus den Entscheiden vom 23.11.2026 („ganze Monate bleiben Monate“)
+gilt jetzt nur für die Monatswahl (`jahr=2024&von=3&bis=5`). Eine Tageswahl
+(`von=2024-01-01&bis=…`) folgt immer der Spanne: bis 92 Tage je Tag, bis zwei
+Jahre je Woche, darüber je Monat. Dafür trägt `Auswahl` ein Feld `tagesgenau`.
+Das gilt für alle Bretter mit Zeitachse. Ein alter Link mit Daten auf
+Monatsgrenzen zeigt jetzt Wochen statt Monate.
+
+Im Browser gegen eine Probe-App geprüft: Monatswahl 2024 → »Monatliche
+Entwicklung«, »Vollständige Monate«; nach »Tage« → »Wöchentliche Entwicklung«,
+»Vollständige Wochen 53 / 53«; keine Fehler in der Konsole.
+
+`test_beide_schreibweisen_liefern_dieselbe_antwort` verlangte byteweise
+gleiche Antworten für beide Schreibweisen. Er hält jetzt die Achse fest und
+verlangt Gleichheit nur noch für die Zahlen; ein neuer Test zeigt, dass die
+Achse sich unterscheidet. Richtiggestellt in `werkstattbuch.md` und
+`textvorschlag-dashboard.md`.
+
+Tests 3'680 (+5), Standardauswahl 3'566.
 
 ## 30.11.2026 · Das Alter rechnet Prometheus, und die Zensus-Jahrgänge melden nur ihr Fehlen (Branch `betriebsstand-alter-zur-abfragezeit`)
 

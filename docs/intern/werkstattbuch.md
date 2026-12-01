@@ -1003,7 +1003,9 @@ ACS-Vintage, geteilt durch die Tage seines Jahres. Über ein ganzes Jahr ist
 das die Rate der Dokumente, über kürzere Zeiträume steht dabei, aus wie vielen
 Tagen hochgerechnet ist. Einen Vorjahresvergleich gibt es bis ein Jahr Spanne.
 Die Achse zeigt bis 92 Tage jeden Tag, bis zwei Jahre jede Woche, darüber
-Monate (`serving.dashboard.zeitraum`).
+Monate (`serving.dashboard.zeitraum`). Ganze Monate eines Jahres aus der
+Monatswahl bleiben je Monat; eine Tageswahl folgt seit dem 1.12.2026 immer der
+Spanne, auch auf Monatsgrenzen.
 
 ### 2.7 Die Strecke im Container
 

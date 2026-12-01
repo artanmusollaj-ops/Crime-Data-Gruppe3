@@ -244,6 +244,13 @@ class Auswahl:
     kategorie: str = "alle"
     mass: str = "anzahl"
     ebene: str = "faelle"
+    #: Ob der Zeitraum als zwei Daten gewaehlt wurde (``von=2024-06-01``) und
+    #: nicht als Monate eines Jahres. Seit dem 1.12.2026 richtet sich die
+    #: Achse dann nur nach der Spanne, auch wenn die Daten auf Monatsgrenzen
+    #: fallen: Wer auf »Tage« umschaltet, will die feinere Achse, und die
+    #: Leiste uebernimmt beim Umschalten den bisherigen Zeitraum, also ganze
+    #: Monate (``zeitraum.koernung``).
+    tagesgenau: bool = False
 
     @property
     def ganze_monate(self) -> bool:
@@ -647,6 +654,7 @@ class Bestand:
         a = Auswahl(
             stadt=werte.get("stadt", ALLE),
             tag_von=tag_von, tag_bis=tag_bis,
+            tagesgenau="-" in von or "-" in bis,
             kategorie=werte.get("kategorie", "alle"),
             mass=werte.get("mass", "anzahl"),
             ebene=werte.get("ebene", "faelle"),
