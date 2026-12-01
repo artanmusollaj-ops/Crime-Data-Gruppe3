@@ -46,6 +46,12 @@ TAGESACHSE = 92
 WOCHENACHSE = 731
 #: Bis zu dieser Spanne gibt es einen Vergleich mit dem Vorjahr.
 VERGLEICHSSPANNE = 366
+#: So viele Tage vor dem Datenende gelten als vorlaeufig: Die Quelle meldet
+#: dort noch nach. Gemessen am Stand vom 28.11.2026: Detroit lag an den vier
+#: Tagen vor dem Datenende bei 51 bis 73 % eines normalen Tages, Chicago bei
+#: 83 bis 91 %. Sieben Tage decken das mit Abstand; gezeichnet wird dort
+#: gestrichelt, gezaehlt wird alles.
+VORLAEUFIG_TAGE = 7
 
 
 def vor_einem_jahr(tag: date) -> date:
@@ -176,6 +182,27 @@ class Zeitraum:
         """
         return [self._status(stadt, von, bis, not rand or self.ganz(von, bis))
                 for von, bis in self.perioden]
+
+    def tage_je_periode(self, stadt: str) -> list[int]:
+        """Je Periode die Tage, fuer die ``stadt`` Daten hat - der Nenner von »je Tag«.
+
+        Eine Woche, die der Zeitraum nach zwei Tagen abschneidet, zaehlt zwei
+        Tage, nicht sieben. So steht ihr Mittel je Tag neben dem einer ganzen
+        Woche, ohne dass etwas hochgerechnet wird.
+        """
+        tage = []
+        for von, bis in self.perioden:
+            t = self.mit_daten(stadt, von, bis)
+            tage.append((t[1] - t[0]).days + 1 if t else 0)
+        return tage
+
+    def vorlaeufig(self, stadt: str) -> list[bool]:
+        """Je Periode, ob sie in die letzten ``VORLAEUFIG_TAGE`` vor dem Datenende faellt."""
+        f = self.fenster.get(stadt)
+        if f is None:
+            return [False] * len(self.perioden)
+        ab = f[1] - timedelta(days=VORLAEUFIG_TAGE - 1)
+        return [bis >= ab and von <= f[1] for von, bis in self.perioden]
 
     def status_vorjahr(self, stadt: str) -> list[str]:
         """Wie ``status``, fuer dieselben Perioden ein Jahr frueher."""

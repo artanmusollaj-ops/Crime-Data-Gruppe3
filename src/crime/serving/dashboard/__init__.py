@@ -758,6 +758,19 @@ class Bestand:
                 f"WHERE stadt IN $staedte AND tag BETWEEN $von AND $bis {kat} GROUP BY 1, 2",
                 p).fetchall():
             verlauf[s][z.index(start)] = int(n)
+        # **Je Tag bei Wochen und Monaten (1.12.2026).** Eine Periode, die der
+        # Zeitraum oder das Datenende anschneidet, hat weniger Tage und damit
+        # weniger Delikte: 1.1.-25.6.2024 endete mit einer Woche aus zwei
+        # Tagen, 1'559 statt rund 5'500 Delikte in Chicago. Das Mittel je Tag
+        # vergleicht sie mit ganzen Perioden, ohne etwas hochzurechnen; auch
+        # der Februar faellt dann nicht mehr ab. Bei einer Tagesachse ist es
+        # dieselbe Zahl.
+        je_tag = z.koernung != "tag"
+        tage = {s: z.tage_je_periode(s) for s in staedte}
+        anzahl = {s: list(verlauf[s]) for s in staedte}
+        if je_tag:
+            verlauf = {s: [None if n is None or not t else round(n / t, 2)
+                           for n, t in zip(verlauf[s], tage[s])] for s in staedte}
 
         perioden = len(z.perioden)
         voll = sum(all(abdeckung[s]["monate"][i] == "voll" for s in staedte)
@@ -777,8 +790,11 @@ class Bestand:
                 "tage": a.tage,
             },
             "verlauf": {"monate": [m.isoformat() for m in z.starts],
+                        "je_tag": je_tag,
                         "reihen": [{"stadt": s, "name": STADTNAMEN[s], "werte": verlauf[s],
-                                    "status": im_diagramm[s]}
+                                    "anzahl": anzahl[s], "tage": tage[s],
+                                    "status": im_diagramm[s],
+                                    "vorlaeufig": z.vorlaeufig(s)}
                                    for s in staedte]},
             "kategorien": self._kategorien(cur, a, z),
             "raten": self._raten(cur, a, z),

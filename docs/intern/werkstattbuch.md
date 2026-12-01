@@ -1005,7 +1005,10 @@ Tagen hochgerechnet ist. Einen Vorjahresvergleich gibt es bis ein Jahr Spanne.
 Die Achse zeigt bis 92 Tage jeden Tag, bis zwei Jahre jede Woche, darüber
 Monate (`serving.dashboard.zeitraum`). Ganze Monate eines Jahres aus der
 Monatswahl bleiben je Monat; eine Tageswahl folgt seit dem 1.12.2026 immer der
-Spanne, auch auf Monatsgrenzen.
+Spanne, auch auf Monatsgrenzen. Ebenfalls seit dem 1.12.2026: Der jüngste Tag
+je Stadt fällt beim Laden weg (`taten.LETZTEN_TAG_WEGLASSEN`), die sieben Tage
+davor sind vorläufig (`zeitraum.VORLAEUFIG_TAGE`), und der Verlauf im Überblick
+zeigt bei Wochen und Monaten das Mittel je Tag.
 
 ### 2.7 Die Strecke im Container
 

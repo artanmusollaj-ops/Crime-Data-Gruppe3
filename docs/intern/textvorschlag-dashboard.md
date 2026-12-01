@@ -48,6 +48,11 @@ unter `docs/bilder/dashboard_*.png`.
   Monatsgrenzen).
   Eine Rate gilt je Jahr. Ein Vergleich mit dem Vorjahr ist nur für einen
   Zeitraum bis zu einem Jahr möglich.
+- **Das Ende einer Reihe** (seit dem 1.12.2026). Den jüngsten Tag liefern die
+  Quellen nur angefangen; das Dashboard lässt ihn weg und rechnet bis zum
+  letzten ganzen Tag. Die sieben Tage davor gelten als vorläufig (Detroit meldet
+  nach) und sind gestrichelt. Der Überblick zeigt bei Wochen und Monaten das
+  Mittel je Tag, damit eine angeschnittene Periode nicht absackt.
 
 ## Warum ein eigenes Dashboard statt Kibana
 
