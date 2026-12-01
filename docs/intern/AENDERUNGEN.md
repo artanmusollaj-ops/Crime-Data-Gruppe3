@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'680** |
+| Tests | **3'687** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,39 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 01.12.2026 · Das Ende einer Linie sackt nicht mehr ab (Branch `verlauf-je-tag-und-datenende`)
+
+Gemeldet von Christian: Nach dem Umschalten auf »Tage« sackte im Brett
+»Überblick« der letzte Eintrag stark ab, in beiden Städten, auch für
+1.1.–25.6.2024. Gemessen auf `srv01` waren es drei Ursachen am Ende einer
+Reihe:
+
+- **Angeschnittene Perioden.** Der 24.6.2024 ist ein Montag; die letzte Woche
+  hatte zwei Tage, in Chicago 1'559 statt rund 5'500 Delikte. Der Verlauf im
+  Überblick zeigt bei Wochen und Monaten jetzt das **Mittel je Tag** (Titel
+  „…, Mittel je Tag“): dieselbe Woche ergibt 779,5 gegen 792 davor. Der Tooltip
+  nennt die gezählten Delikte und die Tage. Bei einer Tagesachse bleibt es die
+  Zahl selbst.
+- **Der letzte Tag der Quelle ist nur angefangen**: am Stand vom 28.11.2026
+  Chicago (20.11.) 8 statt rund 660 Fälle, Detroit (28.11.) 4 statt rund 240.
+  Er **fällt beim Laden weg** (`taten.LETZTEN_TAG_WEGLASSEN`); Zählung, Rate,
+  Abdeckung und Achse enden damit am letzten ganzen Tag. Die Abdeckung heisst
+  „Letzter ganzer Tag im Bestand“. Die Zahlen der Abgabe (Jahrgang 2024)
+  berührt das nicht.
+- **Detroit meldet nach**: die vier Tage vor dem Datenende bei 51 bis 73 % eines
+  normalen Tages. Die letzten sieben Tage vor dem Datenende sind **vorläufig**
+  (`zeitraum.VORLAEUFIG_TAGE`): Die Linie ist dort gestrichelt, der Tooltip
+  sagt es dazu. Gezählt wird alles.
+
+Im Browser gegen das lokale Release vom 26.11.2026 geprüft (Überblick und
+Zeitverlauf, Monats- und Tageswahl, keine Fehler in der Konsole). Die übrigen
+Serving-Tests behalten den letzten Tag, weil ihre Bestände absichtlich an einem
+bestimmten Tag enden (`tests/serving/conftest.py`); sieben neue Tests in
+`test_dashboard_datenende.py`. Offen: Das Brett »Zeitverlauf« zeigt Perioden
+weiter als Anzahl und hat dort dieselbe angeschnittene letzte Periode.
+
+Tests 3'687 (+7), Standardauswahl 3'573.
 
 ## 01.12.2026 · Wer auf »Tage« umschaltet, bekommt die Achse nach der Spanne (Branch `achse-tageswahl-nach-spanne`)
 

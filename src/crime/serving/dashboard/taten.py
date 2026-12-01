@@ -45,11 +45,22 @@ gerechnet in Metern um den Mittelpunkt der Taten jeder Stadt (``mitte``).
 Nicht hier: ``monate`` kommt aus ``serving/comparison_month``, und
 ``doppelte`` braucht die Delikt-ID, die die Faktentabelle nicht fuehrt.
 Hier steht dafuer ``fenster``, je Stadt der erste und letzte Tag mit Daten.
+Der letzte Tag der Quelle ist dabei schon weggelassen (``LETZTEN_TAG_WEGLASSEN``):
+Er ist immer nur angefangen.
 """
 
 from __future__ import annotations
 
 from typing import Any
+
+#: Ob der letzte Tag je Stadt beim Laden wegfaellt (seit 1.12.2026). Die
+#: Quellen liefern ihn nur angefangen: Am Stand vom 28.11.2026 trug Chicagos
+#: letzter Tag (20.11.) 8 Faelle, sonst rund 660; Detroits (28.11.) 4 statt
+#: rund 240. Jede Linie, jede Rate und jede Abdeckung, die ihn mitzaehlte,
+#: endete mit einem Absturz, den es nicht gab. Die Testbestaende enden
+#: absichtlich an einem bestimmten Tag und schalten das ab
+#: (tests/serving/conftest.py).
+LETZTEN_TAG_WEGLASSEN = True
 
 #: Kantenlaenge eines Sechsecks in Metern; eine Zelle hat rund 0,65 km².
 SECHSECK_M = 500.0
@@ -198,6 +209,10 @@ def lade_taten(con: Any, fakten: str, delikte: str, tracts: str,
         LEFT JOIN mitte m ON m.stadt = f.reporting_city
         {licht_join}
         ORDER BY 1, 2""")
+    if LETZTEN_TAG_WEGLASSEN:
+        con.execute("""
+            DELETE FROM fakt USING (SELECT stadt, max(tag) AS tag FROM fakt GROUP BY 1) l
+            WHERE fakt.stadt = l.stadt AND fakt.tag = l.tag""")
     _fenster(con)
 
 

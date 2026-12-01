@@ -167,7 +167,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'566 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'573 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -179,7 +179,7 @@ Gold-Neubau laufen sie mit:
 ```bash
 python -m pytest                     # alles ausser dem Referenzstand
 python -m pytest -m referenzstand    # genau diese Wächter
-python -m pytest -m ""               # beides zusammen, alle 3'680
+python -m pytest -m ""               # beides zusammen, alle 3'687
 ```
 
 ---
@@ -352,14 +352,14 @@ ruff check src tests tools   # zuerst: ungenutzte Importe, undefinierte Namen
 python -m pytest
 ```
 
-**3'680 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'687 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.
 
 GitHub Actions führt die Suite auf jedem Pull Request unter Linux mit Python
 3.11 aus, auf `main` zusätzlich unter Windows mit 3.13. Im Linux-CI-Lauf
-werden hochgerechnet **3'481 der 3'566 Tests** des Standardlaufs ausgeführt
+werden hochgerechnet **3'488 der 3'573 Tests** des Standardlaufs ausgeführt
 (am PR-Lauf zu bestätigen, nicht gemessen); der Rest braucht gebaute Daten,
 die nicht versioniert sind. Montags fährt der Workflow `datenlauf.yml` die
 ganze Strecke mit echten Daten und führt die Notebooks aus, die Zahlen

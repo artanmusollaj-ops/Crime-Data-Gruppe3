@@ -280,7 +280,11 @@ def test_ein_jahr_mit_altem_vintage_nimmt_dessen_nenner(bestand):
 def test_ein_fehlender_monat_ist_eine_luecke_keine_null(bestand):
     v = bestand.ueberblick(bestand.auswahl({"jahr": "2025", "bis": "6"}))["verlauf"]
     detroit = next(r for r in v["reihen"] if r["stadt"] == "detroit")
-    assert detroit["werte"] == [1, 1, 1, None, None, None]
+    assert detroit["anzahl"] == [1, 1, 1, None, None, None]
+    # Je Tag (seit 1.12.2026): Detroit endet am 10.3.2025, der Maerz zaehlt
+    # also zehn Tage.
+    assert detroit["tage"][:3] == [31, 28, 10]
+    assert detroit["werte"] == [round(1 / 31, 2), round(1 / 28, 2), 0.1, None, None, None]
     assert detroit["status"][:3] == ["voll", "voll", "teil"]
 
 
