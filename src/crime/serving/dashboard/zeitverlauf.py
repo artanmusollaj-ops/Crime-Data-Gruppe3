@@ -152,22 +152,43 @@ def zeitverlauf(bestand, a) -> dict[str, Any]:
                      "(tag + INTERVAL 1 YEAR)::DATE") if vorjahr_vorhanden else {})
 
     licht_kat = _licht_kategorien(bestand, cur, staedte, z, kat, extra)
+    # **Je Tag bei Wochen und Monaten (1.12.2026)**, wie im Ueberblick: Eine
+    # Periode, die der Zeitraum oder das Datenende anschneidet, sackte sonst
+    # ab - und mit ihr der Index. Das Vorjahr teilt durch seine eigenen Tage
+    # mit Daten. Bei einer Tagesachse bleibt es die Zahl selbst.
+    je_tag = z.koernung != "tag"
+
+    def mittel(anzahl: list[int | None], tage: list[int]) -> list[float | int | None]:
+        if not je_tag:
+            return anzahl
+        return [None if n is None or not t else round(n / t, 2) for n, t in zip(anzahl, tage)]
+
     ergebnis = []
     for s in staedte:
         status = z.status(s)
-        werte = [None if st == "fehlt" else jetzt.get((s, m), 0)
-                 for st, m in zip(status, z.starts)]
+        anzahl = [None if st == "fehlt" else jetzt.get((s, m), 0)
+                  for st, m in zip(status, z.starts)]
+        tage = z.tage_je_periode(s)
+        werte = mittel(anzahl, tage)
         vorstatus = z.status_vorjahr(s)
-        basis = next((i for i, st in enumerate(status) if st == "voll" and werte[i]), None)
-        index = [None if basis is None or v is None else round(v * 100.0 / werte[basis], 1)
-                 for v in werte]
+        vor_anzahl = ([None if st == "fehlt" else vorher.get((s, m), 0)
+                       for st, m in zip(vorstatus, z.starts)]
+                      if vorjahr_vorhanden else [None] * len(z.starts))
+        vor_tage = z.tage_je_periode_vorjahr(s)
+        # Der Index aus den ungerundeten Werten je Tag: Bei kleinen Zahlen
+        # verschoebe die Rundung auf zwei Stellen jeden Punkt.
+        genau = [None if n is None or (je_tag and not t) else (n / t if je_tag else n)
+                 for n, t in zip(anzahl, tage)]
+        basis = next((i for i, st in enumerate(status) if st == "voll" and genau[i]), None)
+        index = [None if basis is None or v is None else round(v * 100.0 / genau[basis], 1)
+                 for v in genau]
         ergebnis.append({
             "stadt": s, "name": STADTNAMEN[s], "zeitzone": ZEITZONEN[s],
             "monate": [m.isoformat() for m in z.starts],
-            "jetzt": werte, "status": status,
-            "vorjahr": ([None if st == "fehlt" else vorher.get((s, m), 0)
-                         for st, m in zip(vorstatus, z.starts)]
-                        if vorjahr_vorhanden else [None] * len(z.starts)),
+            "jetzt": werte, "jetzt_anzahl": anzahl, "tage": tage, "status": status,
+            "vorlaeufig": z.vorlaeufig(s),
+            "vorjahr": mittel(vor_anzahl, vor_tage), "vorjahr_anzahl": vor_anzahl,
+            "tage_vorjahr": vor_tage,
             "status_vorjahr": vorstatus,
             "index": {"basis": z.starts[basis].isoformat() if basis is not None else None,
                       "werte": index},
@@ -177,6 +198,7 @@ def zeitverlauf(bestand, a) -> dict[str, Any]:
     return {
         "auswahl": a.json,
         "achse": z.json(),
+        "je_tag": je_tag,
         "vergleich": {"jahr": a.tag_von.year, "vorjahr": a.tag_von.year - 1,
                       "vorjahr_vorhanden": vorjahr_vorhanden,
                       "von": vor_einem_jahr(z.von).isoformat(),

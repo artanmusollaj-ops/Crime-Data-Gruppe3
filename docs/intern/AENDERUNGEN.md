@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'687** |
+| Tests | **3'689** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,28 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 01.12.2026 · Auch der Zeitverlauf zeigt Wochen und Monate je Tag (Branch `zeitverlauf-je-tag`)
+
+Nachzug zu #352. Im Brett »Zeitverlauf« zeigen die Verläufe je Stadt (gegen das
+Vorjahr) und der Index bei Wochen und Monaten jetzt das Mittel je Tag: Eine
+angeschnittene letzte Periode sackte dort genauso ab. Das Vorjahr teilt durch
+seine eigenen Tage mit Daten (`Zeitraum.tage_je_periode_vorjahr`). Der Index
+rechnet aus den ungerundeten Werten je Tag; die Rundung auf zwei Stellen hätte
+bei kleinen Zahlen jeden Punkt verschoben. Die letzten sieben Tage vor dem
+Datenende sind auch hier gestrichelt. Die Antwort trägt dazu `je_tag`,
+`jetzt_anzahl`, `tage`, `vorjahr_anzahl`, `tage_vorjahr` und `vorlaeufig`; der
+Tooltip nennt die gezählten Fälle und Tage.
+
+Beispiel 1.1.–25.6.2024 auf dem lokalen Release vom 26.11.2026: die letzte
+Woche (2 Tage) in Chicago 779,5 je Tag gegen 791,7 davor, der Index 108,0 gegen
+109,7. Im Browser geprüft, keine Fehler in der Konsole.
+
+Drei Tests rechneten mit Anzahlen und lesen sie jetzt aus `jetzt_anzahl` und
+`vorjahr_anzahl`; der Index-Test rechnet je Tag (der Januar hat dort zwölf
+Tage). Zwei neue Tests in `test_dashboard_datenende.py`.
+
+Tests 3'689 (+2), Standardauswahl 3'575.
 
 ## 01.12.2026 · Das Ende einer Linie sackt nicht mehr ab (Branch `verlauf-je-tag-und-datenende`)
 

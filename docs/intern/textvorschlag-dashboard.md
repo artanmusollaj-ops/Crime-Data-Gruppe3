@@ -51,8 +51,8 @@ unter `docs/bilder/dashboard_*.png`.
 - **Das Ende einer Reihe** (seit dem 1.12.2026). Den jüngsten Tag liefern die
   Quellen nur angefangen; das Dashboard lässt ihn weg und rechnet bis zum
   letzten ganzen Tag. Die sieben Tage davor gelten als vorläufig (Detroit meldet
-  nach) und sind gestrichelt. Der Überblick zeigt bei Wochen und Monaten das
-  Mittel je Tag, damit eine angeschnittene Periode nicht absackt.
+  nach) und sind gestrichelt. Überblick und Zeitverlauf zeigen bei Wochen und
+  Monaten das Mittel je Tag, damit eine angeschnittene Periode nicht absackt.
 
 ## Warum ein eigenes Dashboard statt Kibana
 

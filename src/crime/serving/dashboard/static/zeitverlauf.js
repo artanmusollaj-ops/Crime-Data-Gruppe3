@@ -62,7 +62,7 @@ function verlaufstafel(s, d) {
   const u = document.createElement("p");
   u.className = "unterzeile";
   const k = d.achse.koernung;
-  u.textContent = `${JE_PERIODE[k]} Fallzahlen (${d.auswahl.ganze_monate
+  u.textContent = `${JE_PERIODE[k]} Fallzahlen${d.je_tag ? ", Mittel je Tag" : ""} (${d.auswahl.ganze_monate
     ? zeitraumtext(d.auswahl, "").trim() : zeitraumtext(d.auswahl)})`;
   const ziel = document.createElement("div");
   ziel.className = "diagramm";
@@ -70,14 +70,22 @@ function verlaufstafel(s, d) {
   leg.className = "legende";
   tafel.append(h2, u, ziel, leg);
   document.getElementById("verlaeufe").append(tafel);
-  const reihen = [{ name: String(d.vergleich.jahr), farbe: FARBE[s.stadt], werte: s.jetzt, status: s.status }];
+  // Je Tag bei Wochen und Monaten (seit 1.12.2026); der Tooltip nennt die
+  // gezaehlten Faelle und die Tage, die vorlaeufigen Tage sind gestrichelt.
+  const reihen = [{ name: String(d.vergleich.jahr), farbe: FARBE[s.stadt], werte: s.jetzt,
+    status: s.status, vorlaeufig: s.vorlaeufig, anzahl: s.jetzt_anzahl, tage: s.tage }];
   const eintraege = [{ name: zeitraumtext(d.auswahl), klasse: `${s.stadt} voll` }];
   if (d.vergleich.vorjahr_vorhanden) {
     reihen.push({ name: String(d.vergleich.vorjahr), farbe: FARBE[s.stadt], werte: s.vorjahr,
-      status: s.status_vorjahr, gestrichelt: true });
+      status: s.status_vorjahr, gestrichelt: true, anzahl: s.vorjahr_anzahl, tage: s.tage_vorjahr });
     eintraege.push({ name: vorjahrestext(d.auswahl, d.vergleich), klasse: `${s.stadt} punktiert` });
   }
-  linie(ziel, s.monate, reihen, { koernung: k });
+  linie(ziel, s.monate, reihen, {
+    koernung: k,
+    format: d.je_tag ? (v) => komma.format(v) : zahl.format,
+    hinweis: d.je_tag ? (r, i, v) => `${komma.format(v)} je Tag (${zahl.format(r.anzahl[i])} `
+      + `Fälle in ${zahl.format(r.tage[i])} ${r.tage[i] === 1 ? "Tag" : "Tagen"})` : null,
+  });
   legende(leg, eintraege);
 }
 
@@ -106,9 +114,10 @@ function zeichne(d) {
     : k === "monat" && einJahr ? periodentext(basen[0], k, true, false) : periodentext(basen[0], k);
   document.getElementById("t-index").textContent = `Entwicklung im Vergleich · ${basis} = 100`;
   document.getElementById("u-index").textContent =
-    `Index der ${JE_PERIODE[k].toLowerCase()}n Fallzahlen (${zr})`;
+    `Index der ${JE_PERIODE[k].toLowerCase()}n Fallzahlen${d.je_tag ? " je Tag" : ""} (${zr})`;
   linie(document.getElementById("d-index"), d.staedte[0].monate,
-    d.staedte.map((s) => ({ name: s.name, farbe: FARBE[s.stadt], werte: s.index.werte, status: s.status })),
+    d.staedte.map((s) => ({ name: s.name, farbe: FARBE[s.stadt], werte: s.index.werte,
+      status: s.status, vorlaeufig: s.vorlaeufig })),
     { basis: 100, format: (v) => komma.format(v), koernung: k });
   legende(document.getElementById("l-index"), [
     ...d.staedte.map((s) => ({ name: s.name, klasse: s.stadt })),
