@@ -43,6 +43,9 @@ unter `docs/bilder/dashboard_*.png`.
   `gold_pipeline.raten_je_stadt`.
 - **Ein Zeitraum ist ein Tagesbereich** (seit dem 24.11.2026). Die Achse folgt
   der Spanne: bis 92 Tage je Tag, bis zwei Jahre je Woche, darüber je Monat.
+  Nur wer ganze Monate eines Jahres über die Monatswahl wählt, behält die
+  Monatsachse (seit dem 1.12.2026; vorher galt das auch für Tage auf
+  Monatsgrenzen).
   Eine Rate gilt je Jahr. Ein Vergleich mit dem Vorjahr ist nur für einen
   Zeitraum bis zu einem Jahr möglich.
 
