@@ -1028,6 +1028,23 @@ def test_die_entwicklungsfassung_bleibt_lauffaehig():
     assert betrieb == {"start", "metriken", "grafana"}, betrieb
 
 
+def test_clickhouse_startet_auch_auf_einem_frischen_volume():
+    """Am 2.12.2026 in einem frischen Klon: ClickHouse endete beim ersten Start.
+
+    Das Startskript des Abbilds aendert rekursiv den Besitzer von
+    ``/var/lib/clickhouse``, und darin haengt ``data/releases`` schreibgeschuetzt.
+    ``chown`` scheiterte am ``:ro``, der Dienst endete mit Code 1. Auf jedem
+    Entwicklungsrechner mit altem Volume blieb das unsichtbar.
+    """
+    dienst = lade(ENTWICKLUNG.read_text(encoding="utf-8"))["services"]["clickhouse"]
+    schreibgeschuetzt = [v for v in dienst["volumes"]
+                         if mount_info(v)[1].startswith("/var/lib/clickhouse/") and mount_info(v)[2]]
+    if schreibgeschuetzt:
+        assert dienst["environment"].get("CLICKHOUSE_DO_NOT_CHOWN") == "1", (
+            f"{schreibgeschuetzt} haengt schreibgeschuetzt im Datenverzeichnis - ohne "
+            "CLICKHOUSE_DO_NOT_CHOWN endet ClickHouse auf einem frischen Volume")
+
+
 # --------------------------------------------------------------------------
 # Der Sicherungssatz (18.10.2026)
 # --------------------------------------------------------------------------

@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'690** |
+| Tests | **3'691** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,47 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 02.12.2026 · Das README führt durch die lokale Installation samt Docker und durch Google Cloud (Branch `readme-lokal-und-google-cloud`)
+
+Auftrag von Christian: Das README soll zeigen, wie man das Projekt installiert,
+lokal samt der Docker-Dienste betreibt und auf Google Cloud ausrollt. Bevor es
+geschrieben wurde, ist der Weg in einem frischen Klon von `main` (`c52c620`)
+durchgespielt worden: Installation nach README, Suite (3'536 bestanden, 40
+übersprungen), `run_all --jahre 2024` von den Quellen (19 Stufen, 6½ Minuten),
+Release, Dashboard (Fallebene 2024: Chicago 94,5, Detroit 124,7), ClickHouse,
+Elasticsearch und Kibana gestartet und befüllt, das Profil `betrieb` mit
+Prometheus und Grafana, beide Abbilder gebaut (Strecke 1:22 min), JupyterLab im
+Container mit den Notebooks 34, 35 und 37, die Konsole lokal.
+
+**Vier Lücken, die dabei auffielen:**
+
+- **ClickHouse startete auf einem frischen Volume nicht.** Das Startskript
+  des Abbilds ändert rekursiv den Besitzer von `/var/lib/clickhouse`, und darin
+  hängt `data/releases` schreibgeschützt; `chown` scheiterte, der Dienst endete
+  mit Code 1. Auf jedem Rechner mit älterem Volume blieb das unsichtbar.
+  `docker-compose.yml` setzt jetzt `CLICKHOUSE_DO_NOT_CHOWN`, ein Wächter hält es.
+- **`run_all` ohne `--jahre` baut nur 2024.** Das README nannte den Aufruf ohne
+  Angabe „alles“. Es nennt jetzt `--jahre 2021-2026` als Normalfall.
+- **Lokal entstand kein Release**, und Dashboard und Lader brauchen eines. Das
+  README nennt `--release` und `orchestration.release erstellen`.
+- **Jupyter im Container** braucht `DATA_LOCK_ROOT`, weil `data/` nur lesend
+  hängt; sonst bricht Notebook 34 an der Sperrdatei ab.
+
+Notebook 38 setzt die Jahrgänge 2021 bis 2026 fest und bricht auf einem
+Bestand mit nur 2024 ab. Es bleibt unverändert, weil der volle Bau der
+Normalfall ist und eine Änderung den Nachweis vom 30.11.2026 ungültig machte.
+
+**Das README neu:** Abschnitt 2 nennt Docker mit mindestens 6 GB als
+Voraussetzung und den Klon; 3.1 den vollen Bau mit Release; neu 4 · Lokal mit
+Docker (Analysedienste mit Ports und Ladern, Betriebsblick, Abbilder samt
+Jupyter-Container, Konsole) und 5 · In Google Cloud ausrollen (Voraussetzungen,
+`gcp-aufbauen.sh`, `.env` der VM, `gcp-starten.sh`, IAP-Tunnel, Kosten,
+Stoppen und Abbauen); „Wenn etwas klemmt“ hat vier Zeilen mehr und ist jetzt 6,
+die Tests 7. Der Verweis im Werkstattbuch ist nachgezogen.
+`storage-architektur.md` 17 nannte noch das alte Budget (15, 30, 45 $).
+
+Tests 3'691 (+1), Standardauswahl 3'577.
 
 ## 02.12.2026 · Zwei Tabellen im Grafana-Brett zeigen Spalten statt Reihennamen (Branch `grafana-tabellen-als-tabelle`)
 

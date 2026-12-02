@@ -42,6 +42,15 @@ services:
       # braucht: Der Container steht auf "healthy" und ist trotzdem
       # unbenutzbar. Gefunden hat das erst ``serving.pruefe_stand``.
       CLICKHOUSE_SKIP_USER_SETUP: "1"
+      # Das Startskript des Abbilds aendert beim ersten Start rekursiv den
+      # Besitzer von /var/lib/clickhouse - und darin haengt data/releases
+      # schreibgeschuetzt (unten). Auf einem frischen Volume scheiterte das
+      # chown, und ClickHouse endete mit Code 1 (gemessen am 2.12.2026 in
+      # einem frischen Klon; ein Volume aus der Zeit vor der Einhaengung
+      # gehoerte schon clickhouse und blieb unauffaellig). Das Datenverzeichnis
+      # bekommt seinen Besitzer ohnehin aus dem Abbild, wenn Docker das Volume
+      # anlegt.
+      CLICKHOUSE_DO_NOT_CHOWN: "1"
     ports:
       # An 127.0.0.1 gebunden, nicht an alle Schnittstellen: Diese Dienste
       # haben keine Anmeldung, und was keine Anmeldung hat, gehoert nicht ins
