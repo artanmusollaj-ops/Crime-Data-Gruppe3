@@ -10,6 +10,12 @@ Monat. Ganze Monate eines Jahres bleiben je Monat, wie bisher: Ein Link auf
 »Maerz bis Mai 2024« zeigt drei Punkte, nicht 92. Die erste und die letzte
 Periode sind am Zeitraum abgeschnitten; eine Woche beginnt am Montag.
 
+Das gilt seit dem 1.12.2026 nur fuer die **Monatswahl** (``jahr=2024&von=3&
+bis=5``). Wer auf »Tage« umschaltet, bekommt die Achse nach der Spanne, auch
+fuer Daten auf Monatsgrenzen: Die Leiste uebernimmt beim Umschalten den
+bisherigen Zeitraum, und vorher blieb das Diagramm dann monatlich - es sah
+aus, als habe das Umschalten nichts bewirkt (Christian, 1.12.2026).
+
 **Rate je Jahr.** Faelle je 1'000 Einwohner und Jahr. Der Nenner sind
 Personenjahre: Jeder Tag im Zeitraum, fuer den die Stadt Daten hat, zaehlt
 mit den Einwohnern seines Vintage, geteilt durch die Tage seines Jahres.
@@ -40,6 +46,12 @@ TAGESACHSE = 92
 WOCHENACHSE = 731
 #: Bis zu dieser Spanne gibt es einen Vergleich mit dem Vorjahr.
 VERGLEICHSSPANNE = 366
+#: So viele Tage vor dem Datenende gelten als vorlaeufig: Die Quelle meldet
+#: dort noch nach. Gemessen am Stand vom 28.11.2026: Detroit lag an den vier
+#: Tagen vor dem Datenende bei 51 bis 73 % eines normalen Tages, Chicago bei
+#: 83 bis 91 %. Sieben Tage decken das mit Abstand; gezeichnet wird dort
+#: gestrichelt, gezaehlt wird alles.
+VORLAEUFIG_TAGE = 7
 
 
 def vor_einem_jahr(tag: date) -> date:
@@ -68,8 +80,12 @@ def benutzt(sql: str, param: dict[str, Any]) -> dict[str, Any]:
 
 
 def koernung(a: Any) -> str:
-    """``tag``, ``woche`` oder ``monat`` - die Achse fuer die Auswahl ``a``."""
-    if a.ganze_monate or a.tage > WOCHENACHSE:
+    """``tag``, ``woche`` oder ``monat`` - die Achse fuer die Auswahl ``a``.
+
+    Ganze Monate eines Jahres bleiben je Monat, aber nur aus der Monatswahl;
+    eine Tageswahl folgt immer der Spanne (``Auswahl.tagesgenau``).
+    """
+    if a.tage > WOCHENACHSE or (a.ganze_monate and not a.tagesgenau):
         return "monat"
     return "tag" if a.tage <= TAGESACHSE else "woche"
 
@@ -166,6 +182,35 @@ class Zeitraum:
         """
         return [self._status(stadt, von, bis, not rand or self.ganz(von, bis))
                 for von, bis in self.perioden]
+
+    def tage_je_periode(self, stadt: str) -> list[int]:
+        """Je Periode die Tage, fuer die ``stadt`` Daten hat - der Nenner von »je Tag«.
+
+        Eine Woche, die der Zeitraum nach zwei Tagen abschneidet, zaehlt zwei
+        Tage, nicht sieben. So steht ihr Mittel je Tag neben dem einer ganzen
+        Woche, ohne dass etwas hochgerechnet wird.
+        """
+        tage = []
+        for von, bis in self.perioden:
+            t = self.mit_daten(stadt, von, bis)
+            tage.append((t[1] - t[0]).days + 1 if t else 0)
+        return tage
+
+    def tage_je_periode_vorjahr(self, stadt: str) -> list[int]:
+        """Wie ``tage_je_periode``, fuer dieselben Perioden ein Jahr frueher."""
+        tage = []
+        for von, bis in self.perioden:
+            t = self.mit_daten(stadt, vor_einem_jahr(von), vor_einem_jahr(bis))
+            tage.append((t[1] - t[0]).days + 1 if t else 0)
+        return tage
+
+    def vorlaeufig(self, stadt: str) -> list[bool]:
+        """Je Periode, ob sie in die letzten ``VORLAEUFIG_TAGE`` vor dem Datenende faellt."""
+        f = self.fenster.get(stadt)
+        if f is None:
+            return [False] * len(self.perioden)
+        ab = f[1] - timedelta(days=VORLAEUFIG_TAGE - 1)
+        return [bis >= ab and von <= f[1] for von, bis in self.perioden]
 
     def status_vorjahr(self, stadt: str) -> list[str]:
         """Wie ``status``, fuer dieselben Perioden ein Jahr frueher."""

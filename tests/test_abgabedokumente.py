@@ -406,3 +406,51 @@ def test_das_konzept_nennt_jedes_notebook_in_11_2(konzept):
     fehlt = [nb.name for nb in sorted((PROJECT_ROOT / "notebooks").glob("*.ipynb"))
              if f"(../notebooks/{nb.name})" not in abschnitt]
     assert not fehlt, f"ln2_konzept.md 11.2 nennt nicht: {fehlt}"
+
+
+@pytest.mark.referenzstand
+def test_die_beispielabfrage_im_readme_ergibt_die_raten_der_tabelle(readme):
+    """Die SQL-Abfrage in README 3.3 laeuft und trifft die Zahlen darueber.
+
+    Am 2.12.2026 beim Durchspielen der Installation gefunden: Die Abfrage las
+    ``population`` aus ``dim_tract``, wo die Einwohner seit den mehreren
+    ACS-Vintages nicht mehr stehen, und brach mit *Binder Error* ab. Kein Test
+    hatte sie je ausgefuehrt.
+    """
+    duckdb = pytest.importorskip("duckdb")
+    datenbank = PROJECT_ROOT / "data" / "serving" / "analyse.duckdb"
+    if not datenbank.is_file():
+        pytest.skip("data/serving/analyse.duckdb fehlt - erst bauen")
+    abschnitt = readme[readme.index("### 3.3 Abfragen"):readme.index("### 3.4 ")]
+    sql = re.search(r"```sql\n(.*?)```", abschnitt, re.S).group(1)
+    erwartet = {}
+    for stadt, faelle, einwohner, rate in re.findall(
+            r"^\| (Chicago|Detroit) \| ([0-9']+) Fälle · ([0-9']+) Einwohner · "
+            r"\*\*([0-9,]+)\*\* je 1'000 \|$", readme, re.M):
+        erwartet[stadt.lower()] = (int(faelle.replace("'", "")),
+                                   int(einwohner.replace("'", "")),
+                                   float(rate.replace(",", ".")))
+    assert set(erwartet) == {"chicago", "detroit"}, erwartet
+    verbindung = duckdb.connect(str(datenbank), read_only=True)
+    try:
+        gefunden = {stadt: (int(f), int(e), float(r))
+                    for stadt, f, e, r in verbindung.execute(sql).fetchall()}
+    finally:
+        verbindung.close()
+    assert gefunden == erwartet
+
+
+def test_kein_befehlsblock_im_readme_traegt_einen_kommentar(readme):
+    """Die zsh, auf macOS die Vorgabe, nimmt ``#`` interaktiv als Argument.
+
+    Am 2.12.2026 beim Durchspielen der Installation (Christian): Ein Block aus
+    README 4.1 mit Kommentaren hinter den Befehlen, so kopiert, endete vier Mal
+    mit *unrecognized arguments: # ...* und einmal mit *no such service: #*.
+    Erklaerungen gehoeren in den Text neben den Block.
+    """
+    funde = []
+    for block in re.finditer(r"```(?:bash|sh|zsh|shell)\n(.*?)```", readme, re.S):
+        zeile = readme[:block.start()].count("\n") + 1
+        funde += [f"Zeile {zeile}: {z.strip()}" for z in block.group(1).splitlines()
+                  if "#" in z and not z.lstrip().startswith("#!")]
+    assert not funde, "Kommentar in einem Befehlsblock:\n  " + "\n  ".join(funde)

@@ -733,7 +733,7 @@ starten, bekommt lokal zwei Dienste. Auf `srv01` ersetzt sie seit dem
 beide als Option:
 
 ```bash
-docker compose up -d                    # Elasticsearch, Kibana
+docker compose --profile analyse up -d --wait   # ClickHouse, Elasticsearch, Kibana (optional)
 python -m serving.load_elasticsearch     # das ganze Sternschema und rate_tract, zwölf Indizes
 python -m serving.build_kibana           # die Dashboards anlegen
 ```
@@ -1003,7 +1003,12 @@ ACS-Vintage, geteilt durch die Tage seines Jahres. Über ein ganzes Jahr ist
 das die Rate der Dokumente, über kürzere Zeiträume steht dabei, aus wie vielen
 Tagen hochgerechnet ist. Einen Vorjahresvergleich gibt es bis ein Jahr Spanne.
 Die Achse zeigt bis 92 Tage jeden Tag, bis zwei Jahre jede Woche, darüber
-Monate (`serving.dashboard.zeitraum`).
+Monate (`serving.dashboard.zeitraum`). Ganze Monate eines Jahres aus der
+Monatswahl bleiben je Monat; eine Tageswahl folgt seit dem 1.12.2026 immer der
+Spanne, auch auf Monatsgrenzen. Ebenfalls seit dem 1.12.2026: Der jüngste Tag
+je Stadt fällt beim Laden weg (`taten.LETZTEN_TAG_WEGLASSEN`), die sieben Tage
+davor sind vorläufig (`zeitraum.VORLAEUFIG_TAGE`), und die Verläufe in Überblick
+und Zeitverlauf zeigen bei Wochen und Monaten das Mittel je Tag.
 
 ### 2.7 Die Strecke im Container
 
@@ -1081,7 +1086,7 @@ alles wie bisher.
 ## 3 · Wenn etwas klemmt
 
 Die Tabelle der häufigen Fehler und ihrer Abhilfe steht im
-[README, Abschnitt 4](../../README.md#4--wenn-etwas-klemmt). Sie stand bis zum
+[README, Abschnitt 6](../../README.md#6--wenn-etwas-klemmt). Sie stand bis zum
 29.11.2026 auch hier und ist nicht doppelt geführt, damit nicht eine Fassung
 veraltet.
 

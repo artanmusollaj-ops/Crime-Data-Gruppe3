@@ -1,11 +1,17 @@
 # Die Analyseplattform - ein Aufruf statt drei gemerkter Kommandozeilen.
 #
-#     docker compose up -d
+# **Jeder Dienst ist optional** (seit 2.12.2026, Entscheid Christian): Ein
+# blosses ``docker compose up -d`` startet nichts. ClickHouse, Elasticsearch
+# und Kibana stehen im Profil ``analyse``, der Betriebsblick im Profil
+# ``betrieb``. Zusammen belegen sie rund 3,2 GiB; wer nur das Dashboard
+# braucht (``python -m serving.dashboard``), braucht keinen davon.
+#
+#     docker compose --profile analyse up -d --wait
 #     python -m serving.load_elasticsearch
 #     python -m serving.build_kibana
+#     python -m serving.load_clickhouse
 #
-# Der Betriebsblick (Prometheus und Grafana, seit 30.11.2026) steht im Profil
-# ``betrieb`` und startet nur auf Verlangen:
+# Der Betriebsblick (Prometheus und Grafana, seit 30.11.2026):
 #
 #     python -m serving.betriebsstand --ziel data/betriebsstand/metrics
 #     docker compose --profile betrieb up -d
@@ -33,6 +39,7 @@
 
 services:
   clickhouse:
+    profiles: [analyse]
     image: clickhouse/clickhouse-server:24.8
     environment:
       # Ohne das meldet der Einstiegspunkt "neither CLICKHOUSE_USER nor
@@ -42,6 +49,15 @@ services:
       # braucht: Der Container steht auf "healthy" und ist trotzdem
       # unbenutzbar. Gefunden hat das erst ``serving.pruefe_stand``.
       CLICKHOUSE_SKIP_USER_SETUP: "1"
+      # Das Startskript des Abbilds aendert beim ersten Start rekursiv den
+      # Besitzer von /var/lib/clickhouse - und darin haengt data/releases
+      # schreibgeschuetzt (unten). Auf einem frischen Volume scheiterte das
+      # chown, und ClickHouse endete mit Code 1 (gemessen am 2.12.2026 in
+      # einem frischen Klon; ein Volume aus der Zeit vor der Einhaengung
+      # gehoerte schon clickhouse und blieb unauffaellig). Das Datenverzeichnis
+      # bekommt seinen Besitzer ohnehin aus dem Abbild, wenn Docker das Volume
+      # anlegt.
+      CLICKHOUSE_DO_NOT_CHOWN: "1"
     ports:
       # An 127.0.0.1 gebunden, nicht an alle Schnittstellen: Diese Dienste
       # haben keine Anmeldung, und was keine Anmeldung hat, gehoert nicht ins
@@ -68,6 +84,7 @@ services:
       retries: 12
 
   elasticsearch:
+    profiles: [analyse]
     # 8.19.22 (23.9.2026), die letzte 8er-Nebenversion. Gewaehlt statt 9.x,
     # weil ``build_kibana`` die Saved-Objects-API anspricht und die sich
     # zwischen 8 und 9 geaendert hat; die Elasticsearch-Seite (Mappings,
@@ -96,6 +113,7 @@ services:
       retries: 30
 
   kibana:
+    profiles: [analyse]
     # Muss zur Elasticsearch-Fassung passen.
     image: docker.elastic.co/kibana/kibana:8.19.22
     depends_on:

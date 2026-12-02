@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'675** |
+| Tests | **3'694** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,265 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 02.12.2026 · Notebook 38 nimmt die Jahrgänge aus den Daten (Branch `deliktschwere-jahre-aus-daten`)
+
+Gemeldet von Christian beim Durchspielen der Installation: Mit einem Bestand nur
+für 2024 (`run_all --jahre 2024`) brach Notebook 38 mit `ZeroDivisionError` ab.
+Es legte die Jahrgänge 2021 bis 2026 fest und standardisierte den Index auf
+2021; ohne 2021 war die Summe der Einwohner null.
+
+Jetzt liest es die Jahrgänge aus `fact_offense` (`JAHRE`), und die Basis des
+Index ist das erste Jahr im Bestand. Beim vollen Bestand bleibt alles, wie es
+war: ausgeführt am lokalen Release vom 26.11.2026, Index-Basis 2021, Chicago
+2021 73,7 und gewichtet 7'677, Verhältnis 2021 1,50. Gegen einen Probebestand
+nur aus 2024 (die vier Gold-Tabellen, `fact_offense` gefiltert, mit
+`storage.analysesitzung.bestaetige` bestätigt) läuft es durch und ergibt für
+2024 dieselben Werte (gewichtet 8'454 und 11'155, Verhältnis 1,32); nur der
+Index steht dann auf 2024.
+
+Die Nachweise sind neu gebaut, weil `tests/test_nachweise.py` jede Änderung an
+einem Notebook bemerkt.
+## 02.12.2026 · Das README startet die Strecke im Container mit dem ganzen Stand (Branch `readme-strecke-im-container`)
+
+Auf Christians Frage zum Befehl in README 4.3: `docker run … urban-crime` ohne
+Befehl führt den Standardbefehl des Abbilds aus (`CMD` im `Dockerfile`),
+`python -m orchestration.run_all` ohne `--jahre` und ohne `--release`. Das
+baut nur 2024 und lokal kein Release, also genau die beiden Fälle, vor denen
+3.1 warnt. Das README nennt jetzt den Befehl mit `--jahre 2021-2026 --release`
+und erklärt die Teile: Einhängen von `data/`, `--rm`, `--env-file`, und dass
+alles nach dem Abbildnamen den Standardbefehl ersetzt. Der Standardbefehl des
+Abbilds bleibt, wie er ist: Auf `srv01` und in der CI ruft ihn niemand ohne
+Argumente auf.
+## 02.12.2026 · Das README zeigt, wie man ClickHouse abfragt (Branch `readme-clickhouse-play`)
+
+Beim Durchspielen der Installation (Christian): Unter der Adresse aus README 4.1,
+<http://localhost:18123>, steht nur „Ok.“; das ist die HTTP-Schnittstelle für
+Programme. Das README nennt jetzt die eingebaute Abfrageoberfläche `/play`, eine
+Beispielabfrage, den Client im Container (`docker compose exec clickhouse
+clickhouse-client`) und dass `load_clickhouse` die Tabellen unter dem Namen
+des Release anlegt und darüber Sichten mit den gewohnten Namen. Geprüft am
+lokalen ClickHouse: `/play` antwortet, `fact_offense` hat 346'176 Zeilen.
+
+Tests unverändert.
+
+## 02.12.2026 · Die Befehlsblöcke im README lassen sich in der zsh kopieren (Branch `readme-ohne-kommentare-in-befehlen`)
+
+Beim Durchspielen der Installation (Christian) scheiterte der Block aus README
+4.1, so kopiert: Die zsh, auf macOS die Vorgabe, nimmt `#` in einer
+interaktiven Sitzung nicht als Kommentar, sondern als Argument
+(*unrecognized arguments: # …*, *no such service: #*). Siebzehn Blöcke trugen
+Kommentare hinter oder zwischen den Befehlen.
+
+Abfolgen zum Kopieren sind jetzt reine Befehle, die Erklärung steht im Text
+daneben (Installation, Stufen, Laden der Analysedienste, Abbilder,
+Google Cloud). Sammlungen von Varianten sind Tabellen „Befehl · Wirkung“
+(Testläufe, `run_all`, Release, Aufräumen, Stoppen und Abbauen). Die
+Release-Tabelle nennt jetzt auch `release erstellen`. 2.1 erklärt den Grund
+und `setopt interactivecomments`. Ein Wächter verlangt, dass kein Befehlsblock
+im README einen Kommentar trägt.
+
+Tests 3'693 (+1), Standardauswahl 3'578.
+
+## 02.12.2026 · Die Beispielabfrage im README läuft wieder und trifft die Raten (Branch `readme-beispielabfrage`)
+
+Beim Durchspielen der Installation (Christian) brach die SQL-Abfrage aus
+README 3.3 mit *Binder Error* ab: Sie las `population` aus `dim_tract`. Die
+Einwohner stehen seit den mehreren ACS-Vintages je Tract und Vintage in
+`dim_tract_acs`. Kein Test hatte die Abfrage je ausgeführt.
+
+Die neue Abfrage verbindet `dim_tract_acs` über Tract und Vintage 2024, zählt
+mit `counts_case` die Fälle und beschränkt sich auf 2024. Sie ergibt genau die
+Tabelle darüber: Chicago 256'317 Fälle, 2'713'800 Einwohner, 94,4; Detroit
+79'619, 638'635, 124,7. Der Text erklärt die drei Bedingungen (Stadtfilter,
+Vintage, Fallebene) und nennt die Tatebene (94,5 und 134,2); geprüft, dass
+2025 und 2026 das Vintage 2024 tragen.
+
+Neuer Referenzstand-Wächter
+`test_die_beispielabfrage_im_readme_ergibt_die_raten_der_tabelle`: Er nimmt
+die Abfrage aus dem README, führt sie gegen `data/serving/analyse.duckdb` aus
+und vergleicht mit der Tabelle im README.
+
+Tests 3'692 (+1, Referenzstand 115), Standardauswahl 3'577.
+
+## 02.12.2026 · Das README sagt »kopieren« und welches Python (Branch `readme-env-kopieren-und-python`)
+
+Beim Durchspielen der Installation von Hand (Christian, 2.12.2026) zwei
+Stolpersteine: `mv .env.example .env` statt einer Kopie liess vier Tests
+scheitern (sie lesen die Vorlage, `test_verweise` meldet den toten Verweis aus
+`storage-architektur.md`), und die Umgebung war aus dem Conda-Python 3.14
+entstanden, weil `python` auf Conda zeigte. Das README nannte nur „nach dem
+Muster von `.env.example`“ und einen allgemeinen Conda-Hinweis.
+
+Jetzt: 2.1 legt die Umgebung mit ausgeschriebener Fassung an und prüft sie mit
+`which python` und `python --version`; der Conda-Fall nennt das Zeichen
+`(base)`, die Folge (andere Fassung, Zertifikate greifen nicht) und den Weg
+über den Interpreter von python.org. 2.2 sagt `cp .env.example .env`, warum
+die Vorlage bleiben muss und dass leere Zeilen als nicht gesetzt gelten
+(geprüft an den Ladern und an `storage.duckdb`). Die Störungstabelle hat zwei
+Zeilen mehr.
+
+Tests unverändert.
+
+## 02.12.2026 · Lokal ist jeder Docker-Dienst optional (Branch `analysedienste-optional`)
+
+Entscheid Christian: ClickHouse, Elasticsearch und Kibana sollen lokal nur auf
+Verlangen starten. Sie stehen jetzt im Profil `analyse` von
+`docker-compose.yml`; ein blosses `docker compose up -d` startet nichts mehr.
+Der Betriebsblick bleibt im Profil `betrieb` und zieht die Analysedienste nicht
+mehr mit, beide lassen sich verbinden. Für das Dashboard braucht es keinen
+Docker-Dienst. Zusammen belegen alle rund 3,2 GiB; am 1.12.2026 hatte Docker
+Desktop Elasticsearch beendet, als alle zugleich liefen.
+
+Nachgezogen, wo der alte Aufruf stand: README (Abschnitte 2 und 4), die
+Startseite in der lokalen Fassung (`serving.build_einstieg`; das Dashboard
+zuerst, Elasticsearch und Kibana als optional), die Hinweise von
+`serving.pruefe_stand`, `tools/build_dashboardbilder.py`, das Werkstattbuch
+und ein Testkommentar. `test_die_entwicklungsfassung_bleibt_lauffaehig`
+verlangt jetzt, dass kein Dienst ohne Profil startet und das Profil `analyse`
+genau die drei Analysedienste trägt.
+
+Tests unverändert.
+
+## 02.12.2026 · Das README führt durch die lokale Installation samt Docker und durch Google Cloud (Branch `readme-lokal-und-google-cloud`)
+
+Auftrag von Christian: Das README soll zeigen, wie man das Projekt installiert,
+lokal samt der Docker-Dienste betreibt und auf Google Cloud ausrollt. Bevor es
+geschrieben wurde, ist der Weg in einem frischen Klon von `main` (`c52c620`)
+durchgespielt worden: Installation nach README, Suite (3'536 bestanden, 40
+übersprungen), `run_all --jahre 2024` von den Quellen (19 Stufen, 6½ Minuten),
+Release, Dashboard (Fallebene 2024: Chicago 94,5, Detroit 124,7), ClickHouse,
+Elasticsearch und Kibana gestartet und befüllt, das Profil `betrieb` mit
+Prometheus und Grafana, beide Abbilder gebaut (Strecke 1:22 min), JupyterLab im
+Container mit den Notebooks 34, 35 und 37, die Konsole lokal.
+
+**Vier Lücken, die dabei auffielen:**
+
+- **ClickHouse startete auf einem frischen Volume nicht.** Das Startskript
+  des Abbilds ändert rekursiv den Besitzer von `/var/lib/clickhouse`, und darin
+  hängt `data/releases` schreibgeschützt; `chown` scheiterte, der Dienst endete
+  mit Code 1. Auf jedem Rechner mit älterem Volume blieb das unsichtbar.
+  `docker-compose.yml` setzt jetzt `CLICKHOUSE_DO_NOT_CHOWN`, ein Wächter hält es.
+- **`run_all` ohne `--jahre` baut nur 2024.** Das README nannte den Aufruf ohne
+  Angabe „alles“. Es nennt jetzt `--jahre 2021-2026` als Normalfall.
+- **Lokal entstand kein Release**, und Dashboard und Lader brauchen eines. Das
+  README nennt `--release` und `orchestration.release erstellen`.
+- **Jupyter im Container** braucht `DATA_LOCK_ROOT`, weil `data/` nur lesend
+  hängt; sonst bricht Notebook 34 an der Sperrdatei ab.
+
+Notebook 38 setzt die Jahrgänge 2021 bis 2026 fest und bricht auf einem
+Bestand mit nur 2024 ab. Es bleibt unverändert, weil der volle Bau der
+Normalfall ist und eine Änderung den Nachweis vom 30.11.2026 ungültig machte.
+
+**Das README neu:** Abschnitt 2 nennt Docker mit mindestens 6 GB als
+Voraussetzung und den Klon; 3.1 den vollen Bau mit Release; neu 4 · Lokal mit
+Docker (Analysedienste mit Ports und Ladern, Betriebsblick, Abbilder samt
+Jupyter-Container, Konsole) und 5 · In Google Cloud ausrollen (Voraussetzungen,
+`gcp-aufbauen.sh`, `.env` der VM, `gcp-starten.sh`, IAP-Tunnel, Kosten,
+Stoppen und Abbauen); „Wenn etwas klemmt“ hat vier Zeilen mehr und ist jetzt 6,
+die Tests 7. Der Verweis im Werkstattbuch ist nachgezogen.
+`storage-architektur.md` 17 nannte noch das alte Budget (15, 30, 45 $).
+
+Tests 3'691 (+1), Standardauswahl 3'577.
+
+## 02.12.2026 · Zwei Tabellen im Grafana-Brett zeigen Spalten statt Reihennamen (Branch `grafana-tabellen-als-tabelle`)
+
+Beim ersten Blick auf das neue Grafana unter `urbancrime-grafana.datenwerft.ch`
+(Anmeldung über Access funktioniert) zeigten »Exitcode je Stufe« und »Zeilen je
+gebauter Tabelle« den rohen Reihennamen und eine Auswahl statt einer Tabelle:
+Ihre Abfrage lief ohne `format: table`, Grafana legte je Zeitreihe einen eigenen
+Rahmen an. Das Drift-Panel daneben hatte das Format. Beide fragen jetzt als
+Tabelle und benennen die Spalten (Gruppe, Stufe, Exitcode; Tabelle, Zeilen).
+Am lokalen Grafana geprüft. Ein Wächter verlangt `format: table` für jedes
+Tabellen-Panel.
+
+Das Brett liest Grafana aus dem Repository; auf `srv01` genügt `git pull`, ein
+neues Abbild braucht es nicht.
+
+Tests 3'690 (+1), Standardauswahl 3'576.
+
+## 01.12.2026 · Auch der Zeitverlauf zeigt Wochen und Monate je Tag (Branch `zeitverlauf-je-tag`)
+
+Nachzug zu #352. Im Brett »Zeitverlauf« zeigen die Verläufe je Stadt (gegen das
+Vorjahr) und der Index bei Wochen und Monaten jetzt das Mittel je Tag: Eine
+angeschnittene letzte Periode sackte dort genauso ab. Das Vorjahr teilt durch
+seine eigenen Tage mit Daten (`Zeitraum.tage_je_periode_vorjahr`). Der Index
+rechnet aus den ungerundeten Werten je Tag; die Rundung auf zwei Stellen hätte
+bei kleinen Zahlen jeden Punkt verschoben. Die letzten sieben Tage vor dem
+Datenende sind auch hier gestrichelt. Die Antwort trägt dazu `je_tag`,
+`jetzt_anzahl`, `tage`, `vorjahr_anzahl`, `tage_vorjahr` und `vorlaeufig`; der
+Tooltip nennt die gezählten Fälle und Tage.
+
+Beispiel 1.1.–25.6.2024 auf dem lokalen Release vom 26.11.2026: die letzte
+Woche (2 Tage) in Chicago 779,5 je Tag gegen 791,7 davor, der Index 108,0 gegen
+109,7. Im Browser geprüft, keine Fehler in der Konsole.
+
+Drei Tests rechneten mit Anzahlen und lesen sie jetzt aus `jetzt_anzahl` und
+`vorjahr_anzahl`; der Index-Test rechnet je Tag (der Januar hat dort zwölf
+Tage). Zwei neue Tests in `test_dashboard_datenende.py`.
+
+Tests 3'689 (+2), Standardauswahl 3'575.
+
+## 01.12.2026 · Das Ende einer Linie sackt nicht mehr ab (Branch `verlauf-je-tag-und-datenende`)
+
+Gemeldet von Christian: Nach dem Umschalten auf »Tage« sackte im Brett
+»Überblick« der letzte Eintrag stark ab, in beiden Städten, auch für
+1.1.–25.6.2024. Gemessen auf `srv01` waren es drei Ursachen am Ende einer
+Reihe:
+
+- **Angeschnittene Perioden.** Der 24.6.2024 ist ein Montag; die letzte Woche
+  hatte zwei Tage, in Chicago 1'559 statt rund 5'500 Delikte. Der Verlauf im
+  Überblick zeigt bei Wochen und Monaten jetzt das **Mittel je Tag** (Titel
+  „…, Mittel je Tag“): dieselbe Woche ergibt 779,5 gegen 792 davor. Der Tooltip
+  nennt die gezählten Delikte und die Tage. Bei einer Tagesachse bleibt es die
+  Zahl selbst.
+- **Der letzte Tag der Quelle ist nur angefangen**: am Stand vom 28.11.2026
+  Chicago (20.11.) 8 statt rund 660 Fälle, Detroit (28.11.) 4 statt rund 240.
+  Er **fällt beim Laden weg** (`taten.LETZTEN_TAG_WEGLASSEN`); Zählung, Rate,
+  Abdeckung und Achse enden damit am letzten ganzen Tag. Die Abdeckung heisst
+  „Letzter ganzer Tag im Bestand“. Die Zahlen der Abgabe (Jahrgang 2024)
+  berührt das nicht.
+- **Detroit meldet nach**: die vier Tage vor dem Datenende bei 51 bis 73 % eines
+  normalen Tages. Die letzten sieben Tage vor dem Datenende sind **vorläufig**
+  (`zeitraum.VORLAEUFIG_TAGE`): Die Linie ist dort gestrichelt, der Tooltip
+  sagt es dazu. Gezählt wird alles.
+
+Im Browser gegen das lokale Release vom 26.11.2026 geprüft (Überblick und
+Zeitverlauf, Monats- und Tageswahl, keine Fehler in der Konsole). Die übrigen
+Serving-Tests behalten den letzten Tag, weil ihre Bestände absichtlich an einem
+bestimmten Tag enden (`tests/serving/conftest.py`); sieben neue Tests in
+`test_dashboard_datenende.py`. Offen: Das Brett »Zeitverlauf« zeigt Perioden
+weiter als Anzahl und hat dort dieselbe angeschnittene letzte Periode.
+
+Tests 3'687 (+7), Standardauswahl 3'573.
+
+## 01.12.2026 · Wer auf »Tage« umschaltet, bekommt die Achse nach der Spanne (Branch `achse-tageswahl-nach-spanne`)
+
+Gemeldet von Christian: Im Brett »Überblick« blieb nach dem Umschalten von
+»Monate« auf »Tage« das Diagramm »Monatliche Entwicklung registrierter
+Delikte« monatlich. Die Leiste übernimmt beim Umschalten den bisherigen
+Zeitraum, also ganze Monate, und `zeitraum.koernung` gab für ganze Monate eines
+Jahres immer »monat« zurück, egal wie gewählt. Der Titel war zur Achse
+passend, die Achse aber nicht zur Wahl.
+
+Die Regel aus den Entscheiden vom 23.11.2026 („ganze Monate bleiben Monate“)
+gilt jetzt nur für die Monatswahl (`jahr=2024&von=3&bis=5`). Eine Tageswahl
+(`von=2024-01-01&bis=…`) folgt immer der Spanne: bis 92 Tage je Tag, bis zwei
+Jahre je Woche, darüber je Monat. Dafür trägt `Auswahl` ein Feld `tagesgenau`.
+Das gilt für alle Bretter mit Zeitachse. Ein alter Link mit Daten auf
+Monatsgrenzen zeigt jetzt Wochen statt Monate.
+
+Im Browser gegen eine Probe-App geprüft: Monatswahl 2024 → »Monatliche
+Entwicklung«, »Vollständige Monate«; nach »Tage« → »Wöchentliche Entwicklung«,
+»Vollständige Wochen 53 / 53«; keine Fehler in der Konsole.
+
+`test_beide_schreibweisen_liefern_dieselbe_antwort` verlangte byteweise
+gleiche Antworten für beide Schreibweisen. Er hält jetzt die Achse fest und
+verlangt Gleichheit nur noch für die Zahlen; ein neuer Test zeigt, dass die
+Achse sich unterscheidet. Richtiggestellt in `werkstattbuch.md` und
+`textvorschlag-dashboard.md`.
+
+Tests 3'680 (+5), Standardauswahl 3'566.
 
 ## 30.11.2026 · Das Alter rechnet Prometheus, und die Zensus-Jahrgänge melden nur ihr Fehlen (Branch `betriebsstand-alter-zur-abfragezeit`)
 

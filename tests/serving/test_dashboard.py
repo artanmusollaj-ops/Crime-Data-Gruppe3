@@ -280,7 +280,11 @@ def test_ein_jahr_mit_altem_vintage_nimmt_dessen_nenner(bestand):
 def test_ein_fehlender_monat_ist_eine_luecke_keine_null(bestand):
     v = bestand.ueberblick(bestand.auswahl({"jahr": "2025", "bis": "6"}))["verlauf"]
     detroit = next(r for r in v["reihen"] if r["stadt"] == "detroit")
-    assert detroit["werte"] == [1, 1, 1, None, None, None]
+    assert detroit["anzahl"] == [1, 1, 1, None, None, None]
+    # Je Tag (seit 1.12.2026): Detroit endet am 10.3.2025, der Maerz zaehlt
+    # also zehn Tage.
+    assert detroit["tage"][:3] == [31, 28, 10]
+    assert detroit["werte"] == [round(1 / 31, 2), round(1 / 28, 2), 0.1, None, None, None]
     assert detroit["status"][:3] == ["voll", "voll", "teil"]
 
 
@@ -523,8 +527,13 @@ def test_der_verlauf_zeigt_faelle_gegen_das_vorjahr(stunden):
     s = stunden.zeitverlauf(stunden.auswahl({"stadt": "chicago", "jahr": "2025", "bis": "3"}))
     chicago = s["staedte"][0]
     # Faelle, nicht Taten: Die zweite Anklage am 8.1. zaehlt nicht mit.
-    assert chicago["jetzt"] == [6, 4, 5]
-    assert chicago["vorjahr"] == [2, 2, 2]
+    assert chicago["jetzt_anzahl"] == [6, 4, 5]
+    assert chicago["vorjahr_anzahl"] == [2, 2, 2]
+    # Je Tag (seit 1.12.2026): jede Periode durch ihre Tage mit Daten.
+    assert chicago["jetzt"] == [round(n / t, 2) for n, t in zip(chicago["jetzt_anzahl"],
+                                                                chicago["tage"])]
+    assert chicago["vorjahr"] == [round(n / t, 2) for n, t in zip(chicago["vorjahr_anzahl"],
+                                                                  chicago["tage_vorjahr"])]
     assert s["vergleich"] == {"jahr": 2025, "vorjahr": 2024, "vorjahr_vorhanden": True,
                               "von": "2024-01-01", "bis": "2024-03-31", "grund": None}
 
@@ -541,7 +550,11 @@ def test_der_index_beginnt_beim_ersten_vollen_monat(tmp_path):
     chicago = b.zeitverlauf(b.auswahl({"stadt": "chicago", "jahr": "2025", "bis": "3"}))["staedte"][0]
     assert chicago["status"] == ["teil", "voll", "voll"]
     assert chicago["index"]["basis"] == "2025-02-01"
-    assert chicago["index"]["werte"] == [50.0, 100.0, 150.0]
+    # Je Tag (seit 1.12.2026): Der Januar hat Daten erst ab dem 20., also
+    # zwoelf Tage. Ein Fall in zwoelf Tagen ist mehr als zwei in 28.
+    assert chicago["tage"] == [12, 28, 31]
+    assert chicago["index"]["werte"] == [round((1 / 12) / (2 / 28) * 100, 1), 100.0,
+                                         round((3 / 31) / (2 / 28) * 100, 1)]
 
 
 def test_die_api_liefert_den_zeitverlauf(stunden):

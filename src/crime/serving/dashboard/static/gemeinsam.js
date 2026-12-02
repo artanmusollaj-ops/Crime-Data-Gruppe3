@@ -270,7 +270,12 @@ export function legende(ziel, eintraege) {
 // Luecke, ein Status "teil" ein hohler Punkt. Mit basis wird die Achse um den
 // Bereich der Werte gelegt statt bei null zu beginnen, und die Basis als
 // gestrichelte Linie gezogen.
-export function linie(ziel, monate, reihen, { basis = null, format = zahl.format, koernung = "monat" } = {}) {
+// ``hinweis(s, i, v)`` ersetzt die Zahl im Tooltip, wo eine Reihe mehr zu
+// sagen hat (Ueberblick: das Mittel je Tag samt gezaehlten Delikten).
+// ``s.vorlaeufig`` kennzeichnet Perioden, fuer die die Quelle noch nachmeldet:
+// Die Strecke dorthin ist gestrichelt (seit 1.12.2026).
+export function linie(ziel, monate, reihen,
+  { basis = null, format = zahl.format, koernung = "monat", hinweis = null } = {}) {
   const b = Math.max(ziel.clientWidth, 320), h = 260, l = 56, r = 36, o = 16, u = 32;
   const alle = reihen.flatMap((s) => s.werte.filter((v) => v !== null));
   if (!alle.length) return leer(ziel, "Keine Daten in dieser Auswahl");
@@ -307,14 +312,26 @@ export function linie(ziel, monate, reihen, { basis = null, format = zahl.format
   }
   for (const s of reihen) {
     // Ein Monat ohne Daten unterbricht die Linie, statt auf null zu fallen.
-    let strecke = [];
+    // Eine Strecke ist durchgehend oder vorlaeufig; wechselt die Art, beginnt
+    // die neue am letzten Punkt der alten, damit die Linie nicht abreisst.
+    let strecke = [], vorlaeufig = false;
     const ziehe = () => {
+      const strich = s.gestrichelt ? "2 5" : vorlaeufig ? "6 5" : "none";
       if (strecke.length > 1) svg.append(el("polyline", { points: strecke.join(" "), fill: "none",
         stroke: s.farbe, "stroke-width": s.gestrichelt ? 2 : 2.5,
-        "stroke-dasharray": s.gestrichelt ? "2 5" : "none", "stroke-linecap": "round" }));
-      strecke = [];
+        "stroke-dasharray": strich, "stroke-linecap": "round" }));
     };
-    s.werte.forEach((v, i) => (v === null ? ziehe() : strecke.push(`${x(i)},${y(v)}`)));
+    s.werte.forEach((v, i) => {
+      if (v === null) { ziehe(); strecke = []; return; }
+      const punkt = `${x(i)},${y(v)}`;
+      const art = Boolean(s.vorlaeufig && s.vorlaeufig[i]);
+      if (strecke.length && art !== vorlaeufig) {
+        ziehe();
+        strecke = [strecke[strecke.length - 1]];
+      }
+      vorlaeufig = art;
+      strecke.push(punkt);
+    });
     ziehe();
     s.werte.forEach((v, i) => {
       if (v === null) return;
@@ -326,8 +343,9 @@ export function linie(ziel, monate, reihen, { basis = null, format = zahl.format
         fill: teil ? "#fff" : s.farbe, stroke: s.farbe, "stroke-width": n > 40 ? 1.5 : 2 });
       const name = koernung === "monat" && jahre === 1 ? MONATE[Number(monate[i].split("-")[1]) - 1]
         : periodentext(monate[i], koernung);
-      c.append(el("title", {}, `${s.name}, ${name}: ${format(v)}`
-        + (teil ? (koernung === "monat" ? " (Teilmonat)" : " (nur zum Teil mit Daten)") : "")));
+      c.append(el("title", {}, `${s.name}, ${name}: ${hinweis ? hinweis(s, i, v) : format(v)}`
+        + (teil ? (koernung === "monat" ? " (Teilmonat)" : " (nur zum Teil mit Daten)") : "")
+        + (s.vorlaeufig && s.vorlaeufig[i] ? " · vorläufig, Nachmeldungen möglich" : "")));
       svg.append(c);
     });
   }

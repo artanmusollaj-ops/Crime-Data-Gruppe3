@@ -1017,15 +1017,38 @@ def test_die_entwicklungsfassung_bleibt_lauffaehig():
         "Traefik-Labels in der Entwicklungsfassung - dort gibt es kein Traefik"
     )
     gelesen = lade(entwicklung)
+    # Seit dem 2.12.2026 startet lokal nichts von selbst (Entscheid
+    # Christian): Die Analysedienste stehen im Profil analyse.
     ohne_profil = {n for n, d in gelesen["services"].items() if not d.get("profiles")}
-    assert ohne_profil == {"clickhouse", "elasticsearch", "kibana"}, (
-        "die Entwicklungsfassung startet andere Dienste als die drei "
-        "Analysedienste - dann stimmt die Arbeitsteilung der beiden Dateien nicht"
+    assert not ohne_profil, (
+        f"lokal startet ohne Profil {sorted(ohne_profil)} - jeder Dienst ist optional")
+    analyse = {n for n, d in gelesen["services"].items()
+               if "analyse" in str(d.get("profiles", ""))}
+    assert analyse == {"clickhouse", "elasticsearch", "kibana"}, (
+        "das Profil analyse traegt andere Dienste als die drei Analysedienste - "
+        "dann stimmt die Arbeitsteilung der beiden Dateien nicht"
     )
     # Seit dem 30.11.2026 der Betriebsblick, nur auf Verlangen (Profil).
     betrieb = {n for n, d in gelesen["services"].items()
                if "betrieb" in str(d.get("profiles", ""))}
     assert betrieb == {"start", "metriken", "grafana"}, betrieb
+
+
+def test_clickhouse_startet_auch_auf_einem_frischen_volume():
+    """Am 2.12.2026 in einem frischen Klon: ClickHouse endete beim ersten Start.
+
+    Das Startskript des Abbilds aendert rekursiv den Besitzer von
+    ``/var/lib/clickhouse``, und darin haengt ``data/releases`` schreibgeschuetzt.
+    ``chown`` scheiterte am ``:ro``, der Dienst endete mit Code 1. Auf jedem
+    Entwicklungsrechner mit altem Volume blieb das unsichtbar.
+    """
+    dienst = lade(ENTWICKLUNG.read_text(encoding="utf-8"))["services"]["clickhouse"]
+    schreibgeschuetzt = [v for v in dienst["volumes"]
+                         if mount_info(v)[1].startswith("/var/lib/clickhouse/") and mount_info(v)[2]]
+    if schreibgeschuetzt:
+        assert dienst["environment"].get("CLICKHOUSE_DO_NOT_CHOWN") == "1", (
+            f"{schreibgeschuetzt} haengt schreibgeschuetzt im Datenverzeichnis - ohne "
+            "CLICKHOUSE_DO_NOT_CHOWN endet ClickHouse auf einem frischen Volume")
 
 
 # --------------------------------------------------------------------------

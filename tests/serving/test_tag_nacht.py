@@ -99,7 +99,7 @@ def test_platzhalter_sind_weder_hell_noch_dunkel(brett):
 def test_hell_dunkel_und_unsicher_sind_die_faelle_des_bretts(brett):
     """Faelle, nicht Taten: Die zweite Anklage zaehlt nirgends."""
     s = licht(brett)
-    assert sum(gruppen(s).values()) == s["licht"]["faelle"] == sum(s["jetzt"]) == 7
+    assert sum(gruppen(s).values()) == s["licht"]["faelle"] == sum(s["jetzt_anzahl"]) == 7
     assert [g["anteil"] for g in s["licht"]["gruppen"]] == [
         round(3 * 100 / 7, 1), round(2 * 100 / 7, 1), round(2 * 100 / 7, 1)]
     assert s["licht"]["dunkel_anteil"] == 40.0, "zwei von fuenf mit bekannter Uhrzeit"

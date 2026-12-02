@@ -75,7 +75,11 @@ def test_die_antwort_nennt_jahr_und_monate_nur_bei_ganzen_monaten():
 def test_ein_alter_link_meint_dieselben_tage_wie_der_neue(bestand):  # noqa: F811
     alt = bestand.auswahl({"jahr": "2024", "von": "3", "bis": "5"}, "ueberblick")
     neu = bestand.auswahl({"von": "2024-03-01", "bis": "2024-05-31"}, "ueberblick")
-    assert alt == neu
+    # Dieselben Tage und dieselbe Auswahl - bis auf die Art der Wahl, die seit
+    # dem 1.12.2026 die Achse bestimmt.
+    from dataclasses import replace
+    assert replace(alt, tagesgenau=True) == neu
+    assert not alt.tagesgenau and neu.tagesgenau
     assert (alt.tag_von, alt.tag_bis) == (date(2024, 3, 1), date(2024, 5, 31))
     # Ohne Angabe wie bisher: das Ratenjahr, ganz.
     vorgabe = bestand.auswahl({})
@@ -85,8 +89,17 @@ def test_ein_alter_link_meint_dieselben_tage_wie_der_neue(bestand):  # noqa: F81
 
 @pytest.mark.parametrize("brett", ["ueberblick", "zeitverlauf", "geografie",
                                    "deliktstruktur", "datenqualitaet"])
-def test_beide_schreibweisen_liefern_dieselbe_antwort(bestand, brett):  # noqa: F811
+def test_beide_schreibweisen_liefern_dieselbe_antwort(bestand, brett, monkeypatch):  # noqa: F811
+    """Bis auf die Achse rechnen Monatswahl und Tageswahl dasselbe.
+
+    Bis zum 1.12.2026 war die Antwort byteweise gleich. Seither waehlt die
+    Tageswahl ihre Achse nach der Spanne (``zeitraum.koernung``), die
+    Monatswahl bleibt bei Monaten. Mit festgehaltener Achse muss die Antwort
+    weiter dieselbe sein - sonst rechnete eine der beiden Schreibweisen
+    andere Zahlen.
+    """
     client = create_app(bestand=bestand).test_client()
+    monkeypatch.setattr(zr, "koernung", lambda a: "monat")
     alt = client.get(f"/api/{brett}?stadt=alle&jahr=2024&von=2&bis=4")
     neu = client.get(f"/api/{brett}?stadt=alle&von=2024-02-01&bis=2024-04-30")
     assert alt.status_code == neu.status_code == 200
@@ -230,6 +243,34 @@ def _a(von: str, bis: str) -> Auswahl:
 ])
 def test_die_achse_folgt_der_spanne(von, bis, art):
     assert zr.koernung(_a(von, bis)) == art
+
+
+@pytest.mark.parametrize(("von", "bis", "art"), [
+    ("2024-06-01", "2024-08-31", "tag"),     # 92 Tage, ganze Monate, aber als Tage gewaehlt
+    ("2026-01-01", "2026-11-30", "woche"),   # der Fall vom 1.12.2026: Umschalten auf Tage
+    ("2024-01-01", "2024-12-31", "woche"),   # ein ganzes Jahr als Tage
+    ("2023-01-01", "2025-12-31", "monat"),   # ueber zwei Jahre bleibt es Monat
+])
+def test_die_tageswahl_folgt_immer_der_spanne(von, bis, art):
+    """Wer auf »Tage« umschaltet, bekommt die feinere Achse (1.12.2026).
+
+    Die Leiste uebernimmt beim Umschalten den bisherigen Zeitraum, also ganze
+    Monate. Vorher blieb das Diagramm dann monatlich, und der Titel
+    »Monatliche Entwicklung« auch - es sah aus, als habe der Knopf nichts
+    bewirkt.
+    """
+    a = _a(von, bis)
+    assert zr.koernung(Auswahl(tag_von=a.tag_von, tag_bis=a.tag_bis, tagesgenau=True)) == art
+
+
+def test_die_schreibweise_der_adresse_entscheidet_die_achse(bestand):  # noqa: F811
+    """Derselbe Zeitraum, zwei Wahlen: Monate eines Jahres oder zwei Daten."""
+    monate = bestand.auswahl({"jahr": "2024", "von": "1", "bis": "12"}, "ueberblick")
+    tage = bestand.auswahl({"von": "2024-01-01", "bis": "2024-12-31"}, "ueberblick")
+    assert (monate.tag_von, monate.tag_bis) == (tage.tag_von, tage.tag_bis)
+    assert not monate.tagesgenau and tage.tagesgenau
+    assert bestand.ueberblick(monate)["achse"]["koernung"] == "monat"
+    assert bestand.ueberblick(tage)["achse"]["koernung"] == "woche"
 
 
 def test_die_perioden_sind_am_zeitraum_abgeschnitten():

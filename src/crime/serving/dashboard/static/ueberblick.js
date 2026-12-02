@@ -17,7 +17,7 @@ function abdeckung(ziel, staedte, koernung) {
         ? `${periodentext(s.von, koernung)} – ${periodentext(s.bis, koernung)}` : "keine Daten"],
       [`Vollständige ${PERIODEN[koernung]}`, `${s.vollstaendig} / ${s.monate.length}`,
         s.vollstaendig === s.monate.length],
-      ["Letzter Tag im Bestand", letzter],
+      ["Letzter ganzer Tag im Bestand", letzter],
       ["Datenstatus", { vollstaendig: "Vollständig", unvollstaendig: "Teilweise", keine_daten: "Keine Daten" }[s.status],
         s.status === "vollstaendig"],
     ];
@@ -56,10 +56,19 @@ function zeichne(d) {
   kachel.textContent = `${k.vollstaendige_monate} / ${k.monate}`;
 
   const zr = zeitraumtext(d.auswahl);
+  // Bei Wochen und Monaten das Mittel je Tag (seit 1.12.2026): Eine Woche,
+  // die der Zeitraum nach zwei Tagen abschneidet, stuerzte sonst ab.
+  const jeTag = d.verlauf.je_tag;
   document.getElementById("t-verlauf").textContent =
-    `${JE_PERIODE[d.achse.koernung]} Entwicklung registrierter Delikte`;
+    `${JE_PERIODE[d.achse.koernung]} Entwicklung registrierter Delikte`
+    + (jeTag ? ", Mittel je Tag" : "");
   linie(document.getElementById("d-verlauf"), d.verlauf.monate,
-    d.verlauf.reihen.map((r) => ({ ...r, farbe: FARBE[r.stadt] })), { koernung: d.achse.koernung });
+    d.verlauf.reihen.map((r) => ({ ...r, farbe: FARBE[r.stadt] })), {
+      koernung: d.achse.koernung,
+      format: jeTag ? (v) => komma.format(v) : zahl.format,
+      hinweis: jeTag ? (s, i, v) => `${komma.format(v)} je Tag (${zahl.format(s.anzahl[i])} `
+        + `Delikte in ${zahl.format(s.tage[i])} ${s.tage[i] === 1 ? "Tag" : "Tagen"})` : null,
+    });
   // Je Jahr (serving.dashboard.zeitraum): Ueber weniger als ein Jahr steht
   // dabei, aus wie vielen Tagen hochgerechnet ist.
   const hoch = hochrechnung(d.raten.tage);
