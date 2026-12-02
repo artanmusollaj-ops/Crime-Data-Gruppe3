@@ -113,6 +113,25 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 02.12.2026 · Das README sagt »kopieren« und welches Python (Branch `readme-env-kopieren-und-python`)
+
+Beim Durchspielen der Installation von Hand (Christian, 2.12.2026) zwei
+Stolpersteine: `mv .env.example .env` statt einer Kopie liess vier Tests
+scheitern (sie lesen die Vorlage, `test_verweise` meldet den toten Verweis aus
+`storage-architektur.md`), und die Umgebung war aus dem Conda-Python 3.14
+entstanden, weil `python` auf Conda zeigte. Das README nannte nur „nach dem
+Muster von `.env.example`“ und einen allgemeinen Conda-Hinweis.
+
+Jetzt: 2.1 legt die Umgebung mit ausgeschriebener Fassung an und prüft sie mit
+`which python` und `python --version`; der Conda-Fall nennt das Zeichen
+`(base)`, die Folge (andere Fassung, Zertifikate greifen nicht) und den Weg
+über den Interpreter von python.org. 2.2 sagt `cp .env.example .env`, warum
+die Vorlage bleiben muss und dass leere Zeilen als nicht gesetzt gelten
+(geprüft an den Ladern und an `storage.duckdb`). Die Störungstabelle hat zwei
+Zeilen mehr.
+
+Tests unverändert.
+
 ## 02.12.2026 · Lokal ist jeder Docker-Dienst optional (Branch `analysedienste-optional`)
 
 Entscheid Christian: ClickHouse, Elasticsearch und Kibana sollen lokal nur auf

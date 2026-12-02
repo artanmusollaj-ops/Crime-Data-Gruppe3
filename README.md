@@ -118,8 +118,10 @@ cd Crime-Data-Gruppe3
 ### 2.1 Umgebung anlegen
 
 ```bash
-python -m venv .venv
+python3.13 -m venv .venv          # oder python3.11; geprüft werden 3.11 und 3.13
 source .venv/bin/activate
+which python                      # muss auf …/.venv/bin/python zeigen
+python --version
 python -m pip install -r requirements.txt
 ```
 
@@ -130,9 +132,19 @@ will, mit dem CI unter Python 3.13 läuft:
 python -m pip install -r requirements.lock && python -m pip install -e . --no-deps
 ```
 
-Mit Anaconda oder Miniconda auf dem Rechner zeigt `python` oft auf Conda. Dann
-den Interpreter beim Anlegen ausschreiben und danach mit `which python`
-prüfen; Einzelheiten im
+**Mit Anaconda oder Miniconda** zeigt `python` meist auf Conda; der Prompt
+trägt dann `(base)`. Eine Umgebung, die mit diesem Interpreter angelegt wird,
+erbt dessen Fassung, etwa Python 3.14, die die CI nicht prüft, und die
+Zertifikate unten wirken auf sie nicht. Deshalb den Interpreter ausschreiben,
+auf macOS mit Python von python.org:
+
+```bash
+conda deactivate                  # optional, damit (base) nicht dazwischenfunkt
+/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13 -m venv .venv
+```
+
+Eine schon angelegte Umgebung mit der falschen Fassung löschen
+(`rm -rf .venv`) und neu anlegen. Einzelheiten im
 [Werkstattbuch 1.1](docs/intern/werkstattbuch.md#11-umgebung-anlegen).
 
 **Nur macOS:** Python von python.org bringt keine Zertifikate mit, und die
@@ -145,8 +157,17 @@ open "/Applications/Python 3.13/Install Certificates.command"
 
 ### 2.2 Schlüssel hinterlegen
 
-Eine Datei `.env` im Projekt-Root, nach dem Muster von `.env.example`. Sie ist
-über `.gitignore` ausgeschlossen. Lokal genügen zwei Zeilen:
+Die Vorlage **kopieren**, nicht umbenennen, und darin den Census-Schlüssel
+eintragen:
+
+```bash
+cp .env.example .env
+```
+
+`.env.example` gehört zum Repository; vier Tests lesen sie und schlagen fehl,
+wenn sie fehlt. Die `.env` ist über `.gitignore` ausgeschlossen. Die Vorlage
+steht auf `STORAGE_BACKEND=local`, leere Zeilen gelten als nicht gesetzt.
+Lokal braucht es nur zwei Werte:
 
 ```text
 CENSUS_API_KEY=dein_schluessel     # Pflicht für die ACS-Daten
@@ -496,6 +517,8 @@ Kibana von dort aus über `srv01` erreichbar ist, steht in
 | `ModuleNotFoundError: No module named 'chicago_pipeline'` | Die editierbare Installation greift nicht. Zuerst `which python` prüfen: Läuft ein anderer Interpreter als der der Umgebung, oder wurde `.venv` neu angelegt ohne `python -m pip install -r requirements.txt`, fehlt die Installation schlicht. Notlösung: `export PYTHONPATH=src/crime`. Die Tests brauchen das nicht, `pyproject.toml` setzt `pythonpath` für pytest ohnehin. |
 | Prompt zeigt `(.venv)`, `which python` zeigt auf Conda | Die Umgebung wurde verschoben oder mit dem Conda-Python angelegt; ihr `PATH`-Eintrag geht ins Leere. `.venv` löschen und neu anlegen. `conda deactivate` behebt es nicht. |
 | Unerwartete Paketversionen, etwa ein älteres `pyarrow` | Es läuft der Conda-Interpreter statt der Umgebung. Prüfen mit `which python` und `python -c "import pyarrow; print(pyarrow.__version__)"`. |
+| `FileNotFoundError: … .env.example` in vier Tests, dazu ein toter Verweis auf `../.env.example` | Die Vorlage wurde umbenannt statt kopiert. `git restore .env.example` holt sie zurück; die `.env` bleibt. |
+| Fehlermeldungen nennen `anaconda3/lib/python3.x` | Die Umgebung ist aus dem Conda-Python entstanden (Abschnitt 2.1). Mit dem Interpreter von python.org neu anlegen. |
 | `CERTIFICATE_VERIFY_FAILED` bei Detroit | Abschnitt 2.1, „Nur macOS“. Alternativ nur für die Sitzung: `export SSL_CERT_FILE=$(python -c "import certifi; print(certifi.where())")`. |
 | `CENSUS_API_KEY fehlt` | Abschnitt 2.2. Der Schlüssel ist kostenlos und wird sofort per Mail zugestellt. |
 | Census antwortet mit „Missing Key" trotz Schlüssel | Der Schlüssel steht in `.env`, aber das Programm läuft aus einem anderen Verzeichnis. `.env` wird ab dem **aktuellen** Verzeichnis gesucht — aus dem Projekt-Root starten. |
