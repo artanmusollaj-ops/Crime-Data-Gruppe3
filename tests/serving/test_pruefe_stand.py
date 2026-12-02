@@ -258,7 +258,7 @@ def test_clickhouse_steht_in_keiner_pruefung_mehr(tmp_path):
                ps.befund_clickhouse()]
     assert [b.ort for b in befunde].count("ClickHouse") == 1
     assert all(b.gut for b in befunde)
-    assert "docker compose up -d clickhouse" not in ps.bericht(RELEASE, befunde)
+    assert "up -d clickhouse" not in ps.bericht(RELEASE, befunde)
 
 
 def test_clickhouse_auf_dem_stand_ist_gruen():

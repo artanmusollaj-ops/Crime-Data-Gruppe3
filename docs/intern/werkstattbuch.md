@@ -733,7 +733,7 @@ starten, bekommt lokal zwei Dienste. Auf `srv01` ersetzt sie seit dem
 beide als Option:
 
 ```bash
-docker compose up -d                    # Elasticsearch, Kibana
+docker compose --profile analyse up -d --wait   # ClickHouse, Elasticsearch, Kibana (optional)
 python -m serving.load_elasticsearch     # das ganze Sternschema und rate_tract, zwölf Indizes
 python -m serving.build_kibana           # die Dashboards anlegen
 ```

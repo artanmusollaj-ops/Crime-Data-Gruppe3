@@ -768,7 +768,7 @@ def _mit_fenster() -> tuple[bk.Brett, ...]:
 # Gegen die laufenden Dienste
 # --------------------------------------------------------------------------
 #
-#     docker compose up -d
+#     docker compose --profile analyse up -d --wait
 #     python -m serving.load_elasticsearch && python -m serving.build_kibana
 #
 # Die Tafeln werden in einen eigenen Namensraum gelegt und danach weggeraeumt:

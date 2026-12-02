@@ -103,9 +103,10 @@ Wie der Aufbau zusammenhängt, steht in
 
 **Voraussetzungen:** Python 3.11 oder neuer, Git. Für die Dienste aus
 Abschnitt 4 zusätzlich Docker mit Compose (Docker Desktop oder Docker Engine)
-und mindestens **6 GB Arbeitsspeicher für Docker**: Elasticsearch, Kibana,
-ClickHouse, Prometheus und Grafana belegen zusammen rund 3,2 GiB, und
-Elasticsearch wird als Erstes beendet, wenn der Platz nicht reicht. Das Projekt
+und mindestens **6 GB Arbeitsspeicher für Docker**, wenn alle Dienste laufen:
+Elasticsearch, Kibana, ClickHouse, Prometheus und Grafana belegen zusammen rund
+3,2 GiB, und Elasticsearch wird als Erstes beendet, wenn der Platz nicht
+reicht. Alle Docker-Dienste sind optional. Das Projekt
 nicht in einen Sync-Ordner legen (`~/Documents`, OneDrive, iCloud Drive);
 Sync-Dienste beschädigen die virtuelle Umgebung und `.git/`.
 
@@ -342,13 +343,17 @@ durchgespielt worden, auf macOS mit Docker Desktop.
 ### 4.1 Die Analysedienste: ClickHouse, Elasticsearch, Kibana
 
 ```bash
-docker compose up -d --wait                 # startet die drei Dienste
+docker compose --profile analyse up -d --wait   # startet die drei Dienste
 python -m serving.load_elasticsearch        # das Sternschema und rate_tract, zwölf Indizes
 python -m serving.build_kibana              # sieben Dashboards
 python -m serving.load_clickhouse           # dieselben Tabellen in ClickHouse
 ```
 
-Die Lader lesen das aktive Release (Abschnitt 3.1) und brauchen zusammen
+Alle Docker-Dienste sind optional: Ein blosses `docker compose up -d` startet
+nichts. Die drei Analysedienste kommen mit dem Profil `analyse`, der
+Betriebsblick mit `betrieb` (4.2); beide lassen sich verbinden
+(`--profile analyse --profile betrieb`). Für das Dashboard braucht es keinen
+davon. Die Lader lesen das aktive Release (Abschnitt 3.1) und brauchen zusammen
 wenige Sekunden.
 
 | Dienst | Adresse |
@@ -374,8 +379,7 @@ docker compose --profile betrieb up -d --wait
 | Prometheus | <http://localhost:19090> |
 
 Lokal ohne Anmeldung und ohne Meldungen nach aussen; auf `srv01` meldet
-derselbe Stapel über Telegram. `--profile betrieb up` startet die Dienste aus
-4.1 mit.
+derselbe Stapel über Telegram.
 
 ### 4.3 Die Abbilder: Strecke und Jupyter
 
@@ -498,7 +502,7 @@ Kibana von dort aus über `srv01` erreichbar ist, steht in
 | `Kein erfolgreicher Detroit-Bronze-Lauf` beim Silver-Bau | Bronze fehlt oder kein Lauf trägt `status: SUCCESS`. Erst die Ingestion aus 3.2. |
 | `Nur NDJSON-Bestände aus der Zeit vor dem Zeitzonen-Fix` | Alte Detroit-Daten. Ihr Jahresfenster war in UTC gezogen statt in Detroiter Ortszeit und enthält Fälle aus dem falschen Jahr. Neu laden: `python -m detroit_pipeline.extract_detroit --mode full --years 2024`. |
 | `Kein aktives Release (releases/AKTUELL.json)` beim Dashboard oder einem Lader | Der lokale Lauf hat kein Release gebildet. `python -m orchestration.release erstellen`, künftig `run_all … --release` (Abschnitt 3.1). |
-| ClickHouse endet beim ersten Start mit `chown: … Read-only file system` | Ein älteres `docker-compose.yml` ohne `CLICKHOUSE_DO_NOT_CHOWN`. Aktuellen Stand holen und `docker compose up -d` neu. |
+| ClickHouse endet beim ersten Start mit `chown: … Read-only file system` | Ein älteres `docker-compose.yml` ohne `CLICKHOUSE_DO_NOT_CHOWN`. Aktuellen Stand holen und `docker compose --profile analyse up -d` neu. |
 | Elasticsearch ist plötzlich weg (`Exited (137)`) | Docker hat zu wenig Speicher; Docker Desktop auf mindestens 6 GB stellen (Abschnitt 2). |
 | `Address already in use` beim Dashboard | Port 8050 ist belegt: `--port 8051`. |
 | `Kein Release, es fehlt: serving/dataset=…` | Die Serving-Tabellen sind nicht gebaut. Ein Release ist der ganze Stand oder keiner: `python -m orchestration.run_all --ohne-ingestion`. |

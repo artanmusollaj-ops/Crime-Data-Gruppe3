@@ -327,7 +327,7 @@ def pruefe_clickhouse(klient: Klient, release_id: str) -> Befund:
             "WHERE database = currentDatabase() AND engine = 'View'"))
     except Exception as fehler:
         return Befund("ClickHouse", Urteil.FEHLT, str(fehler)[:90],
-                      "docker compose up -d clickhouse")
+                      "docker compose --profile analyse up -d clickhouse")
 
     fehlend = [z.name for z in ZIELE if z.name not in sichten]
     if fehlend:
@@ -351,7 +351,7 @@ def pruefe_elasticsearch(klient: Klient, release_id: str) -> Befund:
         aliase = klient.anfrage("GET", "/_alias")
     except Exception as fehler:
         return Befund("Elasticsearch", Urteil.FEHLT, str(fehler)[:90],
-                      "docker compose up -d elasticsearch")
+                      "docker compose --profile analyse up -d elasticsearch")
 
     zeigt_auf: dict[str, list[str]] = {}
     for index, eintrag in aliase.items():

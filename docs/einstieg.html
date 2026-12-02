@@ -220,10 +220,11 @@ LIMIT 10</pre><a class="knopf" href="https://duckdb.org/docs/stable/clients/cli/
   <p class="unter">Was in diesen Diensten liegt, ist aus dem Release abgeleitet
   und lässt sich jederzeit neu erzeugen. Keine Zahl der Abgabe hängt an ihnen,
   alle hängen am Release.</p>
-  <pre>docker compose up -d
+  <pre>python -m serving.dashboard
+# optional, Elasticsearch und Kibana:
+docker compose --profile analyse up -d --wait
 python -m serving.load_elasticsearch
-python -m serving.build_kibana
-python -m serving.dashboard</pre>
+python -m serving.build_kibana</pre>
   <p class="unter">Ob danach überall derselbe Stand geladen ist, sagt ein eigener
   Befehl. Diese Seite kann das <em>nicht</em> sagen: Sie ist eine Datei und
   weiss nicht, was gerade läuft. Ein festgeschriebenes „alles in Ordnung“ wäre

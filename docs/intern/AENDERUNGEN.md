@@ -113,6 +113,26 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 02.12.2026 · Lokal ist jeder Docker-Dienst optional (Branch `analysedienste-optional`)
+
+Entscheid Christian: ClickHouse, Elasticsearch und Kibana sollen lokal nur auf
+Verlangen starten. Sie stehen jetzt im Profil `analyse` von
+`docker-compose.yml`; ein blosses `docker compose up -d` startet nichts mehr.
+Der Betriebsblick bleibt im Profil `betrieb` und zieht die Analysedienste nicht
+mehr mit, beide lassen sich verbinden. Für das Dashboard braucht es keinen
+Docker-Dienst. Zusammen belegen alle rund 3,2 GiB; am 1.12.2026 hatte Docker
+Desktop Elasticsearch beendet, als alle zugleich liefen.
+
+Nachgezogen, wo der alte Aufruf stand: README (Abschnitte 2 und 4), die
+Startseite in der lokalen Fassung (`serving.build_einstieg`; das Dashboard
+zuerst, Elasticsearch und Kibana als optional), die Hinweise von
+`serving.pruefe_stand`, `tools/build_dashboardbilder.py`, das Werkstattbuch
+und ein Testkommentar. `test_die_entwicklungsfassung_bleibt_lauffaehig`
+verlangt jetzt, dass kein Dienst ohne Profil startet und das Profil `analyse`
+genau die drei Analysedienste trägt.
+
+Tests unverändert.
+
 ## 02.12.2026 · Das README führt durch die lokale Installation samt Docker und durch Google Cloud (Branch `readme-lokal-und-google-cloud`)
 
 Auftrag von Christian: Das README soll zeigen, wie man das Projekt installiert,
