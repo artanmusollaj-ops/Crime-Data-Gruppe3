@@ -113,6 +113,18 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 02.12.2026 · Das README zeigt, wie man ClickHouse abfragt (Branch `readme-clickhouse-play`)
+
+Beim Durchspielen der Installation (Christian): Unter der Adresse aus README 4.1,
+<http://localhost:18123>, steht nur „Ok.“; das ist die HTTP-Schnittstelle für
+Programme. Das README nennt jetzt die eingebaute Abfrageoberfläche `/play`, eine
+Beispielabfrage, den Client im Container (`docker compose exec clickhouse
+clickhouse-client`) und dass `load_clickhouse` die Tabellen unter dem Namen
+des Release anlegt und darüber Sichten mit den gewohnten Namen. Geprüft am
+lokalen ClickHouse: `/play` antwortet, `fact_offense` hat 346'176 Zeilen.
+
+Tests unverändert.
+
 ## 02.12.2026 · Die Befehlsblöcke im README lassen sich in der zsh kopieren (Branch `readme-ohne-kommentare-in-befehlen`)
 
 Beim Durchspielen der Installation (Christian) scheiterte der Block aus README
