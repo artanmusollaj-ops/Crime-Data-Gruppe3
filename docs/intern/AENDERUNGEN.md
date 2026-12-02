@@ -113,6 +113,24 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 02.12.2026 · Notebook 38 nimmt die Jahrgänge aus den Daten (Branch `deliktschwere-jahre-aus-daten`)
+
+Gemeldet von Christian beim Durchspielen der Installation: Mit einem Bestand nur
+für 2024 (`run_all --jahre 2024`) brach Notebook 38 mit `ZeroDivisionError` ab.
+Es legte die Jahrgänge 2021 bis 2026 fest und standardisierte den Index auf
+2021; ohne 2021 war die Summe der Einwohner null.
+
+Jetzt liest es die Jahrgänge aus `fact_offense` (`JAHRE`), und die Basis des
+Index ist das erste Jahr im Bestand. Beim vollen Bestand bleibt alles, wie es
+war: ausgeführt am lokalen Release vom 26.11.2026, Index-Basis 2021, Chicago
+2021 73,7 und gewichtet 7'677, Verhältnis 2021 1,50. Gegen einen Probebestand
+nur aus 2024 (die vier Gold-Tabellen, `fact_offense` gefiltert, mit
+`storage.analysesitzung.bestaetige` bestätigt) läuft es durch und ergibt für
+2024 dieselben Werte (gewichtet 8'454 und 11'155, Verhältnis 1,32); nur der
+Index steht dann auf 2024.
+
+Die Nachweise sind neu gebaut, weil `tests/test_nachweise.py` jede Änderung an
+einem Notebook bemerkt.
 ## 02.12.2026 · Das README startet die Strecke im Container mit dem ganzen Stand (Branch `readme-strecke-im-container`)
 
 Auf Christians Frage zum Befehl in README 4.3: `docker run … urban-crime` ohne
