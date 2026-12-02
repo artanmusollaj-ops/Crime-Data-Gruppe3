@@ -110,3 +110,27 @@ def test_eine_woche_mit_einem_vorlaeufigen_tag_ist_vorlaeufig(gleichmaessig):
     detroit, _ = _reihe(gleichmaessig, {"von": "2024-01-01", "bis": "2024-06-25"}, "detroit")
     assert detroit["vorlaeufig"][-1] is True
     assert not any(detroit["vorlaeufig"][:-2])
+
+
+# --------------------------------------------------------------------------
+# Dasselbe im Brett »Zeitverlauf« (1.12.2026)
+# --------------------------------------------------------------------------
+
+
+def test_im_zeitverlauf_sackt_die_angeschnittene_woche_nicht_ab(gleichmaessig):
+    s = gleichmaessig.zeitverlauf(gleichmaessig.auswahl(
+        {"stadt": "chicago", "von": "2024-01-01", "bis": "2024-06-25"}, "zeitverlauf"))
+    chicago = s["staedte"][0]
+    assert s["je_tag"] is True
+    assert chicago["tage"][-1] == 2 and chicago["jetzt_anzahl"][-1] == 10
+    assert set(chicago["jetzt"]) == {5.0}
+    assert set(chicago["index"]["werte"]) == {100.0}, "der Index folgt dem Mittel je Tag"
+
+
+def test_im_zeitverlauf_sind_die_letzten_tage_vorlaeufig(gleichmaessig):
+    s = gleichmaessig.zeitverlauf(gleichmaessig.auswahl(
+        {"stadt": "detroit", "von": "2024-06-01", "bis": "2024-07-15"}, "zeitverlauf"))
+    detroit = s["staedte"][0]
+    assert s["je_tag"] is False
+    assert sum(detroit["vorlaeufig"]) == zr.VORLAEUFIG_TAGE
+    assert detroit["jetzt"] == detroit["jetzt_anzahl"]

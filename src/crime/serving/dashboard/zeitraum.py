@@ -196,6 +196,14 @@ class Zeitraum:
             tage.append((t[1] - t[0]).days + 1 if t else 0)
         return tage
 
+    def tage_je_periode_vorjahr(self, stadt: str) -> list[int]:
+        """Wie ``tage_je_periode``, fuer dieselben Perioden ein Jahr frueher."""
+        tage = []
+        for von, bis in self.perioden:
+            t = self.mit_daten(stadt, vor_einem_jahr(von), vor_einem_jahr(bis))
+            tage.append((t[1] - t[0]).days + 1 if t else 0)
+        return tage
+
     def vorlaeufig(self, stadt: str) -> list[bool]:
         """Je Periode, ob sie in die letzten ``VORLAEUFIG_TAGE`` vor dem Datenende faellt."""
         f = self.fenster.get(stadt)
