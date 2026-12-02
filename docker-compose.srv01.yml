@@ -872,7 +872,11 @@ services:
       # merged die Konsole ohne GitHub-Schutzregeln, aber nur bei gruener CI
       # auf dem PR-Kopf. Muss mit dem Worker uebereinstimmen.
       ADMIN_GIT_SCHUTZ: entwicklung
-      ADMIN_GITHUB_REPOSITORY: artanmusollaj-ops/Crime-Data-Gruppe3
+      # Wohin die Konsole ihre Pull Requests stellt (ueber die GitHub-API; ein
+      # lokales git gibt es im Abbild nicht). Ein Neuaufbau aus einem Fork
+      # setzt hier sein eigenes Repository ueber die .env, sonst zielt er auf
+      # dieses und scheitert am Token. Muss mit dem Worker uebereinstimmen.
+      ADMIN_GITHUB_REPOSITORY: ${ADMIN_GITHUB_REPOSITORY:-artanmusollaj-ops/Crime-Data-Gruppe3}
       ADMIN_GITHUB_BASE: main
       # Hinter derselben Access-Anwendung wie alles unter urbancrime-*; die
       # Konsole prueft das Access-JWT selbst und nimmt den Benutzer daraus.
@@ -969,7 +973,7 @@ services:
       ADMIN_OBJECT_STORE: s3
       ADMIN_RELEASE_MODE: coupled
       ADMIN_GIT_SCHUTZ: entwicklung
-      ADMIN_GITHUB_REPOSITORY: artanmusollaj-ops/Crime-Data-Gruppe3
+      ADMIN_GITHUB_REPOSITORY: ${ADMIN_GITHUB_REPOSITORY:-artanmusollaj-ops/Crime-Data-Gruppe3}
       ADMIN_GITHUB_BASE: main
       ADMIN_GITHUB_TOKEN:
       # Die Zeitplaene der Konsole (in ihren Einstellungen, vorgabemaessig

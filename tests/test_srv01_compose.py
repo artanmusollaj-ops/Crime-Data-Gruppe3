@@ -1024,14 +1024,98 @@ def test_die_entwicklungsfassung_bleibt_lauffaehig():
         f"lokal startet ohne Profil {sorted(ohne_profil)} - jeder Dienst ist optional")
     analyse = {n for n, d in gelesen["services"].items()
                if "analyse" in str(d.get("profiles", ""))}
-    assert analyse == {"clickhouse", "elasticsearch", "kibana"}, (
-        "das Profil analyse traegt andere Dienste als die drei Analysedienste - "
-        "dann stimmt die Arbeitsteilung der beiden Dateien nicht"
+    # Seit dem 2.12.2026 mit ``laden``, das das Release hineinlaedt.
+    assert analyse == {"clickhouse", "elasticsearch", "kibana", "laden"}, (
+        "das Profil analyse traegt andere Dienste als die drei Analysedienste "
+        "und ihren Lader - dann stimmt die Arbeitsteilung der beiden Dateien nicht"
     )
     # Seit dem 30.11.2026 der Betriebsblick, nur auf Verlangen (Profil).
     betrieb = {n for n, d in gelesen["services"].items()
                if "betrieb" in str(d.get("profiles", ""))}
-    assert betrieb == {"start", "metriken", "grafana"}, betrieb
+    assert betrieb == {"start", "metriken", "grafana", "betriebsstand"}, betrieb
+
+
+# --------------------------------------------------------------------------
+# Lokal alles mit einem Aufruf (2.12.2026)
+# --------------------------------------------------------------------------
+# Gewuenscht von Christian: Analyse, Betriebsblick, Konsole und Worker mit
+# einem ``docker compose --profile alles up``. Die Einzelprofile bleiben.
+
+
+@pytest.fixture(scope="module")
+def lokal() -> dict:
+    """Mit dem vollen Leser: Die lokale Datei fuehrt das Abbild und die
+    Konsolenumgebung als YAML-Anker (``<<: *abbild``), und ``lade`` loest
+    Zusammenfuehrungen nicht auf."""
+    import yaml
+
+    return yaml.safe_load(ENTWICKLUNG.read_text(encoding="utf-8"))["services"]
+
+
+def test_das_profil_alles_startet_alles_ausser_der_strecke(lokal):
+    """Die Strecke dauert und braucht den Census-Schluessel; sie laeuft auf
+    Verlangen (``docker compose run --rm strecke``), nicht mit jedem Start."""
+    ohne = {n for n, d in lokal.items() if "alles" not in d.get("profiles", [])}
+    assert ohne == {"strecke"}, ohne
+
+
+def test_jedes_profil_ausser_alles_ist_ein_teil(lokal):
+    """Wer nur einen Teil will, bekommt ihn ohne den Rest."""
+    profile = {p for d in lokal.values() for p in d.get("profiles", [])}
+    assert profile == {"analyse", "betrieb", "konsole", "strecke", "alles"}, profile
+    konsole = {n for n, d in lokal.items() if "konsole" in d.get("profiles", [])}
+    assert konsole == {"konsole-init", "konsole", "worker"}, konsole
+
+
+def test_lokal_arbeitet_jedes_abbild_auf_der_platte(lokal):
+    """Die lokale .env darf auf s3 zeigen (sie tut es auf Christians Rechner);
+    ein lokaler Container schreibt trotzdem nie in den gemeinsamen Eimer."""
+    eigene = {n: d for n, d in lokal.items() if d.get("image", "").startswith("urban-crime")}
+    assert set(eigene) == {"laden", "betriebsstand", "konsole-init", "konsole", "worker", "strecke"}
+    for name, dienst in eigene.items():
+        assert dienst["environment"].get("STORAGE_BACKEND") == "local", name
+        assert "env_file" not in dienst, f"{name}: die ganze .env kaeme mit, samt S3-Zugang"
+        assert "build" in dienst, f"{name}: ohne build fehlt das Abbild, wenn nur dieser Teil startet"
+
+
+def test_die_lokale_konsole_braucht_kein_github(lokal):
+    """Mit ``coupled`` (der Vorgabe) scheiterte jede Freigabe an
+    "ADMIN_GITHUB_REPOSITORY als owner/repo konfigurieren"."""
+    for name in ("konsole-init", "konsole", "worker"):
+        umgebung = lokal[name]["environment"]
+        assert umgebung["ADMIN_RELEASE_MODE"] == "separate", name
+        assert umgebung["ADMIN_OBJECT_STORE"] == "local", name
+        assert not any(k.startswith("ADMIN_GITHUB") for k in umgebung), name
+        quellen = {mount_info(v)[1]: mount_info(v)[0] for v in lokal[name]["volumes"]}
+        assert quellen == {"/app/data-konsole": "./data-konsole"}, (
+            f"{name}: {quellen} - Konsole, Worker und Einrichtung teilen genau einen "
+            "Bestand, und der ist nicht data/ (enable-managed sperrt ihn)")
+
+
+def test_die_lokale_konsole_haengt_nur_an_127_0_0_1(lokal):
+    """Im Container bindet sie an 0.0.0.0, sonst erreicht Dockers Weiterleitung
+    sie nicht. Nach aussen darf das nicht durchschlagen."""
+    dienst = lokal["konsole"]
+    befehl = [str(x) for x in dienst["command"]]
+    assert befehl[befehl.index("--bind") + 1] == "0.0.0.0"
+    port = befehl[befehl.index("--port") + 1]
+    assert [str(p) for p in dienst["ports"]] == [f"127.0.0.1:{port}:{port}"], (
+        "innen und aussen derselbe Port: Die Konsole druckt ihren Link mit dem inneren")
+    assert port != "8765", "8765 gehoert der Konsole ohne Docker; beide sollen nebeneinander laufen"
+
+
+def test_der_bestand_der_konsole_kommt_nicht_ins_abbild():
+    zeilen = (PROJECT_ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "data-konsole/" in zeilen
+
+
+def test_konsole_und_worker_zielen_auf_dasselbe_repository(beschreibung):
+    """Ueberschreibbar fuer einen Neuaufbau aus einem Fork, und in beiden gleich:
+    Die Konsole reiht ein, der Worker oeffnet den Pull Request."""
+    dienste = beschreibung["services"]
+    ziel = {n: dienste[n]["environment"]["ADMIN_GITHUB_REPOSITORY"] for n in ("admin", "worker")}
+    assert len(set(ziel.values())) == 1, ziel
+    assert ziel["admin"].startswith("${ADMIN_GITHUB_REPOSITORY:-"), ziel
 
 
 def test_clickhouse_startet_auch_auf_einem_frischen_volume():

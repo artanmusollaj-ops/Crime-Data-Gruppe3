@@ -341,8 +341,15 @@ def create_app(store=None, *, operator=None, token=None, config=None):
     return app
 
 
-def make_server(store, operator, token, port=8765):
-    """Compatibility entry for the local CLI; production uses Gunicorn."""
+def make_server(store, operator, token, port=8765, host="127.0.0.1"):
+    """Compatibility entry for the local CLI; production uses Gunicorn.
+
+    ``host`` stays 127.0.0.1 on a workstation. Only inside the local container
+    (docker-compose.yml, service ``konsole``) it is 0.0.0.0, because Docker's
+    port forwarding cannot reach a server bound to the container's loopback;
+    the published port is bound to the host's 127.0.0.1 there. The Host check
+    in ``auth.install_auth`` still admits only localhost and 127.0.0.1.
+    """
     from werkzeug.serving import make_server as wsgi_server, WSGIRequestHandler
 
     class QuietHandler(WSGIRequestHandler):
@@ -350,4 +357,4 @@ def make_server(store, operator, token, port=8765):
             pass
 
     app = create_app(store, operator=operator, token=token, config={"ADMIN_AUTH": "local"})
-    return wsgi_server("127.0.0.1", port, app, threaded=True, request_handler=QuietHandler)
+    return wsgi_server(host, port, app, threaded=True, request_handler=QuietHandler)

@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'694** |
+| Tests | **3'702** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,69 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 02.12.2026 · Lokal startet ein Aufruf alle Docker-Dienste samt Konsole (Branch `lokal-alles-in-einem-compose`)
+
+Gewünscht von Christian: Abschnitt 4 des README war zu verzweigt – drei
+Profile oder Abbilder, sechs Python-Befehle zum Laden und eine Konsole, die
+nur ohne Docker lief. Jetzt startet
+
+```bash
+docker compose --profile alles up -d --build --wait
+```
+
+ClickHouse, Elasticsearch, Kibana, Prometheus, Grafana und die
+Engineering-Konsole mit ihrem Worker. Neu in `docker-compose.yml`, alle aus dem
+Abbild der Strecke, das Compose selbst baut:
+
+- `laden` lädt das aktive Release nach Elasticsearch, Kibana und ClickHouse,
+  sobald die drei gesund sind,
+- `betriebsstand` schreibt den Betriebsstand für Grafana,
+- `konsole-init`, `konsole` und `worker`: die Konsole auf
+  `127.0.0.1:18765`, mit eigenem Bestand in `data-konsole/`,
+- `strecke` (nur eigenes Profil): `docker compose run --rm strecke` ersetzt
+  den langen `docker run` aus 4.3.
+
+Der Entscheid vom Morgen bleibt: Ohne Profil startet nichts, und `analyse`,
+`betrieb` und das neue `konsole` gehen weiter einzeln. Jeder lokale Container
+arbeitet mit `STORAGE_BACKEND=local` und liest aus der `.env` nur den Census-
+und den Socrata-Schlüssel – auch auf einem Rechner, dessen `.env` auf den
+gemeinsamen Eimer zeigt. Der bisherige `docker run --env-file .env` hätte dort
+nach SeaweedFS publiziert.
+
+**Ein Fehler im README nebenbei.** 4.4 startete die Konsole ohne
+`ADMIN_RELEASE_MODE`; die Vorgabe `coupled` verlangt für jede Freigabe einen
+Pull Request, und die scheiterte lokal an „ADMIN_GITHUB_REPOSITORY als
+owner/repo konfigurieren“. Container und README setzen jetzt `separate`.
+
+**Wohin die Konsole committet** (Frage von Christian): lokal nirgends. Auf
+`srv01` stellt der Worker jede Freigabe über die GitHub-API als Pull Request in
+`ADMIN_GITHUB_REPOSITORY`, mit dem Token aus der `.env`. Das Repository stand
+fest in `docker-compose.srv01.yml`; ein Neuaufbau aus einem Fork hätte Artans
+Repository angesprochen. Es ist jetzt über die `.env` überschreibbar, die
+Vorgabe ist dieselbe. In der `.env` auf `srv01` ist die Variable nicht gesetzt,
+der Betrieb ändert sich nicht.
+
+Für den Container braucht `platform_admin serve` die Option `--bind`: Der
+Server band fest an 127.0.0.1, und Dockers Weiterleitung erreicht die Loopback
+des Containers nicht. Ohne Option bleibt es bei 127.0.0.1; nach aussen hängt
+der Port auch im Container an 127.0.0.1, und die Konsole nimmt weiter nur
+localhost als Host an. `.dockerignore` schliesst `data-konsole/` aus.
+
+Durchgespielt am 2.12.2026 auf macOS: Profil `konsole` gebaut und gestartet
+(Link im Log, ohne Token 401, mit Token der Zustand), ein zweiter Start meldet
+`already_managed`, `betriebsstand` schreibt 67 Messwerte, `strecke` meldet
+`Modus: local`. **`laden` ist nicht gegen eigene Analysedienste gelaufen:**
+Auf dem Rechner lief zugleich der Stapel aus Christians Testklon, und für einen
+zweiten fehlte Docker der Speicher. Geprüft ist nur, dass `laden` die
+Dienstnamen anspricht.
+
+Nachgezogen: README (2 und 4), die Startseite in der lokalen Fassung, Code-Referenz,
+`storage-architektur.md` und das Werkstattbuch. Neue Wächter in
+`tests/test_srv01_compose.py` (sieben) und `tests/platform_admin/test_control_plane.py`
+(einer).
+
+Tests: 3'694 → 3'702.
 
 ## 02.12.2026 · Notebook 38 nimmt die Jahrgänge aus den Daten (Branch `deliktschwere-jahre-aus-daten`)
 
