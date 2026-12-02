@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'702** |
+| Tests | **3'706** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,38 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 03.12.2026 · `laden` verträgt einen zweiten Start, und lokal wartet `compose wait` statt `--wait` (Branch `laden-ein-zweites-mal`)
+
+Die Probe, die in #364 offen blieb: das Profil `alles` komplett, mit `laden`
+gegen die eigenen Analysedienste. Zwei Befunde, beide aus #364.
+
+**`laden` scheiterte bei jedem Start nach dem ersten.** Der Indexname in
+Elasticsearch hängt am Release, und ein zweites `PUT` darauf beantwortet
+Elasticsearch mit 400 „resource_already_exists_exception“. Auf `srv01` kam das
+nie vor, weil jeder Lauf ein neues Release bringt; lokal startet `laden` mit
+jedem `up`. Jetzt prüft `load_elasticsearch.lade` einen Index, der schon hinter
+dem Alias steht, nur nach (derselbe Abgleich wie nach dem Laden). Einen Index
+ohne Alias, den Rest eines gescheiterten Laufs, baut es neu. Das Testdoppel
+überschrieb einen bestehenden Index bisher still und verbarg den Fehler; es
+antwortet jetzt wie Elasticsearch. ClickHouse (`CREATE OR REPLACE`) und Kibana
+vertrugen den zweiten Lauf schon.
+
+**`up --wait` meldet jeden Einmallauf als Fehler.** Mit Compose 5.6.1 endete
+`docker compose --profile alles up -d --wait` mit Code 1, sobald
+`betriebsstand` fertig war, auch mit Exit 0, und wartete nicht auf `laden`.
+Seit #364 trägt jedes lokale Profil einen Einmallauf. Die Anleitungen nehmen
+jetzt `up -d` und danach `docker compose wait laden`, das wartet und den
+Exit-Code weitergibt (geprüft mit Exit 3). Nachgezogen: README 4,
+`docker-compose.yml`, die lokale Startseite, `storage-architektur.md`,
+Werkstattbuch, `tools/build_dashboardbilder.py`. Ein Wächter verbietet
+`--profile … --wait` an diesen Stellen.
+
+Gemessen am 3.12.2026: `alles` gestartet, `laden` zweimal, beim zweiten
+„stand schon, nachgeprüft“ für alle zwölf Indizes, 7 Dashboards, 5
+ClickHouse-Tabellen, Exit 0.
+
+Tests: 3'702 → 3'706.
 
 ## 02.12.2026 · Lokal startet ein Aufruf alle Docker-Dienste samt Konsole (Branch `lokal-alles-in-einem-compose`)
 

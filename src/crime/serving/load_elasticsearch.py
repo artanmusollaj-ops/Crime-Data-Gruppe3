@@ -820,24 +820,48 @@ def lade(klient: Klient, kennung: str, parquet: Path, *,
     liste = felder(parquet, index.name)
     pruefe_zeitgenauigkeit(parquet, liste)
 
+    # **Ein zweiter Lauf fuer dasselbe Release** (3.12.2026). Der Indexname
+    # haengt am Release, und ein zweites ``PUT`` darauf beantwortet
+    # Elasticsearch mit 400 "resource_already_exists_exception". Auf srv01
+    # kam das nie vor, weil jeder Lauf ein neues Release bringt; lokal startet
+    # der Dienst ``laden`` (docker-compose.yml) aber mit jedem ``up``. Steht der
+    # Index schon hinter dem Alias, wird er nur nachgeprueft - derselbe
+    # Abgleich wie nach dem Laden. Liegt er ohne Alias da, ist er der Rest
+    # eines gescheiterten Laufs und wird neu gebaut: Sein Befund steht im
+    # Protokoll jenes Laufs, und ohne Loeschen liesse sich nie wieder laden.
+    alle = klient.anfrage("GET", "/_alias")
+    if ziel in alle:
+        if bestehende_aliase(alle, index.name) == [ziel]:
+            erwartet = _pruefe(klient, ziel, parquet, index)
+            return {"release_id": kennung, "index": ziel, "felder": len(liste),
+                    "alias_vorher": [ziel], "unveraendert": True,
+                    **{k: erwartet[k] for k in ("zeilen", "schluessel")}}
+        klient.anfrage("DELETE", f"/{ziel}")
+
     klient.anfrage("PUT", f"/{ziel}", mapping(liste, index))
     schreibe(klient, ziel, parquet, index)
     # Ohne das zaehlt der naechste Aufruf einen Index, der die neuen
     # Dokumente noch nicht kennt.
     klient.anfrage("POST", f"/{ziel}/_refresh")
 
-    gefunden = abgleich_elasticsearch(klient, ziel, index)
-    erwartet = abgleich_release(parquet, index)
-    for seite in (erwartet, gefunden):
-        seite["verteilung"] = _ordne([tuple(z) for z in seite["verteilung"]])
-    vergleiche(erwartet, gefunden, index)   # wirft, bevor etwas sichtbar wird
+    erwartet = _pruefe(klient, ziel, parquet, index)   # wirft, bevor etwas sichtbar wird
 
     vorher = bestehende_aliase(klient.anfrage("GET", "/_alias"), index.name)
     klient.anfrage("POST", "/_aliases",
                    alias_umlegen(index.name, ziel, vorher))
     return {"release_id": kennung, "index": ziel, "felder": len(liste),
-            "alias_vorher": vorher,
+            "alias_vorher": vorher, "unveraendert": False,
             **{k: erwartet[k] for k in ("zeilen", "schluessel")}}
+
+
+def _pruefe(klient: Klient, ziel: str, parquet: Path, index: Index) -> dict[str, Any]:
+    """Der Abgleich Index gegen Release; wirft bei der ersten Abweichung."""
+    gefunden = abgleich_elasticsearch(klient, ziel, index)
+    erwartet = abgleich_release(parquet, index)
+    for seite in (erwartet, gefunden):
+        seite["verteilung"] = _ordne([tuple(z) for z in seite["verteilung"]])
+    vergleiche(erwartet, gefunden, index)
+    return erwartet
 
 
 def kommandozeile() -> argparse.ArgumentParser:
@@ -895,7 +919,8 @@ def main(argv: list[str] | None = None) -> int:
         for index in INDIZES:
             ergebnis = lade(klient, kennung, quelle(verzeichnis, index), index=index)
             print(f"{ergebnis['index']:<40} {ergebnis['zeilen']:>9,} Zeilen, "
-                  f"{ergebnis['felder']} Felder")
+                  f"{ergebnis['felder']} Felder"
+                  + (", stand schon, nachgeprueft" if ergebnis["unveraendert"] else ""))
         return 0
 
 

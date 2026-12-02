@@ -101,9 +101,8 @@ def main(argv: list[str] | None = None) -> int:
     if not erreichbar(args.url):
         raise SystemExit(
             f"Kibana antwortet unter {args.url} nicht mit 'available'.\n"
-            f"  docker compose --profile analyse up -d --wait\n"
-            f"  python -m serving.load_elasticsearch\n"
-            f"  python -m serving.build_kibana")
+            f"  docker compose --profile analyse up -d --build\n"
+            f"  docker compose wait laden")
 
     exe = browser()
     for brett in BRETTER:

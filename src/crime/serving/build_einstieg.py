@@ -365,7 +365,7 @@ def dienste(fassung: str = "lokal",
      + (" <strong>Anmeldung:</strong> Wer bei Cloudflare Access angemeldet "
         "ist, ist es auch in Grafana, als Betrachter." if server else
         " <strong>Von Hand zu starten:</strong> <code>docker compose "
-        "--profile betrieb up -d --build --wait</code>; den Betriebsstand "
+        "--profile betrieb up -d --build</code>; den Betriebsstand "
         "schreibt dabei der Dienst <code>betriebsstand</code>."),
      None, None),
     )
@@ -968,7 +968,8 @@ def seite(kennung: str, manifest: dict, mass: dict,
         # zusammen und laedt das Release gleich mit (Dienst laden).
         aufbauen = ("python -m serving.dashboard\n"
                     "# optional, alle Docker-Dienste samt Laden:\n"
-                    "docker compose --profile alles up -d --build --wait")
+                    "docker compose --profile alles up -d --build\n"
+                    "docker compose wait laden")
         pruefen = "python -m serving.pruefe_stand"
     else:
         compose = werte["STAPEL_COMPOSE"]

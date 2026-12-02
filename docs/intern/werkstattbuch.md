@@ -733,7 +733,8 @@ starten, bekommt lokal zwei Dienste. Auf `srv01` ersetzt sie seit dem
 beide als Option:
 
 ```bash
-docker compose --profile analyse up -d --build --wait   # ClickHouse, Elasticsearch, Kibana (optional), samt Laden
+docker compose --profile analyse up -d --build   # ClickHouse, Elasticsearch, Kibana (optional), samt Laden
+docker compose wait laden                        # bis das Laden fertig ist; nicht --wait, das scheitert an Einmallaeufen
 docker compose run --rm laden            # nach einem neuen Release: Sternschema und rate_tract in zwölf Indizes, Dashboards, ClickHouse
 ```
 

@@ -3,7 +3,14 @@
 # **Alles auf einmal** (seit 2.12.2026, Wunsch Christian):
 #
 #     export GIT_COMMIT=$(git rev-parse HEAD)
-#     docker compose --profile alles up -d --build --wait
+#     docker compose --profile alles up -d --build
+#     docker compose wait laden
+#
+# **Ohne ``--wait``.** Compose wertet dort jeden beendeten Einmallauf
+# (``laden``, ``betriebsstand``, ``konsole-init``) als Fehler, auch mit Code 0,
+# und kehrt zurueck, bevor ``laden`` fertig ist (gemessen am 3.12.2026 mit
+# Compose 5.6.1). ``docker compose wait laden`` wartet und gibt dessen
+# Exit-Code weiter.
 #
 # Das startet die Analysedienste samt Laden, den Betriebsblick und die
 # Engineering-Konsole mit ihrem Worker. Den Link der Konsole mit Token zeigt

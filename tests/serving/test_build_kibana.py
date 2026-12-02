@@ -768,8 +768,10 @@ def _mit_fenster() -> tuple[bk.Brett, ...]:
 # Gegen die laufenden Dienste
 # --------------------------------------------------------------------------
 #
-#     docker compose --profile analyse up -d --wait
-#     python -m serving.load_elasticsearch && python -m serving.build_kibana
+#     docker compose --profile analyse up -d && docker compose wait laden
+#
+# (``laden`` fuellt Elasticsearch und legt die Dashboards an; ohne Docker fuer
+# die Lader: ``python -m serving.load_elasticsearch && python -m serving.build_kibana``.)
 #
 # Die Tafeln werden in einen eigenen Namensraum gelegt und danach weggeraeumt:
 # Ein Test, der in die Kennungen des echten Standes greift, ueberschreibt ihn.
