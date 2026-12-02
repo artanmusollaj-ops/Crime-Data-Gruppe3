@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'587 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'591 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'702 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'706 |
 
 ---
 
@@ -400,7 +400,8 @@ Aufruf:
 
 ```bash
 export GIT_COMMIT=$(git rev-parse HEAD)
-docker compose --profile alles up -d --build --wait
+docker compose --profile alles up -d --build
+docker compose wait laden
 ```
 
 Das baut beim ersten Mal das Abbild der Strecke (rund anderthalb Minuten) und
@@ -411,9 +412,15 @@ Betriebsstand für Grafana (`betriebsstand`). `GIT_COMMIT` landet in den
 Manifesten; im Abbild gibt es kein `.git/`, aus dem die Strecke ihn sonst
 liest.
 
+`up -d` kehrt zurück, sobald alles läuft; `wait laden` wartet, bis das Laden
+fertig ist, und endet mit dessen Exit-Code. **Nicht `--wait` verwenden:**
+Compose wertet dort jeden beendeten Einmallauf als Fehler, auch einen
+erfolgreichen, und wartet nicht auf `laden`.
+
 Gebraucht wird ein Release unter `data/releases`, entweder aus Abschnitt 3.1
 oder aus der Strecke im Container (4.3). Fehlt es, endet `laden` mit einem
-Fehler und `--wait` meldet ihn.
+Fehler. Steht das Release schon in Elasticsearch, prüft `laden` die Indizes
+nur nach; jeder weitere Start lädt also nicht von vorn.
 
 | Dienst | Adresse |
 | --- | --- |
@@ -430,7 +437,7 @@ Anmeldung. Anhalten und wieder starten:
 
 ```bash
 docker compose --profile alles stop
-docker compose --profile alles up -d --wait
+docker compose --profile alles up -d
 ```
 
 `down` statt `stop` entfernt die Container; die Daten in den benannten Volumes
@@ -455,7 +462,7 @@ Statt `alles` ein einzelnes Profil:
 | `strecke` | die Pipeline als Einmallauf (4.3), nicht Teil von `alles` |
 
 Profile lassen sich verbinden, etwa
-`docker compose --profile analyse --profile konsole up -d --wait`. Nach einem
+`docker compose --profile analyse --profile konsole up -d`. Nach einem
 neuen Release die Analysedienste neu laden, den Betriebsstand neu schreiben:
 
 ```bash
@@ -659,14 +666,14 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'702 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'706 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.
 
 GitHub Actions führt die Suite auf jedem Pull Request unter Linux mit Python
 3.11 aus, auf `main` zusätzlich unter Windows mit 3.13. Im Linux-CI-Lauf
-werden hochgerechnet **3'502 der 3'587 Tests** des Standardlaufs ausgeführt
+werden hochgerechnet **3'506 der 3'591 Tests** des Standardlaufs ausgeführt
 (am PR-Lauf zu bestätigen, nicht gemessen); der Rest braucht gebaute Daten,
 die nicht versioniert sind. Montags fährt der Workflow `datenlauf.yml` die
 ganze Strecke mit echten Daten und führt die Notebooks aus, die Zahlen

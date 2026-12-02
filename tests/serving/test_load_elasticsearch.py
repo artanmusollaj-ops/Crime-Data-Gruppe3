@@ -91,8 +91,20 @@ class FalscherDienst:
         nackt = pfad.split("?")[0]
         if methode == "PUT":
             name = nackt.strip("/")
+            if name in self.indizes:
+                # Wie Elasticsearch: HTTP 400, kein stilles Ueberschreiben.
+                # Das Doppel tat es bis zum 3.12.2026 und verbarg so, dass
+                # ein zweiter Lauf fuer dasselbe Release scheiterte.
+                raise LadeFehler(f"PUT /{name} -> HTTP 400: "
+                                 "resource_already_exists_exception")
             self.indizes[name] = {}
             self.abbildungen[name] = koerper or {}
+            return {"acknowledged": True}
+        if methode == "DELETE":
+            name = nackt.strip("/")
+            del self.indizes[name]
+            self.abbildungen.pop(name, None)
+            self.aliase.pop(name, None)
             return {"acknowledged": True}
         if nackt.endswith("/_refresh"):
             return {"_shards": {"failed": 0}}
@@ -353,6 +365,51 @@ def test_der_gute_fall_legt_den_alias_zuletzt_um(tmp_path):
     # Die Reihenfolge ist die Zusage: Erst wenn geprueft ist, wird sichtbar.
     assert dienst.pfade.index(f"POST /{ziel}/_refresh") < dienst.pfade.index(
         "POST /_aliases")
+
+
+def test_ein_zweiter_lauf_fuer_dasselbe_release_prueft_nur_nach(tmp_path):
+    """Lokal laeuft ``laden`` mit jedem ``docker compose up`` (3.12.2026).
+
+    Der erste Versuch scheiterte am zweiten ``PUT`` mit HTTP 400.
+    """
+    dienst = FalscherDienst()
+    parquet = beispiel(tmp_path)
+    le.lade(dienst, "2026-09-21T12-55-05Z", parquet, index=FAKT)
+    vorher = len(dienst.pfade)
+
+    zweiter = le.lade(dienst, "2026-09-21T12-55-05Z", parquet, index=FAKT)
+
+    assert zweiter["unveraendert"] is True and zweiter["zeilen"] == 3
+    neu = dienst.pfade[vorher:]
+    assert not [p for p in neu if p.startswith(("PUT", "DELETE", "POST /_aliases"))], neu
+    assert dienst.aliase["fact_offense-20260921t125505z"] == {"fact_offense"}
+
+
+def test_auch_der_zweite_lauf_prueft_den_bestand(tmp_path):
+    """Nachpruefen heisst pruefen: Fehlt im Index eine Zeile, faellt er."""
+    dienst = FalscherDienst()
+    parquet = beispiel(tmp_path)
+    le.lade(dienst, "2026-09-21T12-55-05Z", parquet, index=FAKT)
+    ziel = "fact_offense-20260921t125505z"
+    dienst.indizes[ziel].pop(next(iter(dienst.indizes[ziel])))
+
+    with pytest.raises(LadeFehler, match="zeilen"):
+        le.lade(dienst, "2026-09-21T12-55-05Z", parquet, index=FAKT)
+
+
+def test_ein_liegengebliebener_index_ohne_alias_wird_neu_gebaut(tmp_path):
+    """Der Rest eines gescheiterten Laufs darf das naechste Laden nicht sperren."""
+    dienst = FalscherDienst()
+    dienst.aliase["alter-stand"] = {"fact_offense"}
+    ziel = "fact_offense-20260921t125505z"
+    dienst.indizes[ziel] = {"halb": {"offense_id": "halb"}}
+
+    ergebnis = le.lade(dienst, "2026-09-21T12-55-05Z", beispiel(tmp_path), index=FAKT)
+
+    assert ergebnis["unveraendert"] is False and ergebnis["zeilen"] == 3
+    assert f"DELETE /{ziel}" in dienst.pfade
+    assert dienst.aliase[ziel] == {"fact_offense"}
+    assert dienst.aliase["alter-stand"] == set()
 
 
 def test_ohne_auffrischen_wuerde_zu_frueh_gezaehlt(tmp_path):

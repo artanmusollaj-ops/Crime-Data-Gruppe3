@@ -508,7 +508,7 @@ Profil `betrieb` von `docker-compose.yml`, ohne Alertmanager, ohne
 node-exporter und ohne Anmeldung, an `127.0.0.1` gebunden:
 
 ```bash
-docker compose --profile betrieb up -d --build --wait
+docker compose --profile betrieb up -d --build
 # Grafana: http://localhost:13000 · Prometheus: http://localhost:19090
 ```
 

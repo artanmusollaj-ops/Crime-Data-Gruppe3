@@ -1417,3 +1417,19 @@ def test_die_pipeline_haelt_den_analysebestand_fuer_jupyter(dienste):
     assert umgebung["STORAGE_BACKEND"] == "s3"
     assert str(umgebung["STORAGE_ANALYSEBESTAND_LOKAL"]).lower() == "true"
     assert dienste["jupyter"]["environment"]["CRIME_ANALYSIS_ROOT"].endswith("/app/data}")
+
+
+def test_kein_lokaler_profilaufruf_verlangt_wait():
+    """Jedes lokale Profil traegt seit dem 2.12.2026 einen Einmallauf.
+
+    ``up --wait`` wertet einen beendeten Einmallauf als Fehler, auch mit
+    Code 0, und wartet nicht auf ``laden`` (gemessen am 3.12.2026, Compose
+    5.6.1). Die Anleitungen nehmen deshalb ``docker compose wait laden``.
+    """
+    orte = ["README.md", "docker-compose.yml", "src/crime/serving/build_einstieg.py",
+            "docs/storage-architektur.md", "docs/intern/werkstattbuch.md",
+            "tools/build_dashboardbilder.py"]
+    falsch = [f"{ort}: {zeile.strip()}" for ort in orte
+              for zeile in (PROJECT_ROOT / ort).read_text(encoding="utf-8").splitlines()
+              if "--profile" in zeile and "--wait" in zeile]
+    assert not falsch, falsch
