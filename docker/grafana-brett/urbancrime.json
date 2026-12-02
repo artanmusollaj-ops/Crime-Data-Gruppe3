@@ -465,6 +465,11 @@
               "job": true,
               "instance": true,
               "__name__": true
+            },
+            "renameByName": {
+              "gruppe": "Gruppe",
+              "name": "Stufe",
+              "Value": "Exitcode"
             }
           }
         }
@@ -477,7 +482,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "format": "table"
         }
       ]
     },
@@ -637,6 +643,10 @@
               "job": true,
               "instance": true,
               "__name__": true
+            },
+            "renameByName": {
+              "tabelle": "Tabelle",
+              "Value": "Zeilen"
             }
           }
         }
@@ -649,7 +659,8 @@
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          }
+          },
+          "format": "table"
         }
       ]
     },

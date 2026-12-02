@@ -162,6 +162,18 @@ def test_kein_panel_zeigt_ein_beim_schreiben_gerechnetes_alter(panels):
         assert "_alter_sekunden" not in expr, f"{titel}: {expr}"
 
 
+def test_jede_tabelle_fragt_im_tabellenformat(panels):
+    """Sonst zeigt Grafana je Zeitreihe einen eigenen Rahmen und eine Auswahl.
+
+    Am 2.12.2026 im neuen Grafana gesehen: »Exitcode je Stufe« und »Zeilen je
+    gebauter Tabelle« zeigten den rohen Reihennamen statt Spalten, weil ihre
+    Abfrage ohne ``format: table`` lief. Das Drift-Panel daneben hatte es.
+    """
+    ohne = [p["title"] for p in panels if p.get("type") == "table"
+            for z in p.get("targets", []) if z.get("format") != "table"]
+    assert not ohne, f"Tabellen ohne format: table: {ohne}"
+
+
 def test_das_brett_traegt_eine_feste_kennung_und_ist_nicht_bearbeitbar(brett):
     """Beides haengt an der Provisionierung.
 

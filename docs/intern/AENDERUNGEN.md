@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'689** |
+| Tests | **3'690** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,22 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 02.12.2026 · Zwei Tabellen im Grafana-Brett zeigen Spalten statt Reihennamen (Branch `grafana-tabellen-als-tabelle`)
+
+Beim ersten Blick auf das neue Grafana unter `urbancrime-grafana.datenwerft.ch`
+(Anmeldung über Access funktioniert) zeigten »Exitcode je Stufe« und »Zeilen je
+gebauter Tabelle« den rohen Reihennamen und eine Auswahl statt einer Tabelle:
+Ihre Abfrage lief ohne `format: table`, Grafana legte je Zeitreihe einen eigenen
+Rahmen an. Das Drift-Panel daneben hatte das Format. Beide fragen jetzt als
+Tabelle und benennen die Spalten (Gruppe, Stufe, Exitcode; Tabelle, Zeilen).
+Am lokalen Grafana geprüft. Ein Wächter verlangt `format: table` für jedes
+Tabellen-Panel.
+
+Das Brett liest Grafana aus dem Repository; auf `srv01` genügt `git pull`, ein
+neues Abbild braucht es nicht.
+
+Tests 3'690 (+1), Standardauswahl 3'576.
 
 ## 01.12.2026 · Auch der Zeitverlauf zeigt Wochen und Monate je Tag (Branch `zeitverlauf-je-tag`)
 
