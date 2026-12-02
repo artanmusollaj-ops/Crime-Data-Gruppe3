@@ -438,3 +438,19 @@ def test_die_beispielabfrage_im_readme_ergibt_die_raten_der_tabelle(readme):
     finally:
         verbindung.close()
     assert gefunden == erwartet
+
+
+def test_kein_befehlsblock_im_readme_traegt_einen_kommentar(readme):
+    """Die zsh, auf macOS die Vorgabe, nimmt ``#`` interaktiv als Argument.
+
+    Am 2.12.2026 beim Durchspielen der Installation (Christian): Ein Block aus
+    README 4.1 mit Kommentaren hinter den Befehlen, so kopiert, endete vier Mal
+    mit *unrecognized arguments: # ...* und einmal mit *no such service: #*.
+    Erklaerungen gehoeren in den Text neben den Block.
+    """
+    funde = []
+    for block in re.finditer(r"```(?:bash|sh|zsh|shell)\n(.*?)```", readme, re.S):
+        zeile = readme[:block.start()].count("\n") + 1
+        funde += [f"Zeile {zeile}: {z.strip()}" for z in block.group(1).splitlines()
+                  if "#" in z and not z.lstrip().startswith("#!")]
+    assert not funde, "Kommentar in einem Befehlsblock:\n  " + "\n  ".join(funde)

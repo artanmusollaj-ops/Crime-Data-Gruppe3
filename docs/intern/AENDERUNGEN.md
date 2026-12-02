@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'692** |
+| Tests | **3'693** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,24 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 02.12.2026 · Die Befehlsblöcke im README lassen sich in der zsh kopieren (Branch `readme-ohne-kommentare-in-befehlen`)
+
+Beim Durchspielen der Installation (Christian) scheiterte der Block aus README
+4.1, so kopiert: Die zsh, auf macOS die Vorgabe, nimmt `#` in einer
+interaktiven Sitzung nicht als Kommentar, sondern als Argument
+(*unrecognized arguments: # …*, *no such service: #*). Siebzehn Blöcke trugen
+Kommentare hinter oder zwischen den Befehlen.
+
+Abfolgen zum Kopieren sind jetzt reine Befehle, die Erklärung steht im Text
+daneben (Installation, Stufen, Laden der Analysedienste, Abbilder,
+Google Cloud). Sammlungen von Varianten sind Tabellen „Befehl · Wirkung“
+(Testläufe, `run_all`, Release, Aufräumen, Stoppen und Abbauen). Die
+Release-Tabelle nennt jetzt auch `release erstellen`. 2.1 erklärt den Grund
+und `setopt interactivecomments`. Ein Wächter verlangt, dass kein Befehlsblock
+im README einen Kommentar trägt.
+
+Tests 3'693 (+1), Standardauswahl 3'578.
 
 ## 02.12.2026 · Die Beispielabfrage im README läuft wieder und trifft die Raten (Branch `readme-beispielabfrage`)
 
