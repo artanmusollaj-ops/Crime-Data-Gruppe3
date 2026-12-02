@@ -113,6 +113,20 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 02.12.2026 · Das README startet die Strecke im Container mit dem ganzen Stand (Branch `readme-strecke-im-container`)
+
+Auf Christians Frage zum Befehl in README 4.3: `docker run … urban-crime` ohne
+Befehl führt den Standardbefehl des Abbilds aus (`CMD` im `Dockerfile`),
+`python -m orchestration.run_all` ohne `--jahre` und ohne `--release`. Das
+baut nur 2024 und lokal kein Release, also genau die beiden Fälle, vor denen
+3.1 warnt. Das README nennt jetzt den Befehl mit `--jahre 2021-2026 --release`
+und erklärt die Teile: Einhängen von `data/`, `--rm`, `--env-file`, und dass
+alles nach dem Abbildnamen den Standardbefehl ersetzt. Der Standardbefehl des
+Abbilds bleibt, wie er ist: Auf `srv01` und in der CI ruft ihn niemand ohne
+Argumente auf.
+
+Tests unverändert.
+
 ## 02.12.2026 · Die Befehlsblöcke im README lassen sich in der zsh kopieren (Branch `readme-ohne-kommentare-in-befehlen`)
 
 Beim Durchspielen der Installation (Christian) scheiterte der Block aus README
