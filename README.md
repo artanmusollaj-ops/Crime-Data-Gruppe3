@@ -422,11 +422,32 @@ wenige Sekunden.
 | --- | --- |
 | Kibana | <http://localhost:15601> |
 | Elasticsearch | <http://localhost:19200> |
-| ClickHouse (HTTP) | <http://localhost:18123> |
+| ClickHouse, Abfragen im Browser | <http://localhost:18123/play> |
+| ClickHouse, HTTP-Schnittstelle für Programme | <http://localhost:18123> |
 
 Die Ports sind verschoben und an `127.0.0.1` gebunden: Keiner der Dienste
 verlangt eine Anmeldung. Die Daten liegen in benannten Volumes und lassen sich
 jederzeit aus dem Release neu laden.
+
+**ClickHouse abfragen.** Die nackte Adresse antwortet nur mit „Ok.“; sie ist
+die Schnittstelle für Programme, keine Webseite. Abfragen im Browser gehen über
+`/play`: Abfrage eingeben, mit Ctrl+Enter ausführen, etwa
+
+```sql
+SELECT reporting_city, count() AS taten
+FROM fact_offense
+GROUP BY reporting_city
+```
+
+Auf der Kommandozeile öffnet sich der Client im Container:
+
+```bash
+docker compose exec clickhouse clickhouse-client
+```
+
+`load_clickhouse` legt die Tabellen unter dem Namen des Release an und darüber
+Sichten mit den gewohnten Namen (`fact_offense`, `dim_tract`, …); abgefragt
+werden die Sichten.
 
 ### 4.2 Der Betriebsblick: Prometheus und Grafana
 
@@ -452,11 +473,23 @@ docker build -t urban-crime --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
 docker build -f Dockerfile.jupyter -t urban-crime-jupyter --build-arg BASIS=urban-crime .
 ```
 
-Die Strecke im Container laufen lassen:
+Die Strecke im Container laufen lassen, für den ganzen Stand:
 
 ```bash
-docker run --rm -v "$PWD/data:/app/data" --env-file .env urban-crime
+docker run --rm -v "$PWD/data:/app/data" --env-file .env urban-crime python -m orchestration.run_all --jahre 2021-2026 --release
 ```
+
+Der Container führt dieselbe Strecke aus wie Abschnitt 3.1, aber mit Python
+3.13 und den gepinnten Paketen des Abbilds, also genau so wie auf dem Server.
+`-v` hängt das lokale `data/` unter `/app/data` ein; alles, was die Strecke
+schreibt, bleibt dort, und `--rm` entfernt den Container danach. `--env-file`
+übergibt die `.env`, vor allem `CENSUS_API_KEY` und `STORAGE_BACKEND=local`.
+
+Alles nach dem Namen des Abbilds ersetzt dessen Standardbefehl. **Ohne Angabe
+läuft `python -m orchestration.run_all` ohne `--jahre` und ohne `--release`**:
+nur der Jahrgang 2024 und lokal kein Release, wie in 3.1 beschrieben. Auf
+dieselbe Weise läuft jeder andere Befehl im Container, etwa
+`… urban-crime python -m storage`, um die Ablage zu prüfen.
 
 JupyterLab mit den Notebooks 34, 35, 37 und 38 als Vorlagen, danach unter
 <http://127.0.0.1:8888/lab?token=lokal>:
