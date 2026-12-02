@@ -221,3 +221,32 @@ die genaue Antrags-ID beim PR-Auftrag, normalisierte Begründungen, Abbruch ohne
 API-Aufruf und die serverseitige Releaseauswahl bei erneuter Bereitstellung.
 Die lokale Browserprüfung löst keine Git-, Backup- oder Serving-Aufträge aus.
 Ein erfolgreicher produktiver Merge oder Restore wird damit nicht behauptet.
+
+### Einstieg aus dem Analyse-Dashboard (Mapping)
+
+In „Datenqualität → NIBRS-Zuordnung im Detail“ öffnet die Zeilenaktion
+„Änderung beantragen“ einen Bestätigungsdialog. Erst „In Engineering-Konsole
+öffnen“ navigiert zur bestehenden Mappingmaske. Stadt und Quellcode sind
+vorausgewählt; neue Zuordnung und Begründung bleiben leer. Prüfung und
+Einreichung erfolgen weiterhin über den bisherigen Editor.
+
+Voraussetzung ist die vorhandene Konfiguration `DASHBOARD_KONSOLE_URL` auf
+die Konsolen-Startseite. Ohne diese URL wird keine Aktionsspalte angezeigt.
+Der Einstieg verwendet `proposal=mapping`, `city=chicago|detroit`, `code`
+(als Text, inklusive führender Nullen), `code_system=IUCR|MICR` und optional
+`source_release`. Stadt und Codesystem müssen zusammenpassen. Bei Codes,
+die im aktuellen Katalog fehlen, zeigt die Maske einen Hinweis; die normale
+Validierung verhindert die Einreichung eines unbekannten Codes.
+
+Die Konsole lädt ihre aktive Mappingbasis selbst. Die Dashboard-Zuordnung
+wird nicht als Ziel oder Basis übernommen. Der Dashboard-Release steht im
+bestehenden Feld „Fachliche Fundstelle“ und wird bei Einreichung mit der
+Begründung gespeichert. Die Berechtigungen bleiben unverändert. Der Link
+startet weder eine Impact-Analyse noch eine Schreiboperation. Automatische
+Aktualisierungen setzen die Vorauswahl nicht erneut und überschreiben damit
+keinen begonnenen Entwurf.
+
+Betriebliche Abnahme: Bei vorgeschalteter Anmeldung muss der Auth-Proxy den
+vollständigen ursprünglichen URL inklusive Queryparametern erhalten. Das ist
+zusätzlich im Zielsystem mit dessen Anmeldung zu prüfen. Die interne
+Token-Fragment-Behandlung erhält die Queryparameter.

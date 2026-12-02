@@ -352,3 +352,22 @@ h2.abstand { margin-top: 16px; }
 .legende .umschaltbar { cursor: pointer; border-radius: 4px; padding: 2px 4px; }
 .legende .umschaltbar:hover, .legende .umschaltbar:focus-visible { background: #eef3fa; }
 .legende .umschaltbar.aus { opacity: 0.45; text-decoration: line-through; }
+
+/* Mapping-Absprung: ausschliesslich Dashboard-Stile. */
+.mapping-action { display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+  font:inherit; color:var(--blau, #527fda); background:transparent; border:1px solid #cbd5e1;
+  border-radius:6px; padding:8px 10px; cursor:pointer; }
+.mapping-action svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; }
+.mapping-action:disabled { opacity:.55; cursor:not-allowed; }
+#mapping-handoff { width:min(640px, calc(100% - 32px)); border:1px solid #cbd5e1;
+  border-radius:12px; padding:24px; color:inherit; }
+#mapping-handoff::backdrop { background:#192b4766; }
+#mapping-handoff-facts { display:grid; grid-template-columns:160px minmax(0,1fr); gap:12px; }
+#mapping-handoff-facts dd { margin:0; overflow-wrap:anywhere; }
+#mapping-handoff-note { line-height:1.6; }
+.mapping-handoff-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:12px; margin-top:24px; }
+.mapping-handoff-actions button,.mapping-handoff-actions a { font:inherit; padding:10px 14px;
+  border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; text-decoration:none; }
+.mapping-handoff-actions a { color:white; background:var(--blau, #527fda); }
+@media(max-width:500px) { #mapping-handoff-facts { grid-template-columns:1fr; gap:6px; }
+  #mapping-handoff-facts dd { margin-bottom:10px; } }

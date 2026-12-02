@@ -16388,3 +16388,17 @@ Versehen. Jeder Pull Request ab #24 ist entweder oben ein Eintrag oder hier.
 | #113 | README 2.5: der Release-Ablauf Schritt für Schritt, je Rolle (wer baut, wer liest); `tools/build_referenz.py` übergibt jedes Modul ausdrücklich an pdoc, weil ein Paket mit `__all__` sonst keine Unterseiten bekommt - `storage.backend`, `storage.config` und `storage.release` hatten bis dahin keine | Bedienungsanleitung und Werkzeug, keine geänderte Aussage. Christian hat gefragt, „wo ist das beschrieben“ |
 | #117 | die gemessene Drift festgehalten (Christians Entscheidung: nicht nachziehen), README 1.4 erklärt die roten `referenzstand`-Wächter, und zwei Tests räumen wieder auf, statt Feldkatalog und SVG im Arbeitsbaum zu hinterlassen | Dokumentation und ein Testfehler; die Sache selbst steht im Eintrag zu #116, wo sie aufgefallen ist |
 
+
+## 2026-12-02 – Mapping-Absprung aus dem Analyse-Dashboard
+
+- Die Detailtabelle der NIBRS-Zuordnung erhält bei konfigurierter
+  `DASHBOARD_KONSOLE_URL` eine Aktion rechts neben „Anteil“.
+- Bestätigung zeigt Stadt, Codesystem, Quellcode und bisherige Zuordnung;
+  Abbrechen bzw. Escape verlässt nur den Dialog.
+- Der bestehende Mappingeditor wird mit Stadt und Quellcode geöffnet.
+  Aktuelle Mappingbasis und Berechtigungen bleiben verbindlich; keine
+  automatische Einreichung. Keine bestehenden Konsolen-Designelemente geändert.
+- Dashboard-Release wird als Fundstelle vorbelegt. Keine neuen Backend-API-
+  Endpunkte oder Datenbankmigrationen.
+- Regressionstest: `node tests/platform_admin/test_mapping_handoff.mjs`, auch
+  über `tests/platform_admin/test_mapping_handoff.py` in pytest eingebunden.

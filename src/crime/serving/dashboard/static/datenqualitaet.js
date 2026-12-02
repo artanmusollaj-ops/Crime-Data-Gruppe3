@@ -84,6 +84,38 @@ function zuordnung(ziel, staedte) {
   ziel.replaceChildren(svg);
 }
 
+// Nur Navigationskontext; keine Schreiboperation und keine Zielzuordnung.
+function mappingLink(base, row, release) {
+  if (!base || !["chicago", "detroit"].includes(row.stadt)
+      || !/^[A-Za-z0-9]{1,32}$/.test(String(row.quellcode ?? ""))) return null;
+  try {
+    const url = new URL(base, location.href);
+    if (!["https:", "http:"].includes(url.protocol)) return null;
+    url.hash = "changes";
+    url.searchParams.set("proposal", "mapping");
+    url.searchParams.set("city", row.stadt);
+    url.searchParams.set("code", String(row.quellcode));
+    url.searchParams.set("code_system", row.stadt === "chicago" ? "IUCR" : "MICR");
+    if (release) url.searchParams.set("source_release", release);
+    return url.href;
+  } catch { return null; }
+}
+
+function confirmMapping(row, href) {
+  const dialog = document.getElementById("mapping-handoff");
+  const facts = document.getElementById("mapping-handoff-facts");
+  facts.replaceChildren();
+  for (const [label, value] of [["Stadt", row.name],
+    ["Codesystem", row.stadt === "chicago" ? "IUCR" : "MICR"],
+    ["Quellcode", row.quellcode], ["Quellbezeichnung", row.quelltext],
+    ["Aktuelle Zuordnung", [row.nibrs_code, row.nibrs_text].filter(Boolean).join(" – ") || "Ohne Zuordnung"]]) {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = label; dd.textContent = value ?? "–"; facts.append(dt, dd);
+  }
+  document.getElementById("mapping-handoff-open").href = href;
+  dialog.showModal();
+}
+
 // Die Detailtafel. Ihr Filter lebt hier und nicht in der Leiste: Er gilt nur
 // fuer diese Tabelle, und ein Wechsel braucht keinen Rundweg zum Server.
 const detailwahl = { status: "alle", stadt: null, stadtname: "", suche: "" };
@@ -120,7 +152,7 @@ function detail(d) {
   t.replaceChildren();
   const kopf = t.createTHead().insertRow();
   for (const s of ["Stadt", "Quellcode", "Quellbezeichnung", "NIBRS", "NIBRS-Bezeichnung", "Kategorie",
-    "Zuordnung", "Taten", "Anteil"]) {
+    "Zuordnung", "Taten", "Anteil", ...(d.konsole ? ["Aktion"] : [])]) {
     kopf.append(Object.assign(document.createElement("th"), { textContent: s }));
   }
   const rumpf = t.createTBody();
@@ -141,10 +173,28 @@ function detail(d) {
     tr.insertCell().append(marke);
     Object.assign(tr.insertCell(), { textContent: zahl.format(z.delikte), className: "zahl" });
     Object.assign(tr.insertCell(), { textContent: prozent(z.anteil), className: "zahl" });
+    if (d.konsole) {
+      const cell = tr.insertCell(), href = mappingLink(d.konsole, z, d.referenz?.release);
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "mapping-action";
+      button.textContent = "Änderung beantragen";
+      // Feather edit-2 (MIT), wie die Iconfamilie der Konsole.
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(svg.namespaceURI, "path");
+      path.setAttribute("d", "M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z");
+      svg.append(path); button.prepend(svg);
+      const label = `Mappingänderung für ${z.name} · ${z.stadt === "chicago" ? "IUCR" : "MICR"} ${z.quellcode} beantragen`;
+      button.setAttribute("aria-label", label); button.title = label;
+      button.disabled = !href;
+      if (!href) button.title = "Für diesen Eintrag ist kein gültiger Absprung verfügbar.";
+      button.onclick = () => confirmMapping(z, href);
+      cell.append(button);
+    }
   }
   if (!gezeigt.length) {
     const td = rumpf.insertRow().insertCell();
-    td.colSpan = 9;
+    td.colSpan = d.konsole ? 10 : 9;
     td.textContent = "Kein Quellcode in dieser Auswahl";
   }
   scrollfenster(t);

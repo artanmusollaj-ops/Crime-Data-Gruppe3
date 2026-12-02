@@ -560,7 +560,7 @@ function setState(fresh){
  revisionsById=new Map(fresh.revisions.map(revision=>[revision.id,revision]));
  [requestPredecessors,requestSuccessors]=requestRelations(fresh.revisions,fresh.release_events);
 }
-const fragment=new URLSearchParams(location.hash.slice(1));if(fragment.has('token')){sessionStorage.setItem('admin-token',fragment.get('token'));history.replaceState(null,'',location.pathname)}
+const fragment=new URLSearchParams(location.hash.slice(1));if(fragment.has('token')){sessionStorage.setItem('admin-token',fragment.get('token'));history.replaceState(null,'',location.pathname+location.search)}
 function message(text){$('message').textContent=text;$('message').style.display='block'}
 function headers(){return {Authorization:'Bearer '+(sessionStorage.getItem('admin-token')||''),'Content-Type':'application/json','X-Admin-Request':'1'}}
 async function api(path,value){const r=await fetch('/api/'+path,{method:value?'POST':'GET',headers:headers(),body:value?JSON.stringify(value):undefined});const data=await r.json();if(!r.ok)throw Error(data.error||r.status);return data}
@@ -960,6 +960,7 @@ async function refresh(){
  inboxState=inbox;
  renderInbox();
  initUnifiedConfig();
+ await openMappingHandoff();
  await syncRequest();
  lastFullPoll=Date.now();
  }finally{
@@ -1346,6 +1347,26 @@ function proposalValue(key,value){
  if(Array.isArray(value))return value.join(', ');
  return String(value);
 }
+// Deep link selects the existing editor; permission and baseline checks remain unchanged.
+function mappingHandoff(search){
+ const params=new URLSearchParams(search);
+ if(params.get('proposal')!=='mapping')return null;
+ const city=params.get('city'),code=params.get('code')||'',system=params.get('code_system');
+ if(!['detroit','chicago'].includes(city)||!/^[A-Za-z0-9]{1,32}$/.test(code)||
+   system!==(city==='detroit'?'MICR':'IUCR'))throw Error('Ungültiger Mapping-Absprung: Stadt und Quellcode prüfen.');
+ const release=params.get('source_release')||'';
+ if(release.length>200||/[\x00-\x1f\x7f]/.test(release))throw Error('Ungültige Release-Referenz.');
+ return {city,code,release};
+}
+let mappingHandoffOpened=false;
+async function openMappingHandoff(){
+ if(mappingHandoffOpened||!proposalEditor)return;
+ const context=mappingHandoff(location.search);
+ if(!context)return;
+ mappingHandoffOpened=true;
+ showPage('changes');
+ await proposalEditor.openMapping(context);
+}
 let proposalEditor;
 function initUnifiedConfig(){
  if(proposalEditor){proposalEditor.checkBasis();return}
@@ -1581,7 +1602,17 @@ function initUnifiedConfig(){
   if(review)renderReview(form);else if(mode==='mapping')renderMapping(form);else renderSettings(form);updateSummary();updateControls();
  }
  let observedBasis=state.mapping.id+'|'+state.settings.id+'|'+state.roles.join(',');
- proposalEditor={render,checkBasis:()=>{const stamp=state.mapping.id+'|'+state.settings.id+'|'+state.roles.join(',');if(stamp!==observedBasis){observedBasis=stamp;if(stale()){reviewedPayload=null;review=false;render()}}updateControls()},languageChanged:()=>{if(fieldErrors.size)error=tr('Bitte die markierten Felder prüfen.','Please check the highlighted fields.');render()}};
+ proposalEditor={render,openMapping:async context=>{
+  mapping={city:context.city,code:context.code,target:'',reason:'',source:context.release?'Analyse-Dashboard · Release '+context.release:'Analyse-Dashboard'};
+  mode='mapping';review=false;sent=false;reviewedPayload=null;fieldErrors.clear();error='';notice='';
+  mappingId=state.mapping.id;mappingPayload=structuredClone(state.mapping.payload);
+  $('proposal-tools').open=true;
+  await loadRows();
+  if(!loadError&&!rows.some(row=>row.code===mapping.code)){
+   notice=tr('Der Quellcode ist in der aktuellen Mappingbasis nicht vorhanden. Bitte die Quelle prüfen.','The source code is not present in the current mapping baseline. Please check the source.');render();
+  }
+  focusTitle();
+ },checkBasis:()=>{const stamp=state.mapping.id+'|'+state.settings.id+'|'+state.roles.join(',');if(stamp!==observedBasis){observedBasis=stamp;if(stale()){reviewedPayload=null;review=false;render()}}updateControls()},languageChanged:()=>{if(fieldErrors.size)error=tr('Bitte die markierten Felder prüfen.','Please check the highlighted fields.');render()}};
  $('new-proposal').disabled=false;
  $('new-proposal').onclick=()=>{$('proposal-tools').open=true};
  $('proposal-tools').addEventListener('toggle',()=>{$('new-proposal').setAttribute('aria-expanded',String($('proposal-tools').open));$('page-changes').classList.toggle('proposal-active',$('proposal-tools').open);if($('proposal-tools').open){render();focusTitle()}});
