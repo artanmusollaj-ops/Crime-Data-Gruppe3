@@ -1887,8 +1887,8 @@ Aufbau, Start, Stopp und Abbau liegen in `docker/gcp-*.sh`, der Stapel in
 Elasticsearch, Kibana; das Dashboard nur an `127.0.0.1` der VM, erreichbar
 über `gcloud compute ssh … --tunnel-through-iap -- -L`; Kibana dazu über
 einen IAP-Tunnel, siehe unten). Die VM stoppt jeden
-Abend um 20:00 Europe/Zurich von selbst; ein Budget meldet bei 15, 30 und
-45 $.
+Abend um 20:00 Europe/Zurich von selbst; ein Budget meldet bei 12.50, 25 und
+37.50 CHF (25, 50 und 75 % des Studienguthabens von 50 CHF).
 
 **Der Vergleich.** `tools/kopiere_laeufe.py` kopiert die Bronze-Läufe eines
 Release in den zweiten Eimer, `tools/vergleiche_releases.py` stellt danach

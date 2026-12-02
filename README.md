@@ -101,9 +101,18 @@ Wie der Aufbau zusammenhängt, steht in
 
 ## 2 · Installieren
 
-**Voraussetzungen:** Python 3.11 oder neuer, Git. Das Projekt nicht in einen
-Sync-Ordner legen (`~/Documents`, OneDrive, iCloud Drive); Sync-Dienste
-beschädigen die virtuelle Umgebung und `.git/`.
+**Voraussetzungen:** Python 3.11 oder neuer, Git. Für die Dienste aus
+Abschnitt 4 zusätzlich Docker mit Compose (Docker Desktop oder Docker Engine)
+und mindestens **6 GB Arbeitsspeicher für Docker**: Elasticsearch, Kibana,
+ClickHouse, Prometheus und Grafana belegen zusammen rund 3,2 GiB, und
+Elasticsearch wird als Erstes beendet, wenn der Platz nicht reicht. Das Projekt
+nicht in einen Sync-Ordner legen (`~/Documents`, OneDrive, iCloud Drive);
+Sync-Dienste beschädigen die virtuelle Umgebung und `.git/`.
+
+```bash
+git clone https://github.com/artanmusollaj-ops/Crime-Data-Gruppe3.git
+cd Crime-Data-Gruppe3
+```
 
 ### 2.1 Umgebung anlegen
 
@@ -167,7 +176,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'576 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'577 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -179,7 +188,7 @@ Gold-Neubau laufen sie mit:
 ```bash
 python -m pytest                     # alles ausser dem Referenzstand
 python -m pytest -m referenzstand    # genau diese Wächter
-python -m pytest -m ""               # beides zusammen, alle 3'690
+python -m pytest -m ""               # beides zusammen, alle 3'691
 ```
 
 ---
@@ -189,17 +198,24 @@ python -m pytest -m ""               # beides zusammen, alle 3'690
 ### 3.1 Die ganze Strecke
 
 ```bash
-python -m orchestration.run_all                  # alles, inklusive Ingestion
-python -m orchestration.run_all --ohne-ingestion # nur neu ableiten
-python -m orchestration.run_all --trocken        # nur zeigen, was liefe
-python -m orchestration.run_all --jahre 2021-2026 --bis silver   # mehrere Jahrgänge
+python -m orchestration.run_all --jahre 2021-2026 --release   # der ganze Stand, mit Release
+python -m orchestration.run_all --jahre 2024 --release        # ein Jahrgang, für einen ersten Versuch
+python -m orchestration.run_all --ohne-ingestion --release    # nur neu ableiten
+python -m orchestration.run_all --trocken                     # nur zeigen, was liefe
 ```
 
+**`--jahre` gehört dazu.** Ohne die Angabe baut der Lauf nur den Jahrgang 2024;
+der Studienzeitraum ist 2021–2026, und die Notebooks 36 und 38 rechnen mit
+allen sechs Jahrgängen. `--jahre` nimmt `2024`, `2021-2026` oder `2021,2023`.
+
+**`--release` gehört lokal ebenfalls dazu.** Im Modus `local` bildet der Lauf
+sonst kein Release, und Dashboard, Elasticsearch und Kibana lesen das aktive
+Release. Nachholen geht mit `python -m orchestration.release erstellen`.
+
 Der Gesamtlauf kennt die Reihenfolge, bricht bei der ersten gescheiterten
-Stufe ab und schreibt `data/pipeline_run.json`. `--jahre` nimmt `2024`,
-`2021-2026` oder `2021,2023`. Von einem leeren `data/` aus dauert der erste
-Lauf rund zehn Minuten, das meiste davon Wartezeit an den APIs. Die Daten
-wandern nie über Git.
+Stufe ab und schreibt `data/pipeline_run.json`. Gemessen am 2.12.2026 in einem
+frischen Klon: ein Jahrgang 6½ Minuten, das meiste davon Wartezeit an den
+APIs. Die Daten wandern nie über Git.
 
 ### 3.2 Einzelne Stufen
 
@@ -271,13 +287,16 @@ steht im [Feldkatalog](docs/feldkatalog.md).
 ### 3.4 Dashboard und Notebooks
 
 ```bash
-python -m serving.dashboard --data-root data    # http://127.0.0.1:8050
+python -m serving.dashboard --data-root data    # http://127.0.0.1:8050, --port für einen anderen
 python -m serving.build_einstieg                # erzeugt docs/einstieg.html
 ```
 
+Das Dashboard liest das aktive Release (Abschnitt 3.1, `--release`) und lädt
+seinen Bestand beim ersten Aufruf, rund 20 Sekunden.
+
 Die Notebooks unter `notebooks/` laufen in jedem Jupyter mit dem Kernel der
-Umgebung (`ipykernel` ist mit installiert, JupyterLab selbst nicht); auf
-`srv01` steht Jupyter als Dienst bereit. Sie erklären die Quellen einzeln
+Umgebung (`ipykernel` ist mit installiert, JupyterLab selbst nicht), im
+Container aus Abschnitt 4.3 oder auf `srv01` als Dienst. Sie erklären die Quellen einzeln
 (01, 11, 21, 22, 32), prüfen die Datenqualität je Stadt (03, 13) und belegen
 die Befunde (34 bis 37). Ausgeführt, mit allen Ausgaben, liegen sie unter
 [`docs/nachweise/`](docs/nachweise/README.md).
@@ -313,19 +332,160 @@ python -m orchestration.aufraeumen --pinnen LN1  # hält einen Stand dauerhaft f
 Ohne `--loeschen` geschieht nichts. Ein gepinnter Stand steht in
 `config/referenzstand.csv` und überlebt jedes Aufräumen.
 
-### 3.7 Im Container
+---
+
+## 4 · Lokal mit Docker
+
+Alles in diesem Abschnitt ist am 2.12.2026 in einem frischen Klon von `main`
+durchgespielt worden, auf macOS mit Docker Desktop.
+
+### 4.1 Die Analysedienste: ClickHouse, Elasticsearch, Kibana
+
+```bash
+docker compose up -d --wait                 # startet die drei Dienste
+python -m serving.load_elasticsearch        # das Sternschema und rate_tract, zwölf Indizes
+python -m serving.build_kibana              # sieben Dashboards
+python -m serving.load_clickhouse           # dieselben Tabellen in ClickHouse
+```
+
+Die Lader lesen das aktive Release (Abschnitt 3.1) und brauchen zusammen
+wenige Sekunden.
+
+| Dienst | Adresse |
+| --- | --- |
+| Kibana | <http://localhost:15601> |
+| Elasticsearch | <http://localhost:19200> |
+| ClickHouse (HTTP) | <http://localhost:18123> |
+
+Die Ports sind verschoben und an `127.0.0.1` gebunden: Keiner der Dienste
+verlangt eine Anmeldung. Die Daten liegen in benannten Volumes und lassen sich
+jederzeit aus dem Release neu laden.
+
+### 4.2 Der Betriebsblick: Prometheus und Grafana
+
+```bash
+python -m serving.betriebsstand --ziel data/betriebsstand/metrics
+docker compose --profile betrieb up -d --wait
+```
+
+| Dienst | Adresse |
+| --- | --- |
+| Grafana, mit dem Brett „Urban Crime · Betriebsblick“ | <http://localhost:13000> |
+| Prometheus | <http://localhost:19090> |
+
+Lokal ohne Anmeldung und ohne Meldungen nach aussen; auf `srv01` meldet
+derselbe Stapel über Telegram. `--profile betrieb up` startet die Dienste aus
+4.1 mit.
+
+### 4.3 Die Abbilder: Strecke und Jupyter
 
 ```bash
 docker build -t urban-crime --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
+docker build -f Dockerfile.jupyter -t urban-crime-jupyter --build-arg BASIS=urban-crime .
+
+# die Strecke im Container
 docker run --rm -v "$PWD/data:/app/data" --env-file .env urban-crime
+
+# JupyterLab mit den Notebooks 34, 35, 37 und 38 als Vorlagen
+docker run --rm -p 127.0.0.1:8888:8888 \
+  -v "$PWD/data:/app/data:ro" -v urbancrime-jupyter-arbeit:/app/arbeit \
+  -e DATA_LOCK_ROOT=/tmp/datensperren -e JUPYTER_TOKEN=lokal \
+  urban-crime-jupyter jupyter lab --ip=0.0.0.0 --port=8888 --no-browser \
+  --ServerApp.root_dir=/app/arbeit       # http://127.0.0.1:8888/lab?token=lokal
 ```
 
-Lokal startet `docker compose up -d` daneben Elasticsearch und Kibana.
-`docker-compose.srv01.yml` beschreibt den Stapel auf dem Server.
+Der Bau des Strecken-Abbilds dauert rund anderthalb Minuten. `data/` hängt im
+Jupyter-Container nur lesend; `DATA_LOCK_ROOT` legt die Sperrdatei der
+Analysesitzung deshalb daneben.
+
+### 4.4 Die Engineering-Konsole
+
+```bash
+python -m platform_admin init  --project-root . --data-root data-konsole --operator Bootstrap
+python -m platform_admin serve --project-root . --data-root data-konsole --operator Engineer --port 8765
+```
+
+`serve` gibt die Adresse samt Einmal-Token aus. Die Konsole bekommt ein eigenes
+Datenverzeichnis (`data-konsole/`), weil sie ihren Bestand verwaltet und
+direkte Schreiber darin sperrt. Worker, Review mit einer zweiten Sitzung und
+der erste Ladelauf stehen in
+[`docs/intern/ENGINEERING_KONSOLE.md`](docs/intern/ENGINEERING_KONSOLE.md),
+Abschnitt 4 (dort für Windows geschrieben; die Befehle sind dieselben).
+
+`docker-compose.srv01.yml` beschreibt den Stapel auf dem Server. Er setzt
+Traefik, Cloudflare Access und den Monitoring-Stapel von `srv01` voraus und
+läuft deshalb nicht lokal; lokal gilt `docker-compose.yml`.
 
 ---
 
-## 4 · Wenn etwas klemmt
+## 5 · In Google Cloud ausrollen
+
+Derselbe Stapel läuft auf einer VM in Google Cloud: dasselbe Abbild, eine
+andere `.env`, sonst nichts. Cloud Storage dient über seine S3-Schnittstelle
+als Ablage. Aufbau, Start, Stopp und Abbau liegen in `docker/gcp-*.sh`, der
+Stapel in `docker-compose.gcp.yml`. Jedes Skript nimmt `--trocken` und zeigt
+dann nur, was es täte, ohne Netz und ohne Konto.
+
+**Voraussetzungen**
+
+- ein Google-Cloud-Projekt mit aktiver Abrechnung und die
+  [`gcloud` CLI](https://cloud.google.com/sdk/docs/install), angemeldet mit
+  `gcloud auth login`;
+- das Strecken-Abbild in einer Registry, die die VM erreicht, für `linux/amd64`.
+  Das Abbild des Projekts liegt privat unter `ghcr.io/datenwerft`; wer ein
+  eigenes Projekt aufsetzt, baut und schiebt es selbst:
+  `docker buildx build --platform linux/amd64 -t <registry>/urban-crime:<marke> --push .`
+  und notiert den Digest (`@sha256:…`);
+- ein Census-Schlüssel (Abschnitt 2.2).
+
+**Ablauf**
+
+```bash
+export GCP_PROJEKT=<projekt-id>            # Vorgabe: urbancrime; Region europe-west6 (Zürich)
+
+docker/gcp-aufbauen.sh --trocken           # zeigt, was angelegt würde
+docker/gcp-aufbauen.sh                     # Eimer, HMAC-Schlüssel, Netz, VM (gestoppt), Abendstopp, Budget
+```
+
+`gcp-aufbauen.sh` legt nichts doppelt an und schreibt den HMAC-Schlüssel nach
+`~/.config/urbancrime-probe/hmac.env` (Modus 600, nie ins Repository). Daraus
+und aus [`.env.gcp.example`](.env.gcp.example) entsteht die `.env` der VM, am
+besten als `~/.config/urbancrime-probe/vm.env`: Endpunkt, Eimer und Schlüssel
+aus `hmac.env`, `PIPELINE_IMAGE` mit Digest, `CENSUS_API_KEY`.
+
+```bash
+docker/gcp-starten.sh --env ~/.config/urbancrime-probe/vm.env   # VM starten, .env hinüberbringen
+```
+
+Das Skript nennt am Ende die Befehle für die VM: einmal `docker login` bei der
+Registry, `docker compose -f docker-compose.gcp.yml up -d --wait`, den Bau
+(`… run --rm pipeline python -m orchestration.run_all --jahre 2021-2026`) und
+das Laden von Elasticsearch und Kibana. Das Dashboard hängt auf der VM nur an
+`127.0.0.1`; erreichbar ist es über einen IAP-Tunnel:
+
+```bash
+gcloud compute ssh urbancrime-probe --project "$GCP_PROJEKT" --zone europe-west6-a \
+  --tunnel-through-iap -- -L 8050:127.0.0.1:8050 -L 5601:127.0.0.1:5601 -N
+# Dashboard http://127.0.0.1:8050, Kibana http://127.0.0.1:5601
+```
+
+**Kosten und Ende.** Eine e2-standard-2 kostet rund 0,09 $ je Stunde, solange
+sie läuft; im Stopp zahlen nur Disk und Eimer, rund 3,60 $ im Monat. Die VM
+stoppt jeden Abend um 20:00 Zürcher Zeit von selbst, und ein Budget meldet bei
+25, 50 und 75 % von 50 CHF (`GCP_BUDGET_BETRAG`).
+
+```bash
+docker/gcp-stoppen.sh                                 # anhalten, nichts löschen
+docker/gcp-abbauen.sh --bestaetige "$GCP_PROJEKT"     # alles entfernen, auch den Eimer - nicht umkehrbar
+```
+
+Wie die Probe am 15.11.2026 dasselbe Release wie `srv01` gebaut hat und wie
+Kibana von dort aus über `srv01` erreichbar ist, steht in
+[`docs/storage-architektur.md`](docs/storage-architektur.md) Abschnitt 17.
+
+---
+
+## 6 · Wenn etwas klemmt
 
 | Symptom | Ursache und Abhilfe |
 | --- | --- |
@@ -337,6 +497,10 @@ Lokal startet `docker compose up -d` daneben Elasticsearch und Kibana.
 | Census antwortet mit „Missing Key" trotz Schlüssel | Der Schlüssel steht in `.env`, aber das Programm läuft aus einem anderen Verzeichnis. `.env` wird ab dem **aktuellen** Verzeichnis gesucht — aus dem Projekt-Root starten. |
 | `Kein erfolgreicher Detroit-Bronze-Lauf` beim Silver-Bau | Bronze fehlt oder kein Lauf trägt `status: SUCCESS`. Erst die Ingestion aus 3.2. |
 | `Nur NDJSON-Bestände aus der Zeit vor dem Zeitzonen-Fix` | Alte Detroit-Daten. Ihr Jahresfenster war in UTC gezogen statt in Detroiter Ortszeit und enthält Fälle aus dem falschen Jahr. Neu laden: `python -m detroit_pipeline.extract_detroit --mode full --years 2024`. |
+| `Kein aktives Release (releases/AKTUELL.json)` beim Dashboard oder einem Lader | Der lokale Lauf hat kein Release gebildet. `python -m orchestration.release erstellen`, künftig `run_all … --release` (Abschnitt 3.1). |
+| ClickHouse endet beim ersten Start mit `chown: … Read-only file system` | Ein älteres `docker-compose.yml` ohne `CLICKHOUSE_DO_NOT_CHOWN`. Aktuellen Stand holen und `docker compose up -d` neu. |
+| Elasticsearch ist plötzlich weg (`Exited (137)`) | Docker hat zu wenig Speicher; Docker Desktop auf mindestens 6 GB stellen (Abschnitt 2). |
+| `Address already in use` beim Dashboard | Port 8050 ist belegt: `--port 8051`. |
 | `Kein Release, es fehlt: serving/dataset=…` | Die Serving-Tabellen sind nicht gebaut. Ein Release ist der ganze Stand oder keiner: `python -m orchestration.run_all --ohne-ingestion`. |
 | `Verwalteter Datenbestand: Aktion über die Engineering-Konsole …` | Der Bestand wird von der Konsole verwaltet; direkte Schreiber sind gesperrt. Einen Lauf über die Konsole einreihen, nicht von Hand bauen. |
 | SeaweedFS antwortet nicht, oder ein Upload scheitert | `python -m storage` zeigt Modus, Endpoint, DNS und Verbindung, ohne Schlüssel zu drucken. Die übrigen Fälle stehen in [`docs/storage-architektur.md`](docs/storage-architektur.md) 14. |
@@ -345,21 +509,21 @@ Lokal startet `docker compose up -d` daneben Elasticsearch und Kibana.
 
 ---
 
-## 5 · Tests
+## 7 · Tests
 
 ```bash
 ruff check src tests tools   # zuerst: ungenutzte Importe, undefinierte Namen
 python -m pytest
 ```
 
-**3'690 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'691 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.
 
 GitHub Actions führt die Suite auf jedem Pull Request unter Linux mit Python
 3.11 aus, auf `main` zusätzlich unter Windows mit 3.13. Im Linux-CI-Lauf
-werden hochgerechnet **3'491 der 3'576 Tests** des Standardlaufs ausgeführt
+werden hochgerechnet **3'492 der 3'577 Tests** des Standardlaufs ausgeführt
 (am PR-Lauf zu bestätigen, nicht gemessen); der Rest braucht gebaute Daten,
 die nicht versioniert sind. Montags fährt der Workflow `datenlauf.yml` die
 ganze Strecke mit echten Daten und führt die Notebooks aus, die Zahlen

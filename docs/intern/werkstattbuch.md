@@ -1086,7 +1086,7 @@ alles wie bisher.
 ## 3 · Wenn etwas klemmt
 
 Die Tabelle der häufigen Fehler und ihrer Abhilfe steht im
-[README, Abschnitt 4](../../README.md#4--wenn-etwas-klemmt). Sie stand bis zum
+[README, Abschnitt 6](../../README.md#6--wenn-etwas-klemmt). Sie stand bis zum
 29.11.2026 auch hier und ist nicht doppelt geführt, damit nicht eine Fassung
 veraltet.
 
