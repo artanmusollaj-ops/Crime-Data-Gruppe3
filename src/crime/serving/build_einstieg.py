@@ -963,10 +963,13 @@ def seite(kennung: str, manifest: dict, mass: dict,
     # der dort nicht stimmt: Auf srv01 gibt es eine eigene Beschreibung, und
     # die Lader laufen als Stapellauf darin.
     if fassung == "lokal":
-        aufbauen = ("docker compose up -d\n"
+        # Seit dem 2.12.2026 startet "docker compose up -d" lokal nichts:
+        # Elasticsearch und Kibana stehen im Profil analyse und sind optional.
+        aufbauen = ("python -m serving.dashboard\n"
+                    "# optional, Elasticsearch und Kibana:\n"
+                    "docker compose --profile analyse up -d --wait\n"
                     "python -m serving.load_elasticsearch\n"
-                    "python -m serving.build_kibana\n"
-                    "python -m serving.dashboard")
+                    "python -m serving.build_kibana")
         pruefen = "python -m serving.pruefe_stand"
     else:
         compose = werte["STAPEL_COMPOSE"]

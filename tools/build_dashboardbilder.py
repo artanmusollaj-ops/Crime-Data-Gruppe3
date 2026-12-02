@@ -9,7 +9,7 @@ sie nicht heimlich veralten: Wer die Tafeln aendert, laesst das hier noch
 einmal laufen, und die Bilder ziehen mit.
 
 **Voraussetzungen, und die sind ehrlich unbequem.** Es braucht die laufenden
-Dienste (``docker compose up -d``), geladene Daten
+Dienste (``docker compose --profile analyse up -d``), geladene Daten
 (``python -m serving.load_elasticsearch``), angelegte Dashboards
 (``python -m serving.build_kibana``) und einen Chrome oder Chromium auf der
 Maschine. Deshalb ist das ein Werkzeug und kein Test: Es gehoert in die Hand
@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     if not erreichbar(args.url):
         raise SystemExit(
             f"Kibana antwortet unter {args.url} nicht mit 'available'.\n"
-            f"  docker compose up -d\n"
+            f"  docker compose --profile analyse up -d --wait\n"
             f"  python -m serving.load_elasticsearch\n"
             f"  python -m serving.build_kibana")
 
