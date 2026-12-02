@@ -202,7 +202,7 @@ Der Standardlauf wählt 3'577 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
-Die Summenzeile nennt daneben **114 abgewählte**. Das sind die Wächter mit dem
+Die Summenzeile nennt daneben **115 abgewählte**. Das sind die Wächter mit dem
 Marker `referenzstand`, die die Zahlen der Abgabedokumente gegen die gebauten
 Daten halten. Ohne gebaute Daten sagen sie nichts; nach einem Silver- oder
 Gold-Neubau laufen sie mit:
@@ -210,7 +210,7 @@ Gold-Neubau laufen sie mit:
 ```bash
 python -m pytest                     # alles ausser dem Referenzstand
 python -m pytest -m referenzstand    # genau diese Wächter
-python -m pytest -m ""               # beides zusammen, alle 3'691
+python -m pytest -m ""               # beides zusammen, alle 3'692
 ```
 
 ---
@@ -284,27 +284,40 @@ die Engineering-Konsole.
 duckdb -readonly data/serving/analyse.duckdb
 ```
 
-Die Rate je 1'000 Einwohner, als Stern-Join:
+Die Rate je 1'000 Einwohner für den Jahrgang 2024, als Stern-Join:
 
 ```sql
 WITH einwohner AS (
-    SELECT city, sum(population) AS n
-    FROM dim_tract WHERE city IS NOT NULL GROUP BY 1
+    SELECT t.city, sum(a.population) AS n
+    FROM dim_tract t
+    JOIN dim_tract_acs a ON a.geoid = t.geoid AND a.vintage = 2024
+    WHERE t.city IS NOT NULL
+    GROUP BY 1
 )
-SELECT t.city, count(*) AS delikte, any_value(e.n) AS einwohner,
-       round(count(*) * 1000.0 / any_value(e.n), 1) AS je_1000
+SELECT t.city,
+       count(*) FILTER (f.counts_case) AS faelle,
+       any_value(e.n)                  AS einwohner,
+       round(count(*) FILTER (f.counts_case) * 1000.0 / any_value(e.n), 1) AS je_1000
 FROM fact_offense f
 JOIN dim_tract t ON t.geoid = f.tract_geoid
 JOIN einwohner e ON e.city  = t.city
-WHERE t.city IS NOT NULL
+WHERE t.city IS NOT NULL AND year(f.date) = 2024
 GROUP BY 1 ORDER BY je_1000 DESC;
 ```
 
-**`WHERE t.city IS NOT NULL` nie vergessen.** `dim_tract` enthält auch die
-Tracts ausserhalb der Stadtgrenzen; ohne den Filter zählen Vorstädte mit.
-Diese Abfrage zählt alle Delikte, also die Tatebene. Die Rate der Tabelle oben
-(Fallebene) rechnet `gold_pipeline.raten_je_stadt`. Was jede Spalte bedeutet,
-steht im [Feldkatalog](docs/feldkatalog.md).
+Sie ergibt genau die Fälle, Einwohner und Raten der Tabelle oben; ein Test
+führt sie gegen den gebauten Bestand aus. Drei Dinge daran sind nicht frei:
+
+- **`WHERE t.city IS NOT NULL` nie vergessen.** `dim_tract` enthält auch die
+  Tracts ausserhalb der Stadtgrenzen; ohne den Filter zählen Vorstädte mit.
+- **Die Einwohner stehen in `dim_tract_acs`**, je Tract und ACS-Vintage, nicht
+  in `dim_tract`. Für ein Jahr gilt das Vintage, das `fact_offense` in
+  `population_vintage` nennt; für 2024 ist es 2024, für 2025 und 2026 ebenfalls.
+- **`counts_case`** zählt Fälle, die Fallebene der Abgabe. Ohne den Filter
+  zählt die Abfrage jedes Delikt, also die Tatebene (94,5 und 134,2).
+
+Die Rate aller Jahre rechnet `gold_pipeline.raten_je_stadt`. Was jede Spalte
+bedeutet, steht im [Feldkatalog](docs/feldkatalog.md).
 
 ### 3.4 Dashboard und Notebooks
 
@@ -543,7 +556,7 @@ ruff check src tests tools   # zuerst: ungenutzte Importe, undefinierte Namen
 python -m pytest
 ```
 
-**3'691 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'692 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.

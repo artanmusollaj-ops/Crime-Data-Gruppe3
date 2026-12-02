@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'691** |
+| Tests | **3'692** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,27 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 02.12.2026 · Die Beispielabfrage im README läuft wieder und trifft die Raten (Branch `readme-beispielabfrage`)
+
+Beim Durchspielen der Installation (Christian) brach die SQL-Abfrage aus
+README 3.3 mit *Binder Error* ab: Sie las `population` aus `dim_tract`. Die
+Einwohner stehen seit den mehreren ACS-Vintages je Tract und Vintage in
+`dim_tract_acs`. Kein Test hatte die Abfrage je ausgeführt.
+
+Die neue Abfrage verbindet `dim_tract_acs` über Tract und Vintage 2024, zählt
+mit `counts_case` die Fälle und beschränkt sich auf 2024. Sie ergibt genau die
+Tabelle darüber: Chicago 256'317 Fälle, 2'713'800 Einwohner, 94,4; Detroit
+79'619, 638'635, 124,7. Der Text erklärt die drei Bedingungen (Stadtfilter,
+Vintage, Fallebene) und nennt die Tatebene (94,5 und 134,2); geprüft, dass
+2025 und 2026 das Vintage 2024 tragen.
+
+Neuer Referenzstand-Wächter
+`test_die_beispielabfrage_im_readme_ergibt_die_raten_der_tabelle`: Er nimmt
+die Abfrage aus dem README, führt sie gegen `data/serving/analyse.duckdb` aus
+und vergleicht mit der Tabelle im README.
+
+Tests 3'692 (+1, Referenzstand 115), Standardauswahl 3'577.
 
 ## 02.12.2026 · Das README sagt »kopieren« und welches Python (Branch `readme-env-kopieren-und-python`)
 
