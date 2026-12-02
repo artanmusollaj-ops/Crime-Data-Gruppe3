@@ -124,6 +124,15 @@ und erklärt die Teile: Einhängen von `data/`, `--rm`, `--env-file`, und dass
 alles nach dem Abbildnamen den Standardbefehl ersetzt. Der Standardbefehl des
 Abbilds bleibt, wie er ist: Auf `srv01` und in der CI ruft ihn niemand ohne
 Argumente auf.
+## 02.12.2026 · Das README zeigt, wie man ClickHouse abfragt (Branch `readme-clickhouse-play`)
+
+Beim Durchspielen der Installation (Christian): Unter der Adresse aus README 4.1,
+<http://localhost:18123>, steht nur „Ok.“; das ist die HTTP-Schnittstelle für
+Programme. Das README nennt jetzt die eingebaute Abfrageoberfläche `/play`, eine
+Beispielabfrage, den Client im Container (`docker compose exec clickhouse
+clickhouse-client`) und dass `load_clickhouse` die Tabellen unter dem Namen
+des Release anlegt und darüber Sichten mit den gewohnten Namen. Geprüft am
+lokalen ClickHouse: `/play` antwortet, `fact_offense` hat 346'176 Zeilen.
 
 Tests unverändert.
 

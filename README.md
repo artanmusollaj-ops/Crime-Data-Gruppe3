@@ -422,11 +422,32 @@ wenige Sekunden.
 | --- | --- |
 | Kibana | <http://localhost:15601> |
 | Elasticsearch | <http://localhost:19200> |
-| ClickHouse (HTTP) | <http://localhost:18123> |
+| ClickHouse, Abfragen im Browser | <http://localhost:18123/play> |
+| ClickHouse, HTTP-Schnittstelle für Programme | <http://localhost:18123> |
 
 Die Ports sind verschoben und an `127.0.0.1` gebunden: Keiner der Dienste
 verlangt eine Anmeldung. Die Daten liegen in benannten Volumes und lassen sich
 jederzeit aus dem Release neu laden.
+
+**ClickHouse abfragen.** Die nackte Adresse antwortet nur mit „Ok.“; sie ist
+die Schnittstelle für Programme, keine Webseite. Abfragen im Browser gehen über
+`/play`: Abfrage eingeben, mit Ctrl+Enter ausführen, etwa
+
+```sql
+SELECT reporting_city, count() AS taten
+FROM fact_offense
+GROUP BY reporting_city
+```
+
+Auf der Kommandozeile öffnet sich der Client im Container:
+
+```bash
+docker compose exec clickhouse clickhouse-client
+```
+
+`load_clickhouse` legt die Tabellen unter dem Namen des Release an und darüber
+Sichten mit den gewohnten Namen (`fact_offense`, `dim_tract`, …); abgefragt
+werden die Sichten.
 
 ### 4.2 Der Betriebsblick: Prometheus und Grafana
 
