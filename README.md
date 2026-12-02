@@ -105,8 +105,8 @@ Wie der Aufbau zusammenhängt, steht in
 Abschnitt 4 zusätzlich Docker mit Compose (Docker Desktop oder Docker Engine)
 und mindestens **6 GB Arbeitsspeicher für Docker**, wenn alle Dienste laufen:
 Elasticsearch, Kibana, ClickHouse, Prometheus und Grafana belegen zusammen rund
-3,2 GiB, und Elasticsearch wird als Erstes beendet, wenn der Platz nicht
-reicht. Alle Docker-Dienste sind optional. Das Projekt
+3,2 GiB, der Worker der Engineering-Konsole während eines Laufs bis 1,25 GiB
+dazu (4 · Speicher). Alle Docker-Dienste sind optional. Das Projekt
 nicht in einen Sync-Ordner legen (`~/Documents`, OneDrive, iCloud Drive);
 Sync-Dienste beschädigen die virtuelle Umgebung und `.git/`.
 
@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'579 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'587 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'694 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'702 |
 
 ---
 
@@ -395,28 +395,25 @@ Ohne `--loeschen` geschieht nichts. Ein gepinnter Stand steht in
 
 ## 4 · Lokal mit Docker
 
-Alles in diesem Abschnitt ist am 2.12.2026 in einem frischen Klon von `main`
-durchgespielt worden, auf macOS mit Docker Desktop.
-
-### 4.1 Die Analysedienste: ClickHouse, Elasticsearch, Kibana
+Alle Docker-Dienste stehen in `docker-compose.yml` und starten mit einem
+Aufruf:
 
 ```bash
-docker compose --profile analyse up -d --wait
-python -m serving.load_elasticsearch
-python -m serving.build_kibana
-python -m serving.load_clickhouse
+export GIT_COMMIT=$(git rev-parse HEAD)
+docker compose --profile alles up -d --build --wait
 ```
 
-Der erste Befehl startet die drei Dienste. Danach lädt `load_elasticsearch` das
-Sternschema und `rate_tract` in zwölf Indizes, `build_kibana` legt sieben
-Dashboards an, und `load_clickhouse` lädt dieselben Tabellen in ClickHouse.
+Das baut beim ersten Mal das Abbild der Strecke (rund anderthalb Minuten) und
+startet danach die Analysedienste, den Betriebsblick und die
+Engineering-Konsole mit ihrem Worker. Zwei Einmalläufe laden dabei das aktive
+Release nach Elasticsearch, Kibana und ClickHouse (`laden`) und schreiben den
+Betriebsstand für Grafana (`betriebsstand`). `GIT_COMMIT` landet in den
+Manifesten; im Abbild gibt es kein `.git/`, aus dem die Strecke ihn sonst
+liest.
 
-Alle Docker-Dienste sind optional: Ein blosses `docker compose up -d` startet
-nichts. Die drei Analysedienste kommen mit dem Profil `analyse`, der
-Betriebsblick mit `betrieb` (4.2); beide lassen sich verbinden
-(`--profile analyse --profile betrieb`). Für das Dashboard braucht es keinen
-davon. Die Lader lesen das aktive Release (Abschnitt 3.1) und brauchen zusammen
-wenige Sekunden.
+Gebraucht wird ein Release unter `data/releases`, entweder aus Abschnitt 3.1
+oder aus der Strecke im Container (4.3). Fehlt es, endet `laden` mit einem
+Fehler und `--wait` meldet ihn.
 
 | Dienst | Adresse |
 | --- | --- |
@@ -424,10 +421,47 @@ wenige Sekunden.
 | Elasticsearch | <http://localhost:19200> |
 | ClickHouse, Abfragen im Browser | <http://localhost:18123/play> |
 | ClickHouse, HTTP-Schnittstelle für Programme | <http://localhost:18123> |
+| Grafana, mit dem Brett „Urban Crime · Betriebsblick“ | <http://localhost:13000> |
+| Prometheus | <http://localhost:19090> |
+| Engineering-Konsole | Link mit Token aus `docker compose logs konsole` |
 
-Die Ports sind verschoben und an `127.0.0.1` gebunden: Keiner der Dienste
-verlangt eine Anmeldung. Die Daten liegen in benannten Volumes und lassen sich
-jederzeit aus dem Release neu laden.
+Alle Ports hängen an `127.0.0.1`; keiner der Dienste verlangt lokal eine
+Anmeldung. Anhalten und wieder starten:
+
+```bash
+docker compose --profile alles stop
+docker compose --profile alles up -d --wait
+```
+
+`down` statt `stop` entfernt die Container; die Daten in den benannten Volumes
+bleiben, und die Analysedienste lassen sich jederzeit aus dem Release neu
+laden. Ein blosses `docker compose up -d` ohne Profil startet nichts, und für
+das Dashboard (`python -m serving.dashboard`) braucht es keinen dieser Dienste.
+
+**Speicher.** Elasticsearch, Kibana, ClickHouse, Prometheus und Grafana belegen
+zusammen rund 3,2 GiB. Der Worker braucht in Ruhe kaum etwas, während eines
+Laufs aber bis 1,25 GiB. Docker sollte deshalb mindestens 6 GB bekommen;
+Elasticsearch wird als Erstes beendet, wenn der Platz nicht reicht.
+
+### 4.1 Nur einen Teil starten
+
+Statt `alles` ein einzelnes Profil:
+
+| Profil | Dienste |
+| --- | --- |
+| `analyse` | ClickHouse, Elasticsearch, Kibana, dazu `laden` |
+| `betrieb` | Prometheus, Grafana, dazu `start` und `betriebsstand` |
+| `konsole` | Engineering-Konsole, `worker` und die Einrichtung `konsole-init` |
+| `strecke` | die Pipeline als Einmallauf (4.3), nicht Teil von `alles` |
+
+Profile lassen sich verbinden, etwa
+`docker compose --profile analyse --profile konsole up -d --wait`. Nach einem
+neuen Release die Analysedienste neu laden, den Betriebsstand neu schreiben:
+
+```bash
+docker compose run --rm laden
+docker compose run --rm betriebsstand
+```
 
 **ClickHouse abfragen.** Die nackte Adresse antwortet nur mit „Ok.“; sie ist
 die Schnittstelle für Programme, keine Webseite. Abfragen im Browser gehen über
@@ -445,56 +479,60 @@ Auf der Kommandozeile öffnet sich der Client im Container:
 docker compose exec clickhouse clickhouse-client
 ```
 
-`load_clickhouse` legt die Tabellen unter dem Namen des Release an und darüber
-Sichten mit den gewohnten Namen (`fact_offense`, `dim_tract`, …); abgefragt
-werden die Sichten.
+`laden` legt die Tabellen unter dem Namen des Release an und darüber Sichten
+mit den gewohnten Namen (`fact_offense`, `dim_tract`, …); abgefragt werden die
+Sichten.
 
-### 4.2 Der Betriebsblick: Prometheus und Grafana
+### 4.2 Die Engineering-Konsole
+
+Die Konsole im Container arbeitet auf ihrem eigenen Bestand in `data-konsole/`,
+nicht auf `data/`: Sie sperrt direkte Schreiber in ihrem Verzeichnis, und der
+gewohnte Arbeitsbestand bliebe sonst blockiert. `konsole-init` richtet ihn beim
+ersten Start ein (Zeitraum 2021–2026) und lässt ihn bei jedem weiteren
+unverändert. Kibana und ClickHouse zeigen dagegen das Release aus `data/`.
+
+Lokal läuft die Konsole **ohne GitHub** (`ADMIN_RELEASE_MODE=separate`):
+Freigegebene Mapping-Korrekturen bleiben in ihrer Kontrolldatenbank und als
+Konfigurationsstand in `data-konsole/`; ins Repository schreibt sie nichts.
+Auf `srv01` stellt sie dagegen jede Freigabe als Pull Request in das
+Repository aus `ADMIN_GITHUB_REPOSITORY`, über die GitHub-API und mit dem
+Token des Workers.
+
+Ohne Docker, auf Port 8765:
 
 ```bash
-python -m serving.betriebsstand --ziel data/betriebsstand/metrics
-docker compose --profile betrieb up -d --wait
+export ADMIN_RELEASE_MODE=separate ADMIN_OBJECT_STORE=local STORAGE_BACKEND=local
+python -m platform_admin init  --project-root . --data-root data-konsole --operator Bootstrap
+python -m platform_admin enable-managed --project-root . --data-root data-konsole --operator Bootstrap
+python -m platform_admin serve --project-root . --data-root data-konsole --operator Engineer --port 8765
 ```
 
-| Dienst | Adresse |
-| --- | --- |
-| Grafana, mit dem Brett „Urban Crime · Betriebsblick“ | <http://localhost:13000> |
-| Prometheus | <http://localhost:19090> |
+Der Worker läuft dann in einem zweiten Terminal mit denselben Variablen:
+`python -m platform_admin worker --project-root . --data-root data-konsole --operator Worker`.
+Review mit einer zweiten Sitzung und der erste Ladelauf stehen in
+[`docs/intern/ENGINEERING_KONSOLE.md`](docs/intern/ENGINEERING_KONSOLE.md),
+Abschnitt 4.
 
-Lokal ohne Anmeldung und ohne Meldungen nach aussen; auf `srv01` meldet
-derselbe Stapel über Telegram.
+### 4.3 Die Strecke und Jupyter im Container
 
-### 4.3 Die Abbilder: Strecke und Jupyter
-
-Beide Abbilder bauen:
+Die ganze Strecke, Jahrgänge 2021–2026 mit Release:
 
 ```bash
-docker build -t urban-crime --build-arg GIT_COMMIT=$(git rev-parse HEAD) .
-docker build -f Dockerfile.jupyter -t urban-crime-jupyter --build-arg BASIS=urban-crime .
+docker compose run --rm strecke
 ```
 
-Die Strecke im Container laufen lassen, für den ganzen Stand:
+Sie läuft wie Abschnitt 3.1, aber mit Python 3.13 und den gepinnten Paketen
+des Abbilds, also genau so wie auf dem Server, und schreibt nach `data/`. Aus
+der `.env` liest sie nur `CENSUS_API_KEY` und `SOCRATA_APP_TOKEN`, und sie
+arbeitet immer lokal, auch wenn die `.env` auf SeaweedFS zeigt. Ein Befehl nach
+`strecke` ersetzt den Lauf, etwa `docker compose run --rm strecke python -m storage`,
+um die Ablage zu prüfen.
+
+JupyterLab mit den Notebooks 34, 35, 37 und 38 als Vorlagen braucht ein
+eigenes Abbild auf dem der Strecke:
 
 ```bash
-docker run --rm -v "$PWD/data:/app/data" --env-file .env urban-crime python -m orchestration.run_all --jahre 2021-2026 --release
-```
-
-Der Container führt dieselbe Strecke aus wie Abschnitt 3.1, aber mit Python
-3.13 und den gepinnten Paketen des Abbilds, also genau so wie auf dem Server.
-`-v` hängt das lokale `data/` unter `/app/data` ein; alles, was die Strecke
-schreibt, bleibt dort, und `--rm` entfernt den Container danach. `--env-file`
-übergibt die `.env`, vor allem `CENSUS_API_KEY` und `STORAGE_BACKEND=local`.
-
-Alles nach dem Namen des Abbilds ersetzt dessen Standardbefehl. **Ohne Angabe
-läuft `python -m orchestration.run_all` ohne `--jahre` und ohne `--release`**:
-nur der Jahrgang 2024 und lokal kein Release, wie in 3.1 beschrieben. Auf
-dieselbe Weise läuft jeder andere Befehl im Container, etwa
-`… urban-crime python -m storage`, um die Ablage zu prüfen.
-
-JupyterLab mit den Notebooks 34, 35, 37 und 38 als Vorlagen, danach unter
-<http://127.0.0.1:8888/lab?token=lokal>:
-
-```bash
+docker build -f Dockerfile.jupyter -t urban-crime-jupyter --build-arg BASIS=urban-crime:lokal .
 docker run --rm -p 127.0.0.1:8888:8888 \
   -v "$PWD/data:/app/data:ro" -v urbancrime-jupyter-arbeit:/app/arbeit \
   -e DATA_LOCK_ROOT=/tmp/datensperren -e JUPYTER_TOKEN=lokal \
@@ -502,23 +540,9 @@ docker run --rm -p 127.0.0.1:8888:8888 \
   --ServerApp.root_dir=/app/arbeit
 ```
 
-Der Bau des Strecken-Abbilds dauert rund anderthalb Minuten. `data/` hängt im
+Danach unter <http://127.0.0.1:8888/lab?token=lokal>. `data/` hängt im
 Jupyter-Container nur lesend; `DATA_LOCK_ROOT` legt die Sperrdatei der
 Analysesitzung deshalb daneben.
-
-### 4.4 Die Engineering-Konsole
-
-```bash
-python -m platform_admin init  --project-root . --data-root data-konsole --operator Bootstrap
-python -m platform_admin serve --project-root . --data-root data-konsole --operator Engineer --port 8765
-```
-
-`serve` gibt die Adresse samt Einmal-Token aus. Die Konsole bekommt ein eigenes
-Datenverzeichnis (`data-konsole/`), weil sie ihren Bestand verwaltet und
-direkte Schreiber darin sperrt. Worker, Review mit einer zweiten Sitzung und
-der erste Ladelauf stehen in
-[`docs/intern/ENGINEERING_KONSOLE.md`](docs/intern/ENGINEERING_KONSOLE.md),
-Abschnitt 4 (dort für Windows geschrieben; die Befehle sind dieselben).
 
 `docker-compose.srv01.yml` beschreibt den Stapel auf dem Server. Er setzt
 Traefik, Cloudflare Access und den Monitoring-Stapel von `srv01` voraus und
@@ -635,14 +659,14 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'694 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'702 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.
 
 GitHub Actions führt die Suite auf jedem Pull Request unter Linux mit Python
 3.11 aus, auf `main` zusätzlich unter Windows mit 3.13. Im Linux-CI-Lauf
-werden hochgerechnet **3'494 der 3'579 Tests** des Standardlaufs ausgeführt
+werden hochgerechnet **3'502 der 3'587 Tests** des Standardlaufs ausgeführt
 (am PR-Lauf zu bestätigen, nicht gemessen); der Rest braucht gebaute Daten,
 die nicht versioniert sind. Montags fährt der Workflow `datenlauf.yml` die
 ganze Strecke mit echten Daten und führt die Notebooks aus, die Zahlen

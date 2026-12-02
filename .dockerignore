@@ -19,6 +19,9 @@
 # Die Daten. Sie sind ein Volume, kein Teil des Abbilds - und allein Chicago
 # und Census belegen rund 70 MB.
 data/
+# Der Bestand der lokalen Konsole (docker-compose.yml); gehoert so wenig ins
+# Abbild wie data/.
+data-konsole/
 
 # Testprotokolle. Erzeugt, rechnerlokal, ohne Wert im Abbild.
 logs/

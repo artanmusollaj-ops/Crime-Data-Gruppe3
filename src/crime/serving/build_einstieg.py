@@ -364,9 +364,9 @@ def dienste(fassung: str = "lokal",
      "ein eigenes Prometheus, das bei einem Fehler über Telegram meldet."
      + (" <strong>Anmeldung:</strong> Wer bei Cloudflare Access angemeldet "
         "ist, ist es auch in Grafana, als Betrachter." if server else
-        " <strong>Von Hand zu starten:</strong> <code>python -m "
-        "serving.betriebsstand --ziel data/betriebsstand/metrics</code>, "
-        "dann <code>docker compose --profile betrieb up -d</code>."),
+        " <strong>Von Hand zu starten:</strong> <code>docker compose "
+        "--profile betrieb up -d --build --wait</code>; den Betriebsstand "
+        "schreibt dabei der Dienst <code>betriebsstand</code>."),
      None, None),
     )
 
@@ -964,12 +964,11 @@ def seite(kennung: str, manifest: dict, mass: dict,
     # die Lader laufen als Stapellauf darin.
     if fassung == "lokal":
         # Seit dem 2.12.2026 startet "docker compose up -d" lokal nichts:
-        # Elasticsearch und Kibana stehen im Profil analyse und sind optional.
+        # Jeder Docker-Dienst ist optional. Das Profil alles startet sie
+        # zusammen und laedt das Release gleich mit (Dienst laden).
         aufbauen = ("python -m serving.dashboard\n"
-                    "# optional, Elasticsearch und Kibana:\n"
-                    "docker compose --profile analyse up -d --wait\n"
-                    "python -m serving.load_elasticsearch\n"
-                    "python -m serving.build_kibana")
+                    "# optional, alle Docker-Dienste samt Laden:\n"
+                    "docker compose --profile alles up -d --build --wait")
         pruefen = "python -m serving.pruefe_stand"
     else:
         compose = werte["STAPEL_COMPOSE"]

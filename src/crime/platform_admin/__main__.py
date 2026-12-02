@@ -37,6 +37,12 @@ def main():
     p.add_argument("--data-root", type=Path, default=Path("data"))
     p.add_argument("--operator", default=getpass.getuser())
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument(
+        "--bind",
+        default="127.0.0.1",
+        help="serve: Adresse, an die der Server bindet. 0.0.0.0 nur im Container, "
+        "dessen Port auf dem Rechner an 127.0.0.1 haengt (docker-compose.yml)",
+    )
     p.add_argument("--once", action="store_true", help="Ein Scheduler-Tick und maximal ein Job")
     p.add_argument("--name", help="Konfigurierter Jobname fuer enqueue")
     p.add_argument("--operation-id")
@@ -87,7 +93,7 @@ def main():
 
             store.current("settings")  # Fail clearly when not initialized.
             token = secrets.token_urlsafe(32)
-            server = make_server(store, args.operator, token, args.port)
+            server = make_server(store, args.operator, token, args.port, args.bind)
             print(
                 f"Lokale Engineering-Konsole: http://127.0.0.1:{server.server_port}/#token={token}",
                 flush=True,

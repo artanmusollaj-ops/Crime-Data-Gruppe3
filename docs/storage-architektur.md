@@ -508,10 +508,14 @@ Profil `betrieb` von `docker-compose.yml`, ohne Alertmanager, ohne
 node-exporter und ohne Anmeldung, an `127.0.0.1` gebunden:
 
 ```bash
-python -m serving.betriebsstand --ziel data/betriebsstand/metrics
-docker compose --profile betrieb up -d
+docker compose --profile betrieb up -d --build --wait
 # Grafana: http://localhost:13000 · Prometheus: http://localhost:19090
 ```
+
+Den Betriebsstand schreibt dabei der Einmallauf `betriebsstand` aus dem Abbild
+der Strecke; `docker compose run --rm betriebsstand` schreibt ihn neu. Mit
+`--profile alles` startet der Betriebsblick zusammen mit den Analysediensten
+und der Engineering-Konsole (README, Abschnitt 4).
 
 ### Der Meldeweg — und eine widerrufene Messung
 

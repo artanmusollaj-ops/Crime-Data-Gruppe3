@@ -1,21 +1,28 @@
-# Die Analyseplattform - ein Aufruf statt drei gemerkter Kommandozeilen.
+# Die Plattform lokal - ein Aufruf statt einer Liste gemerkter Kommandozeilen.
 #
-# **Jeder Dienst ist optional** (seit 2.12.2026, Entscheid Christian): Ein
-# blosses ``docker compose up -d`` startet nichts. ClickHouse, Elasticsearch
-# und Kibana stehen im Profil ``analyse``, der Betriebsblick im Profil
-# ``betrieb``. Zusammen belegen sie rund 3,2 GiB; wer nur das Dashboard
-# braucht (``python -m serving.dashboard``), braucht keinen davon.
+# **Alles auf einmal** (seit 2.12.2026, Wunsch Christian):
 #
-#     docker compose --profile analyse up -d --wait
-#     python -m serving.load_elasticsearch
-#     python -m serving.build_kibana
-#     python -m serving.load_clickhouse
+#     export GIT_COMMIT=$(git rev-parse HEAD)
+#     docker compose --profile alles up -d --build --wait
 #
-# Der Betriebsblick (Prometheus und Grafana, seit 30.11.2026):
+# Das startet die Analysedienste samt Laden, den Betriebsblick und die
+# Engineering-Konsole mit ihrem Worker. Den Link der Konsole mit Token zeigt
+# ``docker compose logs konsole``. Gebraucht wird ein Release unter
+# ``data/releases`` - aus Abschnitt 3.1 des README oder aus
+# ``docker compose run --rm strecke``.
 #
-#     python -m serving.betriebsstand --ziel data/betriebsstand/metrics
-#     docker compose --profile betrieb up -d
-#     # Grafana: http://localhost:13000, Prometheus: http://localhost:19090
+# **Jeder Dienst bleibt optional** (Entscheid Christian vom selben Tag): Ein
+# blosses ``docker compose up -d`` startet nichts. Wer nur einen Teil will,
+# nimmt dessen Profil statt ``alles``:
+#
+#     analyse   ClickHouse, Elasticsearch, Kibana und ``laden``
+#     betrieb   Prometheus, Grafana, ``start`` und ``betriebsstand``
+#     konsole   Engineering-Konsole, ``konsole-init`` und ``worker``
+#     strecke   die Pipeline als Einmallauf, nicht in ``alles``: Sie dauert
+#               und braucht den CENSUS_API_KEY aus der .env
+#
+# Fuer das Dashboard (``python -m serving.dashboard``) braucht es keinen
+# dieser Dienste.
 #
 # **Warum es diese Datei gibt.** Bis hierher liefen ClickHouse und
 # Elasticsearch von Hand gestartet, und das ging, solange sie nichts
@@ -28,18 +35,49 @@
 # **Die Ports sind bewusst verschoben und gebunden.** 9200 und 5601 sind die
 # Voreinstellungen und auf Entwicklungsrechnern regelmaessig belegt - auf
 # diesem sass auf 9200 ein OpenSearch aus einem anderen Projekt. Ein eigener
-# Port kostet nichts und nimmt niemandem seinen Dienst weg. Alle drei haengen
+# Port kostet nichts und nimmt niemandem seinen Dienst weg. Alle haengen
 # ausserdem an ``127.0.0.1``: Keiner dieser Dienste verlangt eine Anmeldung,
 # und Docker schreibt seine Weiterleitungen an der Rechnerfirewall vorbei.
 #
 # **Die Daten liegen in benannten Volumes.** Ein Neustart verliert damit
 # nichts. Loeschen darf man sie trotzdem jederzeit: Alles darin ist aus einem
 # Release in Sekunden wieder herstellbar, und keine Zahl der Abgabe haengt an
-# diesen Diensten - sie haengt am Release.
+# diesen Diensten - sie haengt am Release. Ausnahme ist die Konsole: Ihr
+# Bestand liegt sichtbar in ``data-konsole/``, mit den Review-Entscheidungen.
+
+# Das Abbild der Strecke, wie auf srv01 und in Google Cloud. Jeder Dienst, der
+# es nutzt, kann es bauen; Compose baut es fuer alle zusammen einmal.
+# ``GIT_COMMIT`` landet in den Manifesten jedes Laufs - im Abbild gibt es kein
+# ``.git/``, aus dem die Strecke den Commit sonst liest.
+x-abbild: &abbild
+  image: urban-crime:lokal
+  build:
+    context: .
+    args:
+      GIT_COMMIT: ${GIT_COMMIT:-}
+
+# Was die Konsole und ihr Worker gemeinsam brauchen. Die Werte stammen aus
+# docs/intern/ENGINEERING_KONSOLE.md, Abschnitt 4 (lokale Einrichtung).
+x-konsole-umgebung: &konsole-umgebung
+  # Lokal ohne GitHub: Freigegebene Korrekturen bleiben in der
+  # Kontrolldatenbank und als Konfigurationsstand in data-konsole/. Mit
+  # ``coupled`` (der Vorgabe, auf srv01) braucht jede Freigabe einen Pull
+  # Request und damit ADMIN_GITHUB_REPOSITORY und ein Token.
+  ADMIN_RELEASE_MODE: separate
+  ADMIN_OBJECT_STORE: local
+  # Ausdruecklich, auch wenn die .env auf s3 zeigt: Die Konsole arbeitet hier
+  # nur auf der Platte.
+  STORAGE_BACKEND: local
+  PYTHON_DOTENV_DISABLED: "1"
+  CENSUS_API_KEY: ${CENSUS_API_KEY:-}
+  SOCRATA_APP_TOKEN: ${SOCRATA_APP_TOKEN:-}
+  DUCKDB_MEMORY_LIMIT: 896MB
+  DUCKDB_THREADS: "2"
+  DUCKDB_TEMP_DIRECTORY: /app/data-konsole/duckdb-tmp
 
 services:
   clickhouse:
-    profiles: [analyse]
+    profiles: [analyse, alles]
     image: clickhouse/clickhouse-server:24.8
     environment:
       # Ohne das meldet der Einstiegspunkt "neither CLICKHOUSE_USER nor
@@ -84,7 +122,7 @@ services:
       retries: 12
 
   elasticsearch:
-    profiles: [analyse]
+    profiles: [analyse, alles]
     # 8.19.22 (23.9.2026), die letzte 8er-Nebenversion. Gewaehlt statt 9.x,
     # weil ``build_kibana`` die Saved-Objects-API anspricht und die sich
     # zwischen 8 und 9 geaendert hat; die Elasticsearch-Seite (Mappings,
@@ -113,7 +151,7 @@ services:
       retries: 30
 
   kibana:
-    profiles: [analyse]
+    profiles: [analyse, alles]
     # Muss zur Elasticsearch-Fassung passen.
     image: docker.elastic.co/kibana/kibana:8.19.22
     depends_on:
@@ -147,6 +185,37 @@ services:
       retries: 40
 
   # ------------------------------------------------------------------
+  # Laden: das aktive Release in die drei Analysedienste
+  # ------------------------------------------------------------------
+  # Ein Einmallauf, sobald alle drei gesund sind. Er ersetzt die drei
+  # ``python -m serving.load_...``-Befehle auf dem Rechner und braucht dafuer
+  # keine Python-Umgebung dort. Die Adressen sind die Dienstnamen dieser
+  # Datei, nicht die verschobenen Ports auf dem Rechner.
+  laden:
+    <<: *abbild
+    profiles: [analyse, alles]
+    restart: "no"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      kibana:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - python -m serving.load_elasticsearch && python -m serving.build_kibana && python -m serving.load_clickhouse
+    environment:
+      STORAGE_BACKEND: local
+      PYTHON_DOTENV_DISABLED: "1"
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      KIBANA_URL: http://kibana:5601
+      CLICKHOUSE_URL: http://clickhouse:8123
+    volumes:
+      - ./data:/app/data
+
+  # ------------------------------------------------------------------
   # Der Betriebsblick, wie auf srv01 (docker-compose.srv01.yml), nur lokal
   # ------------------------------------------------------------------
   # Dieselben Abbilder, dieselben Regeln, dasselbe Brett und dieselbe
@@ -160,14 +229,14 @@ services:
     # ``python -m serving.betriebsstand --ziel data/betriebsstand/metrics``
     # schreibt. Dieselbe nginx-Konfiguration wie auf srv01: Sie deklariert
     # den Typ, ohne den Prometheus 3 den Scrape ablehnt.
-    profiles: [betrieb]
+    profiles: [betrieb, alles]
     image: nginx:1.30.5-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94
     volumes:
       - ./data/betriebsstand:/usr/share/nginx/html:ro
       - ./docker/start-nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
   metriken:
-    profiles: [betrieb]
+    profiles: [betrieb, alles]
     image: prom/prometheus:v3.12.0@sha256:69f5241418838263316593f7274a304b095c40bcf22e57272865da91bd60a8ac
     command:
       - --config.file=/etc/prometheus/konfig/lokal.yaml
@@ -185,7 +254,7 @@ services:
       retries: 12
 
   grafana:
-    profiles: [betrieb]
+    profiles: [betrieb, alles]
     image: grafana/grafana:13.1.0@sha256:121a7a9ece6dc10b969f1f96eed64b4f07dfac0d0b8abc070f7cb83bbde86f63
     depends_on:
       metriken:
@@ -212,6 +281,136 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+
+  betriebsstand:
+    # Schreibt einmal den Betriebsstand, den ``start`` ausliefert - dasselbe
+    # wie ``python -m serving.betriebsstand --ziel data/betriebsstand/metrics``
+    # auf dem Rechner. Spaeter von Hand erneut:
+    # ``docker compose run --rm betriebsstand``.
+    <<: *abbild
+    profiles: [betrieb, alles]
+    restart: "no"
+    command: [python, -m, serving.betriebsstand, --ziel, /app/data/betriebsstand/metrics]
+    environment:
+      STORAGE_BACKEND: local
+      PYTHON_DOTENV_DISABLED: "1"
+    volumes:
+      - ./data:/app/data
+
+  # ------------------------------------------------------------------
+  # Die Engineering-Konsole mit ihrem Worker
+  # ------------------------------------------------------------------
+  # Wie auf srv01 zwei Dienste aus demselben Abbild, aber ohne Cloudflare
+  # Access und ohne GitHub: Angemeldet wird mit dem Einmal-Token, das
+  # ``docker compose logs konsole`` zeigt. Der Bestand ist bewusst
+  # ``data-konsole/`` und nicht ``data/``: ``enable-managed`` sperrt danach
+  # direkte Pipeline-Laeufe in seinem Verzeichnis, und der gewohnte
+  # Arbeitsbestand bliebe sonst blockiert.
+  konsole-init:
+    # ``init`` und ``enable-managed`` sind beide idempotent: Vorhandene
+    # Revisionen bleiben, ein zweites ``enable-managed`` meldet
+    # already_managed. Der Zeitraum kommt aus config/platform_admin_settings.json
+    # im Abbild (2021-2026).
+    <<: *abbild
+    profiles: [konsole, alles]
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        python -m platform_admin init --project-root /app --data-root /app/data-konsole --operator Bootstrap
+        && python -m platform_admin enable-managed --project-root /app --data-root /app/data-konsole --operator Bootstrap
+    environment: *konsole-umgebung
+    volumes:
+      - ./data-konsole:/app/data-konsole
+
+  konsole:
+    <<: *abbild
+    profiles: [konsole, alles]
+    restart: unless-stopped
+    depends_on:
+      konsole-init:
+        condition: service_completed_successfully
+    # Port 18765 innen wie aussen: Die Konsole druckt ihren Link mit dem
+    # inneren Port, und 8765 gehoert der Konsole, die man ohne Docker startet
+    # (README 3.4) - beide koennen nebeneinander laufen.
+    # --bind 0.0.0.0, weil Dockers Weiterleitung einen Server auf der
+    # Loopback des Containers nicht erreicht. Nach aussen haengt der Port
+    # trotzdem nur an 127.0.0.1, und die Konsole nimmt ohnehin nur
+    # localhost und 127.0.0.1 als Host an.
+    command:
+      - python
+      - -m
+      - platform_admin
+      - serve
+      - --project-root
+      - /app
+      - --data-root
+      - /app/data-konsole
+      - --operator
+      - Engineer
+      - --port
+      - "18765"
+      - --bind
+      - 0.0.0.0
+    environment: *konsole-umgebung
+    ports:
+      - "127.0.0.1:18765:18765"
+    volumes:
+      - ./data-konsole:/app/data-konsole
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:18765/healthz', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  worker:
+    # Lokal dauernd, alle zehn Sekunden ein Blick in die Warteschlange; auf
+    # srv01 getaktet, weil dort das Speicherbudget nicht fuer einen dauernd
+    # belegten Worker reicht.
+    <<: *abbild
+    profiles: [konsole, alles]
+    restart: unless-stopped
+    depends_on:
+      konsole-init:
+        condition: service_completed_successfully
+    command:
+      - python
+      - -m
+      - platform_admin
+      - worker
+      - --project-root
+      - /app
+      - --data-root
+      - /app/data-konsole
+      - --operator
+      - Worker
+    environment: *konsole-umgebung
+    volumes:
+      - ./data-konsole:/app/data-konsole
+
+  # ------------------------------------------------------------------
+  # Die Strecke als Einmallauf
+  # ------------------------------------------------------------------
+  # Dieselbe Strecke wie ``python -m orchestration.run_all`` auf dem Rechner,
+  # mit Python 3.13 und den gepinnten Paketen des Abbilds:
+  #
+  #     docker compose run --rm strecke
+  #
+  # Ohne Befehl der ganze Stand mit Release. Ein anderer Befehl ersetzt ihn,
+  # etwa ``docker compose run --rm strecke python -m storage``.
+  strecke:
+    <<: *abbild
+    profiles: [strecke]
+    restart: "no"
+    command: [python, -m, orchestration.run_all, --jahre, 2021-2026, --release]
+    environment:
+      STORAGE_BACKEND: local
+      PYTHON_DOTENV_DISABLED: "1"
+      CENSUS_API_KEY: ${CENSUS_API_KEY:-}
+      SOCRATA_APP_TOKEN: ${SOCRATA_APP_TOKEN:-}
+    volumes:
+      - ./data:/app/data
 
 volumes:
   clickhouse-daten:

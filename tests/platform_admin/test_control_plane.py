@@ -236,3 +236,18 @@ def test_web_auth_origin_and_no_arbitrary_job(store):
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_local_server_binds_loopback_unless_told_otherwise(store):
+    """--bind exists for the local container only (docker-compose.yml, konsole);
+    on a workstation the server stays on 127.0.0.1."""
+    server = make_server(store, "Artan", "secret", port=0)
+    try:
+        assert server.server_address[0] == "127.0.0.1"
+    finally:
+        server.server_close()
+    server = make_server(store, "Artan", "secret", port=0, host="0.0.0.0")
+    try:
+        assert server.server_address[0] == "0.0.0.0"
+    finally:
+        server.server_close()
