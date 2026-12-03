@@ -1,7 +1,9 @@
 # Abgabestand: der Ablauf am Tag, an dem gepinnt wird
 
-Der Stand vom 26.11.2026 (Release `2026-11-26T05-27-08Z`, Gold-Vertrag 12)
-ist ein **Zwischenstand**; davor galt der vom 20.11.2026. Diese Datei hält fest, was am Tag des Abgabestands in
+**Entschieden am 3.12.2026:** Der Stand vom 26.11.2026 (Release
+`2026-11-26T05-27-08Z`, Gold-Vertrag 12) ist der **Abgabestand**, gepinnt als
+`Abgabe`. Der Montagslauf vom 7.12. wird damit nicht mehr zum Abgabestand.
+Diese Datei hält fest, was am Tag des Abgabestands in
 welcher Reihenfolge passiert. Dann muss nichts mehr erfunden werden. Ein Pin ist
 endgültig: Was in `config/referenzstand.csv` steht, wird nie aufgeräumt. Erst
 pinnen, wenn alle Schritte davor grün sind.

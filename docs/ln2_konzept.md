@@ -1163,7 +1163,8 @@ Gemessen auf Tatebene über die 1'900'131 Delikte der Jahrgänge 2021–2026:
 > Stand gehoben; zuvor standen hier 344'617 Delikte und 10'442 im Auffang —
 > und am 12.11.2026 noch einmal, auf den Referenzstand vom 10.11.2026, am
 > 20.11.2026 auf einen Zwischenstand (Release `2026-11-20T10-08-03Z`), am
-> 26.11.2026 auf den nächsten (Release `2026-11-26T05-27-08Z`, Gold-Vertrag 12). Der
+> 26.11.2026 auf den nächsten (Release `2026-11-26T05-27-08Z`, Gold-Vertrag 12),
+> der seit dem 3.12.2026 als Abgabestand gepinnt ist. Der
 > Zuwachs kommt aus Detroits Delta-Läufen und den nachgezogenen Chicago-Deltas,
 > nicht aus einer geänderten Zuordnung; am 26.11. kamen elf Chicagoer
 > Seeufer-Tracts dazu (Gold-Vertrag 10). **Die Prozentsätze und damit die
