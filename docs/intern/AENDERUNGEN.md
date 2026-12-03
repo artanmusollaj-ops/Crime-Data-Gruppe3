@@ -113,6 +113,15 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 03.12.2026 · Das Konzept nennt H4 für beide Städte (Branch `konzept-h4-beide-staedte`)
+
+Sachkorrektur in `docs/ln2_konzept.md`, Kapitel 3: Die 97,9 % zu H4 standen
+dort ohne Stadt, gemessen waren sie nur für Chicago. Seit #366 misst Notebook 36
+auch Detroit (62,4 % der Zeilen, `FRAUD` mit 9 Codes). Absatz und
+Ergebnistabelle nennen jetzt beide Städte; Aufbau und Formulierung bleiben.
+
+Tests unverändert.
+
 ## 03.12.2026 · Notebook 36 misst H4 auch für Detroit (Branch `h4-detroit`)
 
 Anlass war Artans Review der LN2-Dokumentation vom 2.12.2026 (R11): Die
