@@ -16,6 +16,18 @@ veraltet dagegen laut: ``tests/test_nachweise.py`` haelt den Abdruck der
 Codezellen im Nachweis gegen das Notebook und wird rot, sobald sie
 auseinanderlaufen.
 
+**Alle Notebooks, seit dem 3.12.2026.** Bis dahin lagen nur die sieben
+belegenden Notebooks (31 bis 38) ausgefuehrt vor; die neun zu den Quellen und
+zur Ingestion (01 bis 32) gab es nur ohne Ausgaben, und damit galt die Kritik
+aus LN1 fuer sie weiter. Sie sind anders als die sieben: Sie fragen die
+Quellen live ab, ihre Ausgaben zeigen also den Stand der Quelle am Tag des
+Laufs und nicht den Abgabestand. ``QUELLE_AM_TAG`` fuehrt sie, und
+``nachweis.json`` vermerkt den Bezug je Notebook.
+
+**Neben dem HTML das ausgefuehrte Notebook.** GitHub zeigt eine HTML-Datei
+nur als Quelltext an, ein ``.ipynb`` dagegen mit allen Ausgaben. Wer im
+Repository auf einen Nachweis klickt, soll die Ausgaben sehen.
+
 **Ein Nachweis, kein Erzeugnis.** Laufzeiten wiederholen sich nie byteweise,
 also gibt es keinen Waechter "zweiter Lauf gleich erstem" wie beim
 Feldkatalog. Es gibt stattdessen Datum, Commit, Umgebung und den Datenstand.
@@ -56,11 +68,20 @@ from pathlib import Path
 PROJEKT = Path(__file__).resolve().parents[1]
 ZIEL = PROJEKT / "docs" / "nachweise"
 
-#: Die Notebooks, deren Ausgaben Aussagen der Abgabe tragen. 31 und 33 die
-#: Benchmarks, 34 das Sternschema, 35 die Kontrollen, 36 die Hypothesen samt
-#: Replay, 37 die Quellbewegung, 38 die Deliktschwere (seit 30.11.2026).
+#: Alle Notebooks in ``notebooks/``. 31 und 33 die Benchmarks, 34 das
+#: Sternschema, 35 die Kontrollen, 36 die Hypothesen samt Replay, 37 die
+#: Quellbewegung, 38 die Deliktschwere; davor die Quellen und die Ingestion.
 NOTEBOOKS = (
+    "01_chicago_source",
+    "02_chicago_bronze_ingestion",
+    "03_chicago_data_quality",
+    "11_detroit_source",
+    "12_detroit_bronze_ingestion",
+    "13_detroit_data_quality",
+    "21_census_source",
+    "22_weather_source",
     "31_storage_evaluation",
+    "32_nibrs_source",
     "33_serving_evaluation",
     "34_gold_sternschema",
     "35_kontrollen",
@@ -69,6 +90,31 @@ NOTEBOOKS = (
     "38_deliktschwere",
 )
 
+#: Diese fragen die Quelle live ab (Socrata, ArcGIS, Census, NOAA). Ihre
+#: Ausgaben zeigen den Stand der Quelle am Tag des Laufs, nicht den
+#: Abgabestand. 32 liest sonst den Bestand und fragt nur das Portal nach der
+#: Zahl der IUCR-Codes.
+QUELLE_AM_TAG = (
+    "01_chicago_source",
+    "02_chicago_bronze_ingestion",
+    "11_detroit_source",
+    "12_detroit_bronze_ingestion",
+    "21_census_source",
+    "22_weather_source",
+    "32_nibrs_source",
+)
+
+#: Diese schreiben einen Bronze-Lauf in die Kopie (02 laedt fuenf
+#: Datensaetze). Sie laufen zuletzt: Vor 36 haette der Replay den neuen Lauf
+#: mitgebaut, vor 03, 32 und 37 haetten sie ihn mitgezaehlt.
+ZULETZT = ("02_chicago_bronze_ingestion",)
+
+#: Geheimnisse, die kein Notebook im Nachweis sehen soll. Die Kopie hat keine
+#: ``.env``; was die aufrufende Shell traegt, faellt hier weg. Notebook 21
+#: fuehrt die Census-Antwort ohne Schluessel absichtlich vor.
+GEHEIM = ("CENSUS_API_KEY", "SOCRATA_APP_TOKEN", "S3_ACCESS_KEY", "S3_SECRET_KEY",
+          "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "ADMIN_GITHUB_TOKEN")
+
 #: Was sauber sein muss, damit der Commit den gelaufenen Code beschreibt.
 SAUBER = ("notebooks", "src", "config", "tools")
 
@@ -76,6 +122,15 @@ SAUBER = ("notebooks", "src", "config", "tools")
 PAKETE = ("duckdb", "pyarrow", "pandas", "nbclient", "nbconvert", "ipykernel")
 
 ZEITLIMIT_S = 3600
+
+
+def reihenfolge(namen) -> list[str]:
+    """Erst alles, was nur liest, dann was Bronze schreibt - sonst in Nummernfolge."""
+    return sorted(namen, key=lambda n: (n in ZULETZT, n))
+
+
+def bezug(name: str) -> str:
+    return "quelle_am_tag" if name in QUELLE_AM_TAG else "abgabestand"
 
 
 def code_abdruck(notebook: dict) -> str:
@@ -256,6 +311,12 @@ def fuehre_aus(name: str, kopie: Path) -> tuple[dict, float]:
     return notebook, dauer
 
 
+def als_ipynb(notebook) -> str:
+    import nbformat
+
+    return nbformat.writes(notebook) + "\n"
+
+
 def als_html(notebook) -> str:
     from nbconvert import HTMLExporter
 
@@ -287,11 +348,18 @@ def verzeichnis(ziel: Path = ZIEL) -> str:
         "Erzeugt von `tools/build_nachweise.py` — nie von Hand ändern.",
         "",
         "Die Notebooks unter `notebooks/` liegen ohne Ausgaben im Repository. Hier",
-        "liegen sie **ausgeführt**: je Lauf ein Ordner mit einer HTML-Datei je",
-        "Notebook, lesbar ohne Python und ohne Daten, und `nachweis.json` mit",
-        "Commit, Umgebung, Laufzeit und Datenstand. `tests/test_nachweise.py` hält",
-        "den jüngsten Nachweis gegen die Notebooks: Ändert sich der Code eines",
-        "Notebooks, ist der Nachweis veraltet und der Test rot.",
+        "liegen sie **ausgeführt**: je Lauf ein Ordner mit dem ausgeführten",
+        "Notebook (`.ipynb`, GitHub zeigt es mit allen Ausgaben an) und einer",
+        "HTML-Datei je Notebook, lesbar ohne Python und ohne Daten, dazu",
+        "`nachweis.json` mit Commit, Umgebung, Laufzeit und Datenstand.",
+        "`tests/test_nachweise.py` hält den jüngsten Nachweis gegen die Notebooks:",
+        "Ändert sich der Code eines Notebooks, ist der Nachweis veraltet und der",
+        "Test rot.",
+        "",
+        "Seit dem 3.12.2026 umfasst ein Nachweis alle sechzehn Notebooks. Die",
+        "Notebooks zu den Quellen und zur Ingestion (01, 02, 11, 12, 21, 22, 32)",
+        "fragen die Quelle live ab und zeigen deren Stand am Tag des Laufs, nicht",
+        "den Abgabestand; `nachweis.json` vermerkt das je Notebook unter `bezug`.",
         "",
         "Ein Nachweis ist kein Erzeugnis: Laufzeiten wiederholen sich nie byteweise.",
         "Er belegt, dass dieser Code an diesem Tag auf diesem Datenstand gelaufen",
@@ -306,8 +374,10 @@ def verzeichnis(ziel: Path = ZIEL) -> str:
         fp = (d["silver_crime_offense"]["input_fingerprint"] or "")[:12]
         passt = (f"ja, `{d['release_aktuell']}`" if d["release_passt_zum_arbeitsstand"]
                  else f"nein (letztes: `{d['release_aktuell']}`)")
-        links = ", ".join(f"[{name[:2]}]({datei.parent.name}/{name}.html)"
-                          for name in n["notebooks"])
+        links = ", ".join(
+            f"[{name[:2]}]({datei.parent.name}/{name}"
+            f"{'.ipynb' if 'ipynb_sha256' in eintrag else '.html'})"
+            for name, eintrag in n["notebooks"].items())
         zeilen.append(f"| {datei.parent.name} | `{n['commit'][:7]}` | `{fp}` | {passt} | {links} |")
     return "\n".join(zeilen) + "\n"
 
@@ -336,6 +406,8 @@ def main(argv: list[str] | None = None) -> int:
     # Kein Weg in den Eimer, auch wenn die Shell eine s3-Umgebung traegt.
     os.environ["STORAGE_BACKEND"] = "local"
     os.environ.pop("LOCAL_DATA_ROOT", None)
+    for name in GEHEIM:
+        os.environ.pop(name, None)
 
     with tempfile.TemporaryDirectory(prefix="nachweis-") as tmp:
         kopie = Path(tmp) / "projekt"
@@ -344,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
         aufbau = baue_neu(kopie)
         stand = {**datenstand(kopie / "data"), "aufbau": aufbau}
         ergebnisse = {}
-        for name in args.nur or NOTEBOOKS:
+        for name in reihenfolge(args.nur or NOTEBOOKS):
             print(f"== {name}", flush=True)
             notebook, dauer = fuehre_aus(name, kopie)
             ergebnisse[name] = (notebook, dauer)
@@ -352,15 +424,20 @@ def main(argv: list[str] | None = None) -> int:
 
         ordner.mkdir(parents=True)
         eintraege = {}
-        for name, (notebook, dauer) in ergebnisse.items():
+        for name in sorted(ergebnisse):
+            notebook, dauer = ergebnisse[name]
             html = als_html(notebook)
+            ipynb = als_ipynb(notebook)
             # newline="\n": Auf Windows schriebe write_text sonst CRLF, und der
             # Hash unten passte nicht zu den Bytes der Datei.
             (ordner / f"{name}.html").write_text(html, encoding="utf-8", newline="\n")
+            (ordner / f"{name}.ipynb").write_text(ipynb, encoding="utf-8", newline="\n")
             quelle = json.loads((PROJEKT / "notebooks" / f"{name}.ipynb").read_text(encoding="utf-8"))
             eintraege[name] = {
                 "code_sha256": code_abdruck(quelle),
                 "html_sha256": hashlib.sha256(html.encode("utf-8")).hexdigest(),
+                "ipynb_sha256": hashlib.sha256(ipynb.encode("utf-8")).hexdigest(),
+                "bezug": bezug(name),
                 "laufzeit_s": round(dauer, 1),
                 "codezellen": sum(1 for z in notebook.cells if z.cell_type == "code"),
             }
