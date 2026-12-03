@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'708** |
+| Tests | **3'747** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,34 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 03.12.2026 · Alle sechzehn Notebooks liegen ausgeführt im Nachweis (Branch `nachweise-alle-notebooks`)
+
+Die Beurteilung von LN1 vermisste gespeicherte Notebook-Ausgaben. Seit dem
+7.11.2026 lagen sie für die sieben belegenden Notebooks (31, 33 bis 38) unter
+`docs/nachweise/`. Die neun zu den Quellen und zur Ingestion (01, 02, 03, 11,
+12, 13, 21, 22, 32) gab es weiter nur ohne Ausgaben.
+
+- `tools/build_nachweise.py` führt jetzt **alle sechzehn** aus. Die Notebooks
+  in `notebooks/` bleiben ohne Ausgaben (`tests/test_notebooks.py`).
+- **Neben dem HTML liegt das ausgeführte `.ipynb`.** GitHub zeigt HTML nur als
+  Quelltext, ein Notebook dagegen mit allen Ausgaben.
+- **Bezug je Notebook** in `nachweis.json`: Sieben fragen die Quelle live ab
+  (01, 02, 11, 12, 21, 22, 32), ihre Ausgaben zeigen den Stand am Tag des
+  Laufs. Die übrigen lesen den Bestand.
+- **02 läuft zuletzt.** Es lädt fünf Datensätze als neuen Bronze-Lauf in die
+  Kopie; vor 36 hätte der Replay ihn mitgebaut.
+- **Keine Geheimnisse im Nachweis.** Das Werkzeug entfernt Schlüssel und
+  Tokens aus der Umgebung. Notebook 01 verlangte den Socrata-Token zwingend
+  und nimmt ihn jetzt optional wie die Pipeline. Notebook 21 führt die
+  Census-Antwort ohne Schlüssel ohnehin absichtlich vor („Missing Key“).
+
+Tests: 3'708 → 3'747, Standardauswahl 3'592 → 3'631. Neu: das ausgeführte
+Notebook je Nachweis, dass ein bereinigtes Notebook sich schreiben lässt, dass nur ein
+Live-Notebook bis zu drei Versuche bekommt (die Chicagoer API antwortete im
+ersten Bau einmal nicht), der Bezug, die Reihenfolge und dass jedes Notebook
+erfasst ist; die bestehenden Prüfungen je Notebook laufen jetzt über sechzehn
+statt sieben.
 
 ## 03.12.2026 · Die Serversicherung läuft wieder (Branch `sicherung-wieder-gruen`)
 

@@ -43,7 +43,7 @@ Was sich nicht ohne uns lesen lässt, lässt sich auch nicht übertragen.
 | [`storage-architektur.md`](storage-architektur.md) | die Ablage im Aufbau: Modi, Zusagen, API, Fehlerbilder — LN1 verlangt die Storage-Evaluation ausdrücklich; Abschnitt 16 beschreibt, wie die Strecke auf `srv01` liegt, mit den gemessenen Speichergrenzen und den acht Diensten |
 | [`feldkatalog.md`](feldkatalog.md) | was jede Spalte bedeutet, 280 Spalten in 24 Tabellen — und **erzeugt** (siehe unten) |
 | [`ausblick.md`](ausblick.md) | was nach LN1 käme, mit Messwerten und Reihenfolge |
-| [`nachweise/`](nachweise/README.md) | die Notebooks 31, 33–38 **ausgeführt**, als HTML mit allen Ausgaben, je Lauf mit Commit, Umgebung und Datenstand — der Beleg, den die Beurteilung von LN1 vermisste (siehe unten) |
+| [`nachweise/`](nachweise/README.md) | alle sechzehn Notebooks **ausgeführt**, als Notebook und als HTML mit allen Ausgaben, je Lauf mit Commit, Umgebung und Datenstand — der Beleg, den die Beurteilung von LN1 vermisste (siehe unten) |
 
 ## Intern — was wir beim Arbeiten brauchen
 

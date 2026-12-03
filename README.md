@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'592 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'631 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'708 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'747 |
 
 ---
 
@@ -356,8 +356,10 @@ Die Notebooks unter `notebooks/` laufen in jedem Jupyter mit dem Kernel der
 Umgebung (`ipykernel` ist mit installiert, JupyterLab selbst nicht), im
 Container aus Abschnitt 4.3 oder auf `srv01` als Dienst. Sie erklären die Quellen einzeln
 (01, 11, 21, 22, 32), prüfen die Datenqualität je Stadt (03, 13) und belegen
-die Befunde (34 bis 37). Ausgeführt, mit allen Ausgaben, liegen sie unter
-[`docs/nachweise/`](docs/nachweise/README.md).
+die Befunde (34 bis 38). Ausgeführt, mit allen Ausgaben, liegen alle sechzehn
+unter [`docs/nachweise/`](docs/nachweise/README.md), als Notebook und als HTML.
+Die Notebooks zu den Quellen fragen diese live ab; ihre Ausgaben zeigen den
+Stand der Quelle am Tag des Nachweises.
 
 ### 3.5 Ablage und Releases
 
@@ -666,14 +668,14 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'708 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'747 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.
 
 GitHub Actions führt die Suite auf jedem Pull Request unter Linux mit Python
 3.11 aus, auf `main` zusätzlich unter Windows mit 3.13. Im Linux-CI-Lauf
-werden hochgerechnet **3'507 der 3'592 Tests** des Standardlaufs ausgeführt
+werden hochgerechnet **3'546 der 3'631 Tests** des Standardlaufs ausgeführt
 (am PR-Lauf zu bestätigen, nicht gemessen); der Rest braucht gebaute Daten,
 die nicht versioniert sind. Montags fährt der Workflow `datenlauf.yml` die
 ganze Strecke mit echten Daten und führt die Notebooks aus, die Zahlen

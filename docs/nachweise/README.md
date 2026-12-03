@@ -3,11 +3,18 @@
 Erzeugt von `tools/build_nachweise.py` — nie von Hand ändern.
 
 Die Notebooks unter `notebooks/` liegen ohne Ausgaben im Repository. Hier
-liegen sie **ausgeführt**: je Lauf ein Ordner mit einer HTML-Datei je
-Notebook, lesbar ohne Python und ohne Daten, und `nachweis.json` mit
-Commit, Umgebung, Laufzeit und Datenstand. `tests/test_nachweise.py` hält
-den jüngsten Nachweis gegen die Notebooks: Ändert sich der Code eines
-Notebooks, ist der Nachweis veraltet und der Test rot.
+liegen sie **ausgeführt**: je Lauf ein Ordner mit dem ausgeführten
+Notebook (`.ipynb`, GitHub zeigt es mit allen Ausgaben an) und einer
+HTML-Datei je Notebook, lesbar ohne Python und ohne Daten, dazu
+`nachweis.json` mit Commit, Umgebung, Laufzeit und Datenstand.
+`tests/test_nachweise.py` hält den jüngsten Nachweis gegen die Notebooks:
+Ändert sich der Code eines Notebooks, ist der Nachweis veraltet und der
+Test rot.
+
+Seit dem 3.12.2026 umfasst ein Nachweis alle sechzehn Notebooks. Die
+Notebooks zu den Quellen und zur Ingestion (01, 02, 11, 12, 21, 22, 32)
+fragen die Quelle live ab und zeigen deren Stand am Tag des Laufs, nicht
+den Abgabestand; `nachweis.json` vermerkt das je Notebook unter `bezug`.
 
 Ein Nachweis ist kein Erzeugnis: Laufzeiten wiederholen sich nie byteweise.
 Er belegt, dass dieser Code an diesem Tag auf diesem Datenstand gelaufen
@@ -15,6 +22,7 @@ ist und dies ausgegeben hat.
 
 | Lauf | Commit | Datenstand (Silver) | Release passt | Notebooks |
 | --- | --- | --- | --- | --- |
+| 2026-12-03_80f21c0 | `80f21c0` | `6c54608789ef` | ja, `2026-11-26T05-27-08Z` | [01](2026-12-03_80f21c0/01_chicago_source.ipynb), [02](2026-12-03_80f21c0/02_chicago_bronze_ingestion.ipynb), [03](2026-12-03_80f21c0/03_chicago_data_quality.ipynb), [11](2026-12-03_80f21c0/11_detroit_source.ipynb), [12](2026-12-03_80f21c0/12_detroit_bronze_ingestion.ipynb), [13](2026-12-03_80f21c0/13_detroit_data_quality.ipynb), [21](2026-12-03_80f21c0/21_census_source.ipynb), [22](2026-12-03_80f21c0/22_weather_source.ipynb), [31](2026-12-03_80f21c0/31_storage_evaluation.ipynb), [32](2026-12-03_80f21c0/32_nibrs_source.ipynb), [33](2026-12-03_80f21c0/33_serving_evaluation.ipynb), [34](2026-12-03_80f21c0/34_gold_sternschema.ipynb), [35](2026-12-03_80f21c0/35_kontrollen.ipynb), [36](2026-12-03_80f21c0/36_hypothesen.ipynb), [37](2026-12-03_80f21c0/37_quellbewegung.ipynb), [38](2026-12-03_80f21c0/38_deliktschwere.ipynb) |
 | 2026-12-03_4bceb6e | `4bceb6e` | `6c54608789ef` | ja, `2026-11-26T05-27-08Z` | [31](2026-12-03_4bceb6e/31_storage_evaluation.html), [33](2026-12-03_4bceb6e/33_serving_evaluation.html), [34](2026-12-03_4bceb6e/34_gold_sternschema.html), [35](2026-12-03_4bceb6e/35_kontrollen.html), [36](2026-12-03_4bceb6e/36_hypothesen.html), [37](2026-12-03_4bceb6e/37_quellbewegung.html), [38](2026-12-03_4bceb6e/38_deliktschwere.html) |
 | 2026-12-02_c206a80 | `c206a80` | `6c54608789ef` | ja, `2026-11-26T05-27-08Z` | [31](2026-12-02_c206a80/31_storage_evaluation.html), [33](2026-12-02_c206a80/33_serving_evaluation.html), [34](2026-12-02_c206a80/34_gold_sternschema.html), [35](2026-12-02_c206a80/35_kontrollen.html), [36](2026-12-02_c206a80/36_hypothesen.html), [37](2026-12-02_c206a80/37_quellbewegung.html), [38](2026-12-02_c206a80/38_deliktschwere.html) |
 | 2026-11-30_94fe8cf | `94fe8cf` | `6c54608789ef` | ja, `2026-11-26T05-27-08Z` | [31](2026-11-30_94fe8cf/31_storage_evaluation.html), [33](2026-11-30_94fe8cf/33_serving_evaluation.html), [34](2026-11-30_94fe8cf/34_gold_sternschema.html), [35](2026-11-30_94fe8cf/35_kontrollen.html), [36](2026-11-30_94fe8cf/36_hypothesen.html), [37](2026-11-30_94fe8cf/37_quellbewegung.html), [38](2026-11-30_94fe8cf/38_deliktschwere.html) |
