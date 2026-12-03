@@ -113,6 +113,17 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 03.12.2026 · Das Konzept nennt den Anteil nicht verorteter Fälle nach dem Release vom 26.11. (Branch `konzept-nicht-verortet-084`)
+
+Sachkorrektur in `docs/ln2_konzept.md`, Kapitel 8: Für Chicago standen dort
+noch 0,83 % nicht verortete Fälle im Ratenjahrgang 2024. Der Wert stammt vom
+Release `2026-11-10T13-47-23Z`. Auf dem Release `2026-11-26T05-27-08Z` haben
+2'177 von 259'671 Fällen keine Koordinate, das sind 0,84 %. Detroit bleibt bei
+0,28 %. Der Eintrag vom 12.11. weiter unten nennt den damaligen Stand und
+bleibt so.
+
+Tests unverändert.
+
 ## 03.12.2026 · Das Konzept nennt H4 für beide Städte (Branch `konzept-h4-beide-staedte`)
 
 Sachkorrektur in `docs/ln2_konzept.md`, Kapitel 3: Die 97,9 % zu H4 standen

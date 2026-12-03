@@ -658,7 +658,7 @@ aus einer belegten Zahl eine irreführende:
   Flughäfen, Industrie. Dort ist die Rate `NULL` und nicht null; die absolute
   Zahl bleibt sichtbar.
 - **Nicht verortete Fälle** fehlen in jeder Tract-Zelle: im Ratenjahrgang
-  2024 0,83 % in Chicago, 0,28 % in Detroit. Deshalb steht die Abdeckungsquote **neben jeder Rate** und
+  2024 0,84 % in Chicago, 0,28 % in Detroit. Deshalb steht die Abdeckungsquote **neben jeder Rate** und
   nicht in einer Fussnote.
 - **Die Lücken sind ungleich zwischen den Städten** — beim Einkommen 9,6 % der
   Tracts in Wayne County gegen 1,7 % in Cook County. Ein Vergleich ohne
