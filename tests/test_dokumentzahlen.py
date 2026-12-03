@@ -68,6 +68,10 @@ SCHUTZ = (
     # nach deren veralteter Fassung aus. Bewacht ist sie dort, wo sie entsteht:
     # Anklagen und Taten stehen in derselben Tabelle unter test_abgabedokumente.
     "| Unterschied | −",
+    # Die Konsolenfreigabe vom 28.11.2026 (abgabestand.md): ihre Tatzahl
+    # steht dort als Grund, warum der Zeiger zurueckgesetzt wurde. Sie gehoert
+    # zu einem anderen Release als dem Abgabestand und soll so stehen bleiben.
+    "(`approved-5c2f…-9c4380c9`, 1'902'868",
     # Die Zahl der Tests, die in einem frischen Klon laufen. Sie wandert mit
     # jeder neuen Pruefung und lag am 18.10.2026 bei 2'099 - vier neben
     # ``gold/dim_date`` = 2'103, mit dem sie nichts zu tun hat. Dasselbe

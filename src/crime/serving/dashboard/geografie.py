@@ -116,6 +116,11 @@ KLASSEN = 5
 RANGLISTE = 5
 #: Breite der Karte im SVG-Koordinatensystem; die Hoehe folgt der Stadt.
 KARTENBREITE = 600.0
+#: Rand um die aeusserste Flaeche, als Anteil der laengeren Seite. Ohne ihn
+#: endete die Karte genau an der Stadtgrenze: Der Rahmen schnitt die
+#: Umrisslinien ab, der Nordpfeil lag ueber Chicagos Nordufer (Rogers Park)
+#: und die Massstabsleiste ueber dem Sueden (gemeldet am 3.12.2026).
+KARTENRAND = 0.05
 #: Aequatorumfang (WGS 84) in Kilometern.
 _ERDUMFANG_KM = 40075.016686
 
@@ -157,6 +162,8 @@ def pfade(zeilen) -> dict[str, dict[str, Any]]:
         alle = [p for _, _, rs in tracts for ring in rs for p in ring]
         x0, x1 = min(p[0] for p in alle), max(p[0] for p in alle)
         y0, y1 = min(p[1] for p in alle), max(p[1] for p in alle)
+        rand = KARTENRAND * max(x1 - x0, y1 - y0)
+        x0, x1, y0, y1 = x0 - rand, x1 + rand, y0 - rand, y1 + rand
         massstab = KARTENBREITE / (x1 - x0)
         # Ein Kilometer in Karteneinheiten, fuer die Massstabsleiste: Mercator
         # dehnt um 1/cos(Breite), gemessen in der Mitte der Stadt.

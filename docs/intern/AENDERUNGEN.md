@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'707** |
+| Tests | **3'708** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,29 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 03.12.2026 · Die Karten lassen rund um die Stadt einen Rand (Branch `karte-mit-rand`)
+
+Gemeldet von Christian: In »Geografie« waren Chicagos Tracts im Norden und im
+Süden nicht ganz zu sehen. Der Ausschnitt endete genau an der äussersten
+Koordinate. Der Rahmen schnitt die Umrisslinien ab, der Nordpfeil lag über dem
+Nordufer bei Rogers Park und die Massstabsleiste über dem Süden. Es fehlte
+keine Fläche; alle 793 Tracts waren in den Daten.
+
+`serving.dashboard.geografie.pfade` legt jetzt auf jeder Seite einen Rand von
+5 % der längeren Seite um die Städte (`KARTENRAND`). Das gilt für Tracts,
+Sechsecke, Polizeibezirke und Stadtteile, weil alle denselben Ausschnitt
+rechnen. Im Browser geprüft gegen den Abgabestand, für Chicago allein und für
+beide Städte. An den Zahlen ändert sich nichts.
+
+Tests: 3'707 → 3'708 (`test_die_karte_laesst_rund_um_die_stadt_einen_rand`);
+zwei bestehende Tests rechnen den Rand mit ein. Standardauswahl 3'591 → 3'592.
+
+Nebenbei: `abgabestand.md` nennt seit #371 die Tatzahl der Konsolenfreigabe
+vom 28.11. (1'902'868). Der Referenz-Wächter hielt sie für eine veraltete
+Fassung von `gold/fact_offense` und war rot; die Zeile steht jetzt mit
+Begründung in seiner Liste `SCHUTZ`. Die Einstiegsseite auf `srv01` ist nicht
+mehr offen. `docs/referenz/` ist neu erzeugt.
 
 ## 03.12.2026 · srv01 zeigt den Abgabestand, der Montagslauf ist ausgesetzt (Branch `srv01-abgabestand-festhalten`)
 
