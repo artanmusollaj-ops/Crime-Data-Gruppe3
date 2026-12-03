@@ -316,6 +316,35 @@ def fuehre_aus(name: str, kopie: Path) -> tuple[dict, float]:
     return notebook, dauer
 
 
+#: Versuche fuer ein Notebook, das die Quelle live abfragt. Am 3.12.2026
+#: antwortete data.cityofchicago.org einmal nicht innerhalb von 30 s, und der
+#: Lauf war nach 15 Minuten verloren.
+VERSUCHE_LIVE = 3
+PAUSE_S = 60
+
+
+def fuehre_aus_mit_geduld(name: str, kopie: Path) -> tuple[dict, float]:
+    """Wie ``fuehre_aus``, aber ein Live-Notebook bekommt weitere Versuche.
+
+    Nur fuer ``QUELLE_AM_TAG``: Dort kann die Quelle kurz ausfallen, ohne dass
+    am Code etwas falsch ist. Ein Notebook, das den Bestand liest, scheitert
+    dagegen sofort - dort waere ein zweiter Versuch nur Verschleierung.
+    """
+    from nbclient.exceptions import CellExecutionError
+
+    versuche = VERSUCHE_LIVE if name in QUELLE_AM_TAG else 1
+    for versuch in range(1, versuche + 1):
+        try:
+            return fuehre_aus(name, kopie)
+        except (CellExecutionError, SystemExit) as fehler:
+            if versuch == versuche:
+                raise
+            print(f"   Versuch {versuch} gescheitert ({type(fehler).__name__}), "
+                  f"neuer Versuch in {PAUSE_S} s", flush=True)
+            time.sleep(PAUSE_S)
+    raise AssertionError("unerreichbar")
+
+
 def als_ipynb(notebook) -> str:
     import nbformat
 
@@ -423,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
         ergebnisse = {}
         for name in reihenfolge(args.nur or NOTEBOOKS):
             print(f"== {name}", flush=True)
-            notebook, dauer = fuehre_aus(name, kopie)
+            notebook, dauer = fuehre_aus_mit_geduld(name, kopie)
             ergebnisse[name] = (notebook, dauer)
             print(f"   {dauer:6.1f} s", flush=True)
 

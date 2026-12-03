@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'746** |
+| Tests | **3'747** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -134,8 +134,10 @@ Die Beurteilung von LN1 vermisste gespeicherte Notebook-Ausgaben. Seit dem
   und nimmt ihn jetzt optional wie die Pipeline. Notebook 21 führt die
   Census-Antwort ohne Schlüssel ohnehin absichtlich vor („Missing Key“).
 
-Tests: 3'708 → 3'746, Standardauswahl 3'592 → 3'630. Neu: das ausgeführte
-Notebook je Nachweis, dass ein bereinigtes Notebook sich schreiben lässt, der Bezug, die Reihenfolge und dass jedes Notebook
+Tests: 3'708 → 3'747, Standardauswahl 3'592 → 3'631. Neu: das ausgeführte
+Notebook je Nachweis, dass ein bereinigtes Notebook sich schreiben lässt, dass nur ein
+Live-Notebook bis zu drei Versuche bekommt (die Chicagoer API antwortete im
+ersten Bau einmal nicht), der Bezug, die Reihenfolge und dass jedes Notebook
 erfasst ist; die bestehenden Prüfungen je Notebook laufen jetzt über sechzehn
 statt sieben.
 

@@ -110,6 +110,31 @@ def test_ein_bereinigtes_notebook_laesst_sich_als_ipynb_schreiben(tmp_path):
     assert "<projekt>/x" in text and str(tmp_path) not in text
 
 
+def test_nur_ein_live_notebook_bekommt_weitere_versuche(monkeypatch, tmp_path):
+    """Eine Quelle darf kurz ausfallen, ein Notebook auf dem Bestand nicht."""
+    pytest.importorskip("nbclient")
+    from nbclient.exceptions import CellExecutionError
+
+    w = werkzeug()
+    monkeypatch.setattr(w, "PAUSE_S", 0)
+    aufrufe = []
+
+    def scheitert_zweimal(name, kopie):
+        aufrufe.append(name)
+        if aufrufe.count(name) < 3:
+            raise CellExecutionError("Zeitueberschreitung", "ReadTimeout", "")
+        return {}, 0.0
+
+    monkeypatch.setattr(w, "fuehre_aus", scheitert_zweimal)
+    live = w.QUELLE_AM_TAG[0]
+    assert w.fuehre_aus_mit_geduld(live, tmp_path) == ({}, 0.0)
+    assert aufrufe.count(live) == 3
+    bestand = next(n for n in w.NOTEBOOKS if n not in w.QUELLE_AM_TAG)
+    with pytest.raises(CellExecutionError):
+        w.fuehre_aus_mit_geduld(bestand, tmp_path)
+    assert aufrufe.count(bestand) == 1
+
+
 def test_was_bronze_schreibt_laeuft_zuletzt():
     """02 laedt einen Lauf in die Kopie. Vor 36 haette der Replay ihn mitgebaut."""
     w = werkzeug()
