@@ -3,6 +3,23 @@
 **Entschieden am 3.12.2026:** Der Stand vom 26.11.2026 (Release
 `2026-11-26T05-27-08Z`, Gold-Vertrag 12) ist der **Abgabestand**, gepinnt als
 `Abgabe`. Der Montagslauf vom 7.12. wird damit nicht mehr zum Abgabestand.
+Auf `srv01` am selben Tag erledigt (Christian):
+
+- **Zeiger:** `AKTUELL.json` zeigte auf die Konsolenfreigabe vom 28.11.
+  (`approved-5c2f…-9c4380c9`, 1'902'868 Taten statt 1'900'131). Er steht
+  wieder auf `2026-11-26T05-27-08Z`, auf dem Weg aus
+  `storage-architektur.md` („Ein falsches Release zurücknehmen“, verwalteter
+  Betrieb). Die Konsole führt dieses Release seither als Grundlage. Das
+  Dashboard nennt es (`/api/optionen`).
+- **Montagslauf ausgesetzt:** Die Crontab-Zeile mit
+  `srv01-konsole-datenlauf.sh auto` ist auskommentiert, bis nach dem
+  Kolloquium. Die alte Crontab liegt unter
+  `logs/crontab-vor-abgabe-2026-12-03.txt`. Der Takt der Konsole läuft weiter.
+- **Noch offen:** Die Einstiegsseite nennt den Stand vom 28.11. Sie braucht
+  das Release an den festen Pfaden (`release holen aktuell --einsetzen`) und
+  danach `serving.build_einstieg --adressen server`, beides bei
+  beiseitegelegtem `managed.json`. Dazu das Abbild mit dem Pin (Schritt 7).
+
 Diese Datei hält fest, was am Tag des Abgabestands in
 welcher Reihenfolge passiert. Dann muss nichts mehr erfunden werden. Ein Pin ist
 endgültig: Was in `config/referenzstand.csv` steht, wird nie aufgeräumt. Erst

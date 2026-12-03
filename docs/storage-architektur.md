@@ -351,6 +351,26 @@ docker compose -f docker-compose.srv01.yml run --rm --no-deps pipeline \
 # AKTUELL: 2026-11-14T09-09-47Z -> 2026-11-14T08-06-10Z (detroit_rate ...)
 ```
 
+**Im verwalteten Betrieb (seit S-10, 28.11.2026)** bricht derselbe Befehl
+ab: „Verwalteter Datenbestand: Aktion über die Engineering-Konsole …“. Die
+Konsole hat keine eigene Funktion, um auf ein älteres Release
+zurückzuschalten. Am 3.12.2026 ging es so, alles unter
+`flock logs/pipeline.lock`, damit kein Takt der Konsole dazwischen startet:
+
+1. `admin/managed.json` im Worker-Volume beiseitelegen (`mv` nach
+   `managed.json.zurueck-<Zeit>`, wie beim Rückweg in
+   [`umstellung-verwaltet.md`](intern/umstellung-verwaltet.md), Schritt 6).
+   Die Konsole darf keinen offenen Job haben.
+2. `release zuruecknehmen <kennung> --grund "..."` im Dienst `pipeline`, wie
+   oben.
+3. `python -m platform_admin enable-managed --project-root /app --data-root
+   /app/data --operator <name>` im Dienst `worker`. Die Konsole übernimmt das
+   jetzt aktive Release als Grundlage (`baseline_release_id`). Prüfungen, die
+   noch auf dem vorigen Release aufbauen, lassen sich danach nicht mehr
+   freigeben.
+
+Danach bricht ein direkter Schreiber wieder ab; das ist die Gegenprobe.
+
 **Was der Befehl tut.** Er prüft zuerst, dass `release.json` des Ziels und
 **jede** darin genannte Datei in der genannten Grösse oben liegen (im Modus
 `local` und in `hybrid` ohne Publizieren: lokal), und bricht sonst ab, bevor der Zeiger sich bewegt — mit der
