@@ -288,9 +288,14 @@ def bereinige(notebook: dict, kopie: Path) -> None:
             return {k: tief(w) for k, w in wert.items()}
         return wert
 
+    import nbformat
+
     for zelle in notebook.cells:
         if zelle.cell_type == "code":
-            zelle.outputs = tief(zelle.outputs)
+            # from_dict: tief() gibt einfache dicts zurueck, nbformat.writes
+            # verlangt aber Notebook-Knoten (am 3.12.2026 daran gescheitert,
+            # nach 16 fertigen Notebooks).
+            zelle.outputs = nbformat.from_dict(tief(zelle.outputs))
 
 
 def fuehre_aus(name: str, kopie: Path) -> tuple[dict, float]:

@@ -97,6 +97,19 @@ def test_der_nachweis_nennt_je_notebook_seinen_bezug():
         n: w.bezug(n) for n in w.NOTEBOOKS}
 
 
+def test_ein_bereinigtes_notebook_laesst_sich_als_ipynb_schreiben(tmp_path):
+    """bereinige() gab bis zum 3.12.2026 einfache dicts zurueck, und
+    nbformat.writes brach nach einem vollen Lauf ab."""
+    nbformat = pytest.importorskip("nbformat")
+    w = werkzeug()
+    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell("print(1)")])
+    nb.cells[0].outputs = [nbformat.v4.new_output(
+        "stream", name="stdout", text=f"{tmp_path}/x\n")]
+    w.bereinige(nb, tmp_path)
+    text = w.als_ipynb(nb)
+    assert "<projekt>/x" in text and str(tmp_path) not in text
+
+
 def test_was_bronze_schreibt_laeuft_zuletzt():
     """02 laedt einen Lauf in die Kopie. Vor 36 haette der Replay ihn mitgebaut."""
     w = werkzeug()
