@@ -113,6 +113,40 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 03.12.2026 · Notebook 36 misst H4 auch für Detroit (Branch `h4-detroit`)
+
+Anlass war Artans Review der LN2-Dokumentation vom 2.12.2026 (R11): Die
+Messung zu H4 betraf nur Chicago, und der Text sagte das nicht. Detroit führt
+neben dem MICR-Code `state_offense_code` eine Kategorie `offense_category`, das
+Gegenstück zu Chicagos `primary_type`. Notebook 36 misst jetzt beide Städte nach
+derselben Methode.
+
+Ein Schritt kommt für Detroit dazu: Detroit ändert alte Einträge in grossem
+Umfang, und ein Eintrag kann über die Läufe mehr als eine Kategorie tragen.
+Verbunden wird deshalb über Kennung und Code, je Paar mit der Kategorie der
+jüngsten Fassung. Alle 504'440 Silver-Zeilen Detroits finden so genau eine
+Bezeichnung; das Notebook prüft das mit einem `assert`.
+
+| H4, alle Zeilen 2021–2026 | Chicago | Detroit |
+| --- | ---: | ---: |
+| Kategoriebezeichnungen | 31 | 32 |
+| davon mit mehr als einem NIBRS-Code | 24 | 15 |
+| Zeilen unter solchen Bezeichnungen | 97,9 % | 62,4 % |
+| breiteste Bezeichnung | `THEFT`, 12 Codes | `FRAUD`, 9 Codes |
+
+Gemessen am lokalen Bestand vom 3.12.2026. H4 hält in beiden Städten, in
+Detroit schwächer: Seine Kategorien sind feiner geschnitten. Die Bilanz des
+Notebooks sagt das jetzt so. Die Chicagoer Werte bleiben unverändert.
+
+Noch nicht nachgezogen sind `docs/ln2_konzept.md` (Abschnitt zu den
+Hypothesen, Artans Dokument) und der LN2-Entwurf. Beide nennen für H4 nur die
+Chicagoer 97,9 %, ohne die Stadt zu nennen.
+
+Die Nachweise sind neu gebaut, weil `tests/test_nachweise.py` jede Änderung an
+einem Notebook bemerkt.
+
+Tests unverändert.
+
 ## 03.12.2026 · `laden` verträgt einen zweiten Start, und lokal wartet `compose wait` statt `--wait` (Branch `laden-ein-zweites-mal`)
 
 Die Probe, die in #364 offen blieb: das Profil `alles` komplett, mit `laden`
