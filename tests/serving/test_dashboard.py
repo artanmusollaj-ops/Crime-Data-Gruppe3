@@ -648,9 +648,28 @@ def test_die_umrisse_werden_zu_pfaden(karte):
     assert set(k) == {"chicago", "detroit"}
     assert len(k["chicago"]["tracts"]) == 3
     d = k["detroit"]["tracts"][0]["d"]
-    assert d.startswith("M0.0 ") and d.endswith("Z") and d.count("L") == 4
+    assert d.startswith("M") and d.endswith("Z") and d.count("L") == 4
     # Ein Quadrat in Grad ist in Mercator hoeher als breit: 1/cos(42,3 Grad).
-    assert k["detroit"]["hoehe"] == pytest.approx(600 / math.cos(math.radians(42.305)), rel=1e-3)
+    # Dazu kommt auf jeder Seite der Rand, ein Anteil der laengeren Seite.
+    from serving.dashboard.geografie import KARTENRAND
+    hoch = 1 / math.cos(math.radians(42.305))
+    erwartet = 600 * (hoch + 2 * KARTENRAND * hoch) / (1 + 2 * KARTENRAND * hoch)
+    assert k["detroit"]["hoehe"] == pytest.approx(erwartet, rel=1e-3)
+
+
+def test_die_karte_laesst_rund_um_die_stadt_einen_rand():
+    """Keine Flaeche beruehrt den Rahmen. Ohne Rand schnitt er die Umrisse ab,
+    und Nordpfeil und Massstabsleiste lagen ueber Chicagos aeussersten Tracts."""
+    from serving.dashboard.geografie import KARTENRAND, pfade
+    wkt = "POLYGON ((-83.1 42.3, -83.0 42.3, -83.0 42.4, -83.1 42.4, -83.1 42.3))"
+    k = pfade([("g", "detroit", "T", wkt)])["detroit"]
+    punkte = [tuple(map(float, p.split()))
+              for p in k["tracts"][0]["d"][1:-1].split("L")]
+    rand = KARTENRAND * k["hoehe"] / (1 + 2 * KARTENRAND)
+    assert min(x for x, _ in punkte) >= rand - 0.1
+    assert max(x for x, _ in punkte) <= k["breite"] - rand + 0.1
+    assert min(y for _, y in punkte) >= rand - 0.1
+    assert max(y for _, y in punkte) <= k["hoehe"] - rand + 0.1
 
 
 def test_die_pfade_liegen_auf_den_kacheln():
@@ -670,8 +689,11 @@ def test_die_pfade_liegen_auf_den_kacheln():
         wx, wy = _welt(lon, lat)
         assert k["x0"] + x / k["massstab"] == pytest.approx(wx, abs=0.05 / k["massstab"])
         assert k["y0"] + y / k["massstab"] == pytest.approx(wy, abs=0.05 / k["massstab"])
-    # Die Massstabsleiste: 0,1 Grad Laenge sind bei 42,35 Grad rund 8,2 km.
-    assert 600 / k["km"] == pytest.approx(8.22, rel=1e-2)
+    # Die Massstabsleiste: 0,1 Grad Laenge sind bei 42,35 Grad rund 8,2 km;
+    # die Kartenbreite umfasst dazu den Rand links und rechts.
+    from serving.dashboard.geografie import KARTENRAND
+    hoch = 1 / math.cos(math.radians(42.305))
+    assert 600 / k["km"] == pytest.approx(8.22 * (1 + 2 * KARTENRAND * hoch), rel=1e-2)
 
 
 def test_die_kacheln_kommen_von_dem_host_den_die_csp_erlaubt(bestand):

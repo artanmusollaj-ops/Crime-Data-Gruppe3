@@ -15,10 +15,12 @@ Auf `srv01` am selben Tag erledigt (Christian):
   `srv01-konsole-datenlauf.sh auto` ist auskommentiert, bis nach dem
   Kolloquium. Die alte Crontab liegt unter
   `logs/crontab-vor-abgabe-2026-12-03.txt`. Der Takt der Konsole läuft weiter.
-- **Noch offen:** Die Einstiegsseite nennt den Stand vom 28.11. Sie braucht
-  das Release an den festen Pfaden (`release holen aktuell --einsetzen`) und
-  danach `serving.build_einstieg --adressen server`, beides bei
-  beiseitegelegtem `managed.json`. Dazu das Abbild mit dem Pin (Schritt 7).
+- **Einstiegsseite:** Sie nennt seit dem Abend das gepinnte Release. Dafür
+  wurde `managed.json` kurz beiseitegelegt, `release holen aktuell
+  --einsetzen` und `serving.build_einstieg --adressen server` liefen, dann
+  kam `managed.json` zurück. Die Notebooks 34 und 37 auf `srv01` brauchen
+  danach einen neuen Aufbau („Herkunftsnachweis entwertet“). Offen bleibt das
+  Abbild mit dem Pin (Schritt 7).
 
 Diese Datei hält fest, was am Tag des Abgabestands in
 welcher Reihenfolge passiert. Dann muss nichts mehr erfunden werden. Ein Pin ist
