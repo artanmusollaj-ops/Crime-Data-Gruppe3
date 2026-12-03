@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'706** |
+| Tests | **3'707** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,20 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 03.12.2026 · Ein Wächter hält den Anteil nicht verorteter Fälle im Konzept (Branch `waechter-nicht-verortet`)
+
+Im Konzept (Kapitel 8) stand für Chicago bis #368 der Anteil vom Release des
+10.11. Kein Test las den Satz, deshalb fiel die veraltete Zahl erst beim
+Abgleich mit dem LN2-Entwurf auf. Neu prüft
+`test_nicht_verortete_faelle_in_kapitel_8` (Marker `referenzstand`) beide
+Prozentwerte gegen `gold/fact_offense`. Gezählt wird wie im Dashboard
+„Geografie“: Fälle (`counts_case`) mit `geo_status = 'missing_coordinate'` an
+allen Fällen des Ratenjahrgangs, je `reporting_city`. Mit 0,83 % für Chicago
+schlägt der Wächter an.
+
+Tests: 3'706 → 3'707 (Referenzstand 115 → 116), Standardauswahl unverändert
+3'591.
 
 ## 03.12.2026 · Das Konzept nennt den Anteil nicht verorteter Fälle nach dem Release vom 26.11. (Branch `konzept-nicht-verortet-084`)
 
