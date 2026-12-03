@@ -872,7 +872,7 @@ def seite(kennung: str, manifest: dict, mass: dict,
         "erstellt": manifest.get("created_at_utc", "—"),
         "Zeitraum der Daten": f"{von} bis {bis}",
         "Vertrag gold": str(vertraege.get("gold", "—")),
-        "Code": (code.get("git_commit", "—")[:12]
+        "Code": ((code.get("git_commit") or "—")[:12]
                  + (" (dirty)" if code.get("git_dirty") else "")),
         "Eingangs-Fingerabdruck": manifest.get("input_fingerprint", "—")[:16] + "…",
     }
