@@ -113,6 +113,25 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 03.12.2026 · srv01 zeigt den Abgabestand, der Montagslauf ist ausgesetzt (Branch `srv01-abgabestand-festhalten`)
+
+Nach #370 zeigte `srv01` noch die Konsolenfreigabe vom 28.11.
+(`approved-5c2f…-9c4380c9`). Sie hat 1'902'868 statt 1'900'131 Taten in
+`gold/fact_offense`, und fast jede Tabelle weicht ab. Das Dashboard zeigte
+also andere Zahlen als die Abgabedokumente.
+
+- **Zeiger zurück auf `2026-11-26T05-27-08Z`.** Im verwalteten Betrieb bricht
+  `release zuruecknehmen` ab, und die Konsole kann nicht zurückschalten.
+  Der Weg (verwaltete Datei beiseite, zurücknehmen, `enable-managed`) steht
+  jetzt in `storage-architektur.md`. Die Konsole führt das Release seither als
+  Grundlage.
+- **Montagslauf ausgesetzt** bis nach dem Kolloquium. Ein Lauf am 7.12.
+  hätte ein neueres Release aktiv gemacht.
+- **Offen:** Die Einstiegsseite auf `srv01` nennt noch den 28.11.
+  (`abgabestand.md`).
+
+Tests unverändert.
+
 ## 03.12.2026 · Der Stand vom 26.11. ist der Abgabestand und gepinnt (Branch `abgabestand-pinnen`)
 
 **Entscheid (Christian, 3.12.2026):** Abgabestand ist das Release
