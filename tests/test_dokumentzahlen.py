@@ -72,6 +72,10 @@ SCHUTZ = (
     # steht dort als Grund, warum der Zeiger zurueckgesetzt wurde. Sie gehoert
     # zu einem anderen Release als dem Abgabestand und soll so stehen bleiben.
     "(`approved-5c2f…-9c4380c9`, 1'902'868",
+    # Ein Neuaufbau aus den Quellen vom 3.12.2026 (Artans Installationstest,
+    # README 2.3): die Zahl eines anderen, neueren Datenstands, genannt als
+    # Beispiel, warum Referenzwaechter danach rot werden duerfen.
+    "Raten erwartbar ab: Ein Aufbau am 3.12.2026 ergab 1'927'319",
     # Die Zahl der Tests, die in einem frischen Klon laufen. Sie wandert mit
     # jeder neuen Pruefung und lag am 18.10.2026 bei 2'099 - vier neben
     # ``gold/dim_date`` = 2'103, mit dem sie nichts zu tun hat. Dasselbe
