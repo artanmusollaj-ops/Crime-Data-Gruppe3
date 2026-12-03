@@ -113,6 +113,26 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 03.12.2026 · Das README ordnet rote Referenzwächter nach einem Neuaufbau ein (Branch `readme-referenzstand-und-konsolenlink`)
+
+Aus Artans Installationstest unter Windows vom 3.12.2026 (UAT):
+
+- **Referenzstand nach einem Neuaufbau.** Gegen einen frisch aus den Quellen
+  gebauten Bestand waren 53 der Referenzwächter rot. Erwartbar ist ein Teil
+  davon, weil neuere Daten die festgehaltenen Zahlen verschieben (1'927'319
+  statt 1'900'131 Taten). Erklärt sind damit aber nicht alle: Jede Abweichung
+  ist einzeln als Datenstand oder als verletzte Eigenschaft einzuordnen. Das
+  README sagt das jetzt in 2.3, und dass die Referenzwerte dafür nicht
+  angepasst werden. Die Einordnung der 53 steht noch aus.
+- **Der Absprung zur Konsole.** Lokal startet das Dashboard ohne Compose-Dienst;
+  ohne `DASHBOARD_KONSOLE_URL` fehlt in »Datenqualität« die Spalte »Aktion«,
+  ohne Meldung. Das README nennt die Variable jetzt in 3.4.
+
+Die Beispielzahl 1'927'319 sah für den Zahlenwächter wie eine veraltete Fassung
+von `silver/crime_offense` aus; ihre Zeile steht mit Begründung in `SCHUTZ`.
+
+Tests unverändert.
+
 ## 03.12.2026 · Alle sechzehn Notebooks liegen ausgeführt im Nachweis (Branch `nachweise-alle-notebooks`)
 
 Die Beurteilung von LN1 vermisste gespeicherte Notebook-Ausgaben. Seit dem
