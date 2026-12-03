@@ -212,7 +212,7 @@ Der Standardlauf wählt 3'591 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
-Die Summenzeile nennt daneben **115 abgewählte**. Das sind die Wächter mit dem
+Die Summenzeile nennt daneben **116 abgewählte**. Das sind die Wächter mit dem
 Marker `referenzstand`, die die Zahlen der Abgabedokumente gegen die gebauten
 Daten halten. Ohne gebaute Daten sagen sie nichts; nach einem Silver- oder
 Gold-Neubau laufen sie mit:
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'706 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'707 |
 
 ---
 
@@ -666,7 +666,7 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'706 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'707 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.

@@ -272,6 +272,47 @@ def test_h3_tabelle_in_85(con, konzept):
 
 
 # --------------------------------------------------------------------------
+# Nicht verortete Faelle: der Satz in Kapitel 8
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.referenzstand
+def test_nicht_verortete_faelle_in_kapitel_8(con, konzept):
+    """Der Anteil der Faelle ohne Koordinate im Ratenjahrgang, je Stadt.
+
+    Bis zum 3.12.2026 stand im Konzept fuer Chicago 0,83 %, gemessen am
+    Release vom 10.11. Das Release vom 26.11. ergibt 2'177 von 259'671
+    Faellen, also 0,84 %. Kein Test sah den Satz an, und die Zahl veraltete
+    unbemerkt.
+
+    Gezaehlt wie das Dashboard »Geografie«: Faelle (``counts_case``) mit
+    ``geo_status = 'missing_coordinate'`` an allen Faellen des Jahres, je
+    ``reporting_city``.
+    """
+    fakt = parquet(GOLD, "fact_offense")
+    if fakt is None:
+        pytest.skip("Gold nicht gebaut")
+    gemessen = {
+        stadt: round(100.0 * ohne / alle, 2)
+        for stadt, ohne, alle in con.execute(f"""
+            SELECT reporting_city,
+                   count(*) FILTER (geo_status = 'missing_coordinate'),
+                   count(*)
+            FROM read_parquet('{fakt}')
+            WHERE counts_case AND year(date) = {RATENJAHR}
+            GROUP BY 1
+        """).fetchall()
+    }
+    treffer = re.search(
+        rf"{RATENJAHR} ([0-9],[0-9]{{2}}) % in Chicago, ([0-9],[0-9]{{2}}) % in Detroit",
+        konzept,
+    )
+    assert treffer, f"Satz zu den nicht verorteten Faellen {RATENJAHR} nicht gefunden"
+    chicago, detroit = (float(g.replace(",", ".")) for g in treffer.groups())
+    assert (chicago, detroit) == (gemessen["chicago"], gemessen["detroit"])
+
+
+# --------------------------------------------------------------------------
 # README - die erste Seite, die jemand liest
 # --------------------------------------------------------------------------
 
