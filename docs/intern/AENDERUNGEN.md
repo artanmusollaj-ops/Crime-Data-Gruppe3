@@ -113,6 +113,23 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 03.12.2026 · Die Serversicherung läuft wieder (Branch `sicherung-wieder-gruen`)
+
+Die Zusage „gesichert wird jede Nacht, am Monatsersten wird das Zurückspielen
+geprobt“ galt vom 15.11. bis 3.12.2026 nicht. Jeder Nachtlauf scheiterte, weil
+das Konto bei B2 an seiner Speichergrenze von 10 GB stand: Die Volumes waren als
+`.tar.gz` gepackt, und in komprimierten Archiven erkennt restic keine gleichen
+Teile wieder. Die Rückspielprobe vom 1.12. war ebenfalls rot.
+
+Seit dem 3.12.2026 gilt die Zusage wieder. Das Repository bei B2 ist neu
+angelegt, die Volumes liegen als `.tar` darin. Der erste Snapshot entstand um
+20:06 (3,45 GiB), und die Rückspielprobe war am selben Abend grün.
+`offene-punkte.md` führt das als S-14. Zwei Punkte bleiben offen: Der Fix ist
+auf `srv01` noch nicht eingecheckt (S-12), und nach dem Kolloquium kommen
+Montagslauf und Konsole zurück (S-13).
+
+Tests unverändert.
+
 ## 03.12.2026 · Die Karten lassen rund um die Stadt einen Rand (Branch `karte-mit-rand`)
 
 Gemeldet von Christian: In »Geografie« waren Chicagos Tracts im Norden und im
