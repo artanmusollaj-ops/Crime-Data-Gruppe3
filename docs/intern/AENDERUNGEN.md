@@ -113,6 +113,33 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 03.12.2026 · Der Stand vom 26.11. ist der Abgabestand und gepinnt (Branch `abgabestand-pinnen`)
+
+**Entscheid (Christian, 3.12.2026):** Abgabestand ist das Release
+`2026-11-26T05-27-08Z`, nicht wie bisher geplant der Montagslauf vom 7.12.
+Alle Abgabedokumente, der Nachweissatz `2026-12-03_4bceb6e` und die Wächter
+stehen schon auf diesem Stand. Die Zahlen ändern sich deshalb nicht. Code darf
+bis zur Abgabe noch ändern; der Commit des Abgabestands wird danach
+festgehalten.
+
+- **Pin `Abgabe`** in `config/referenzstand.csv`: 110 Läufe aus
+  `orchestration.aufraeumen --pinnen Abgabe` und die Zeile für das Release.
+  Zusammen mit den Läufen, die schon als `LN2` gepinnt waren, sind alle 123
+  Läufe gepinnt, die `release.json` nennt. Gegenprobe: Der
+  `input_fingerprint` von `silver/crime_offense` (`6c546087…`) ist derselbe
+  wie im Release.
+- **Wortlaut:** „Zwischenstand, nicht der Abgabestand“ heisst jetzt
+  „Abgabestand“ in `architektur-ist-und-ziel.md`, `eine-zahl.md`,
+  `zaehlperspektiven.md` (zweimal), `datenhistorie.md`, `ln2_konzept.md` und
+  `abgabestand.md`. `eine-zahl.md` sagt nicht mehr „gepinnt ist dieser
+  Zwischenstand nicht“. In `architektur-ist-und-ziel.md` standen an zwei
+  Stellen noch 111 statt 116 Referenzstand-Wächter.
+- **Offen auf srv01:** Der Pin gilt dort erst mit einem neuen Abbild. Aktiv
+  ist im gemeinsamen Eimer noch die Konsolenfreigabe vom 28.11.
+  (`approved-5c2f…-9c4380c9`), nicht das gepinnte Release.
+
+Tests unverändert.
+
 ## 03.12.2026 · Ein Wächter hält den Anteil nicht verorteter Fälle im Konzept (Branch `waechter-nicht-verortet`)
 
 Im Konzept (Kapitel 8) stand für Chicago bis #368 der Anteil vom Release des

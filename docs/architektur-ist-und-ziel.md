@@ -48,8 +48,8 @@ Tabelle und dieselbe Tabelle im
 allein nachzuziehen genügt nicht.
 
 **Der Stand in Zahlen** — der Referenzstand, auf den sich alle
-Abgabedokumente beziehen — derzeit ein
-Zwischenstand vom 26.11.2026 (Release `2026-11-26T05-27-08Z`), nicht der Abgabestand:
+Abgabedokumente beziehen — der Abgabestand vom 26.11.2026 (Release
+`2026-11-26T05-27-08Z`), gepinnt am 3.12.2026:
 
 Die beiden Zeilenzahlen sind der **Bestand** über alle sechs Jahrgänge, die
 Raten darunter gelten für den **Jahrgang 2024**, vorn auf der Fallebene (je
@@ -253,7 +253,7 @@ mit Daten, die sie fangen soll.
 | **Pull Request** | 3'707 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
 | **Frischer Klon** | Im Linux-CI-Lauf laufen hochgerechnet (am PR-Lauf zu bestätigen, nicht gemessen) 3'506 davon — die übrigen 85 werden übersprungen, unter anderem wegen fehlender Daten, Dienste oder ungetrackter Dokumente. Die 115 Referenzstand-Wächter sind abgewählt | |
 | **Datenlauf** | montags: alle sechs Quellen laden, die Strecke bauen, die ganze Suite, acht Notebooks ausführen | wöchentlich |
-| **Referenzstand** | 111 Wächter halten dokumentierte Zahlen gegen Parquet | lokal, nicht im Datenlauf |
+| **Referenzstand** | 116 Wächter halten dokumentierte Zahlen gegen Parquet | lokal, nicht im Datenlauf |
 
 Der letzte Punkt ist die interessanteste Entscheidung: Die Quellen bewegen
 sich. Ein Test, der die dokumentierte Zahl gegen den frischen Stand hält, wäre
@@ -701,8 +701,8 @@ entschieden:
    1.11.2026: nein, das eigene Dashboard rechnet sie aus dem Release (B.4).
 2. ~~**Wann der Referenzstand nachgezogen wird.**~~ — entschieden am
    12.11.2026: nachgezogen, sobald die Drift die Toleranz überschreitet (E-1).
-   Gepinnt ist der Stand vom 10.11.2026; die Dokumente zeigen derzeit einen
-   Zwischenstand vom 26.11.2026 (A.1); die Drift davor ist in
+   Gepinnt sind der Stand vom 10.11.2026 und seit dem 3.12.2026 der
+   Abgabestand vom 26.11.2026 (A.1); die Drift davor ist in
    [`datenhistorie.md`](intern/datenhistorie.md) 8 festgehalten.
 
 Ein dritter Punkt stand bis zum 9.10.2026 hier: **wie die Prüfenden Zugang
@@ -715,10 +715,10 @@ abgelaufen.
 
 ---
 
-**Zu den Zahlen.** Teil A nennt den **Referenzstand** — derzeit den
-Zwischenstand vom 26.11.2026 über die Jahrgänge 2021–2026 (Release
-`2026-11-26T05-27-08Z`; gepinnt ist der Volllauf vom 10.11.2026), auf
-den sich alle Abgabedokumente beziehen und den 111 Wächter mit dem Marker
+**Zu den Zahlen.** Teil A nennt den **Referenzstand** — den
+Abgabestand vom 26.11.2026 über die Jahrgänge 2021–2026 (Release
+`2026-11-26T05-27-08Z`, gepinnt am 3.12.2026), auf
+den sich alle Abgabedokumente beziehen und den 116 Wächter mit dem Marker
 `referenzstand` gegen die Parquet-Dateien halten. Wie weit ein frischer Lauf
 davon abweicht, weist `orchestration.drift` je Grösse aus; die Zahlen der
 Abgabe werden nachgezogen, wenn die Drift eine Toleranz überschreitet, nicht

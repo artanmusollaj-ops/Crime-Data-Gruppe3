@@ -413,8 +413,8 @@ Silver-Tabelle, die neue Vorbedingung in `aufraeumen`, Tests.
    `2026-11-10T13-47-23Z`), die Läufe als `LN2` gepinnt (`offene-punkte.md`,
    E-1). Seit dem 20.11.2026 nennen die Dokumente einen ungepinnten
    Zwischenstand, seit dem 26.11.2026 den vom selben Tag (Release
-   `2026-11-26T05-27-08Z`); vor der Abgabe wird noch
-   einmal nachgezogen (`abgabestand.md`).
+   `2026-11-26T05-27-08Z`). Am 3.12.2026 wurde er zum Abgabestand erklärt
+   und als `Abgabe` gepinnt (`abgabestand.md`).
 
 Punkt 1 ist der einzige, der Zeitdruck hat. Die übrigen drei lassen sich auch
 später ändern, solange die Rohläufe noch liegen.

@@ -10,7 +10,7 @@ die Prüfungen der Strecke *nicht* beweisen; das gehört dazu, sonst liest sich
 eine geprüfte Zahl wie eine bewiesene.
 
 > **Zeitraum.** Alle Zahlen hier gelten für den gebauten Bestand: die
-> **sechs Jahrgänge 2021 bis 2026**, Stand 26.11.2026 (ein Zwischenstand, nicht der Abgabestand). 2026 ist ein Teiljahr.
+> **sechs Jahrgänge 2021 bis 2026**, Stand 26.11.2026 (der Abgabestand). 2026 ist ein Teiljahr.
 > Das ist für dieses Dokument unschädlich — es vergleicht vier Zählweisen auf
 > demselben Bestand, nicht Jahre miteinander. Wo eine Zahl pro Zeitraum
 > gelesen werden muss, etwa eine Rate je 1'000 Einwohner, nennt das Dokument
@@ -298,7 +298,7 @@ Zeilen-Lineage selbst liegt in den Bronze-Manifesten, nicht in Silver.
 
 ---
 
-Gemessen am Zwischenstand vom 26. November 2026 (nicht der Abgabestand). Jede Zahl in diesem Dokument
+Gemessen am Abgabestand vom 26. November 2026. Jede Zahl in diesem Dokument
 wird von `tests/test_zaehlperspektiven.py` gegen die gebauten Schichten
 geprüft — die Tests tragen `referenzstand` und laufen deshalb nicht im
 wöchentlichen Datenlauf.

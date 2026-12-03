@@ -14,9 +14,9 @@ Jede Zahl auf den Stufen 0 bis 4 ist deshalb auf 2024 eingegrenzt; die Stufen
 Es ist damit auch die Antwort auf die Frage, die eine Abgabe verdient: *Woher
 wisst ihr das?*
 
-> Alle Zahlen hier sind gemessen, nicht getippt — am **Zwischenstand vom
-> 26.11.2026** (Release `2026-11-26T05-27-08Z`), nicht am gepinnten
-> Referenzstand. `tests/test_eine_zahl.py`
+> Alle Zahlen hier sind gemessen, nicht getippt — am **Abgabestand vom
+> 26.11.2026** (Release `2026-11-26T05-27-08Z`, gepinnt am 3.12.2026).
+> `tests/test_eine_zahl.py`
 > hält sie gegen die gebauten Daten — wer eine Schicht neu baut und dieses
 > Dokument vergisst, fällt durch.
 
@@ -171,11 +171,11 @@ nicht nur am Zähler — der Nenner hat seine eigene, und die Crosswalks hängen
 mit ihrer Prüfsumme daran, weil eine geänderte Zuordnungstabelle die Zahlen
 genauso verschiebt wie neue Daten.
 
-Gepinnt ist dieser Zwischenstand **nicht**. Die zwölf Vollschnappschüsse
-vom 10.11.2026, auf denen er ruht, sind in `config/referenzstand.csv` als
-`LN2` gepinnt und überleben jedes Aufräumen, ebenso die Census- und
-Wetterläufe dahinter — 19 Läufe zusammen; die 108 Deltas danach sind es
-nicht. Die Läufe des LN1-Stands bleiben daneben
+Gepinnt ist dieser Stand seit dem 3.12.2026 als `Abgabe` in
+`config/referenzstand.csv`: das Release selbst und alle 123 Läufe, auf denen
+es ruht, die zwölf Vollschnappschüsse vom 10.11.2026 (schon als `LN2`
+gepinnt), die Deltas danach und die Census-, Wetter- und Gebietsläufe. Sie
+überleben jedes Aufräumen. Die Läufe des LN1-Stands bleiben daneben
 gepinnt: Ein Pin ist eine Zusage, die man nur geben soll, wenn man sie halten
 will — und die abgegebene LN1-Fassung beruft sich auf sie.
 
