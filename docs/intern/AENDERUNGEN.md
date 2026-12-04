@@ -113,6 +113,23 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 04.12.2026 · Der Zugang der Prüfenden gilt bis Ende Januar, so lange bleibt srv01 beim Abgabestand (Branch `pruefzugang-bis-ende-januar`)
+
+Entscheid Christian, 4.12.2026: Die Prüfenden schauen allenfalls erst nach dem
+Kolloquium. Die Access-Policy aus FR-23 entsteht deshalb am 10. oder 11.12.2026
+und gilt bis zum 31.1.2027. Danach wird sie von Hand gelöscht, weil Access für
+diese Policies kein Ablaufdatum kennt.
+
+Daraus folgt: `srv01` zeigt bis Ende Januar den Abgabestand. Der Montagslauf
+bleibt ausgesetzt, und in der Konsole wird nichts freigegeben. Bisher hiess
+es, der Lauf komme nach dem Kolloquium wieder und störe nicht.
+
+- `offene-punkte.md`: S-13 (Montagslauf, Konsole) jetzt „nach dem 31.1.2027“;
+  neu S-15 mit dem Ablauf für die Policy.
+- `abgabestand.md` und `fr-stand.md` nennen die Frist.
+
+Tests unverändert.
+
 ## 04.12.2026 · Der Nachweis für die Abgabe steht auf d970014 (Branch `nachweis-abgabestand`)
 
 Nach Artans #376 (Detroit-Client, Einstiegsseite) ist `d970014` der Code der

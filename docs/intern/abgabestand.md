@@ -12,8 +12,9 @@ Auf `srv01` am selben Tag erledigt (Christian):
   Betrieb). Die Konsole führt dieses Release seither als Grundlage. Das
   Dashboard nennt es (`/api/optionen`).
 - **Montagslauf ausgesetzt:** Die Crontab-Zeile mit
-  `srv01-konsole-datenlauf.sh auto` ist auskommentiert, bis nach dem
-  Kolloquium. Die alte Crontab liegt unter
+  `srv01-konsole-datenlauf.sh auto` ist auskommentiert, bis der Zugang der
+  Prüfenden am 31.1.2027 endet (`offene-punkte.md`, S-13 und S-15). Die
+  Prüfenden schauen allenfalls erst nach dem Kolloquium. Die alte Crontab liegt unter
   `logs/crontab-vor-abgabe-2026-12-03.txt`. Der Takt der Konsole läuft weiter.
 - **Einstiegsseite:** Sie nennt seit dem Abend das gepinnte Release. Dafür
   wurde `managed.json` kurz beiseitegelegt, `release holen aktuell
@@ -259,10 +260,13 @@ Zum Schluss die volle Suite, einmal `python -m pytest` und einmal
 
 ## Was nicht dazugehört
 
-- **Kein neuer Datenlauf nach dem Pin.** Der Montagslauf vom 14.12. kommt
-  nach dem Kolloquium und stört nicht. Ein Lauf von Hand zwischen Pin und
-  Abgabe macht dagegen ein neueres Release zum aktiven. Dann zeigen Dashboard
-  und Startseite einen anderen Stand als die Dokumente.
+- **Kein neuer Datenlauf nach dem Pin, bis der Zugang der Prüfenden am
+  31.1.2027 endet.** Bis zum 4.12.2026 stand hier, der Montagslauf vom 14.12.
+  störe nicht, weil er nach dem Kolloquium komme. Die Prüfenden schauen aber
+  allenfalls erst danach. Jeder Lauf, ob nach Zeitplan oder von Hand, macht
+  ein neueres Release zum aktiven, und dann zeigen Dashboard und Startseite
+  einen anderen Stand als die Dokumente. Deshalb ist der Montagslauf
+  ausgesetzt, und in der Konsole wird nichts freigegeben.
   `python -m orchestration.release zuruecknehmen <release> --grund "..."`
   holt den Zeiger zurück.
 - **Kein `aufraeumen --loeschen` auf `srv01`, bevor das Abbild aus 7.2

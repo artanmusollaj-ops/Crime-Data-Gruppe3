@@ -58,7 +58,7 @@ PRD steht hier, und hier steht keine, die es nicht gibt.
 | FR-14 | Dienst-URLs über Umgebungsvariablen | ● | `ELASTICSEARCH_URL`, `KIBANA_URL`, seit dem 1.11.2026 `DASHBOARD_URL` |
 | FR-21 | Startseite unter dem Muster | ● | `urbancrime-start.datenwerft.ch`, E11 |
 | FR-22 | Hostnamen folgen einem Muster | ● | `urbancrime-<dienst>`, Wächter in `tests/test_srv01_compose.py` |
-| FR-23 | Eigene Access-Policy für die Prüfenden | ○ | **offen**, bewusst zurückgestellt — die Policy entsteht erst zur Abgabe |
+| FR-23 | Eigene Access-Policy für die Prüfenden | ○ | **offen**, bewusst zurückgestellt — die Policy entsteht am 10. oder 11.12.2026 und gilt bis 31.1.2027, weil die Prüfenden allenfalls erst nach dem Kolloquium schauen (`offene-punkte.md`, S-15) |
 | FR-24 | Keine Identifikatoren in offener Ansicht | ● | am 17.10.2026 geprüft: `docs/einstieg.html` nennt weder `offense_id` noch `case_number` |
 | FR-25 | Zufälliger Hostname wird abgewiesen | ● | am 9. und 11.10.2026 gemessen |
 
