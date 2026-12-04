@@ -113,6 +113,19 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 04.12.2026 · Der Nachweis für die Abgabe steht auf d970014 (Branch `nachweis-abgabestand`)
+
+Nach Artans #376 (Detroit-Client, Einstiegsseite) ist `d970014` der Code der
+Abgabe. Der Nachweis `docs/nachweise/2026-12-04_d970014/` führt alle sechzehn
+Notebooks darauf aus, fehlerfrei und ohne zweiten Versuch; das Release
+`2026-11-26T05-27-08Z` passt zum Arbeitsstand. Kein Rechnerpfad und kein
+Schlüssel in den Ausgaben. Die Notebooks 11 und 12 laufen damit über den
+neuen Detroit-Client.
+
+Lokal grün: `python -m pytest -m ""`, 3'749 Tests.
+
+Tests unverändert.
+
 ## 04.12.2026 · Zwei Regressionstests zum Detroit-Import (Branch `feature/onprem-detroit-import`)
 
 Die Tests decken gzip-Antworten und den Wiederholungsversuch nach einem abgebrochenen Abruf ab. Damit umfasst die Sammlung 3'749 Tests, davon 3'633 in der Standardauswahl.
