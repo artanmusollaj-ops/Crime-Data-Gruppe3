@@ -76,6 +76,9 @@ SCHUTZ = (
     # README 2.3): die Zahl eines anderen, neueren Datenstands, genannt als
     # Beispiel, warum Referenzwaechter danach rot werden duerfen.
     "Raten erwartbar ab: Ein Aufbau am 3.12.2026 ergab 1'927'319",
+    # Ein bestimmter CI-Lauf (PR #376, Linux): die Testzahl, die damals
+    # ausgewaehlt war. Ein Messwert mit Datum, er wandert nicht mit.
+    "wurden **3'548 der 3'633 Tests**",
     # Die Zahl der Tests, die in einem frischen Klon laufen. Sie wandert mit
     # jeder neuen Pruefung und lag am 18.10.2026 bei 2'099 - vier neben
     # ``gold/dim_date`` = 2'103, mit dem sie nichts zu tun hat. Dasselbe

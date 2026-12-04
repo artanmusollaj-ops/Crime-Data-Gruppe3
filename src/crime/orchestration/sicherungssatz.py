@@ -125,13 +125,18 @@ def passt(kennung: str, verzeichnisname: str) -> bool:
 
 def verzeichnisse_oben(ablage: Storage,
                        schichten: tuple[str, ...] = LAUFSCHICHTEN
-                       ) -> dict[str, str]:
-    """Verzeichnisname -> relativer Pfad, fuer jeden Lauf und jedes Release.
+                       ) -> dict[str, list[str]]:
+    """Verzeichnisname -> relative Pfade, fuer jeden Lauf und jedes Release.
 
     Erkannt wird an seinem Manifest, wie in ``Storage.fehlende_laeufe``: ein
     Lauf am ``manifest.json``, ein Release an ``release.json``.
+
+    **Eine Liste je Name, nicht ein Pfad.** Raw und Bronze desselben Laufs
+    tragen denselben Verzeichnisnamen. Bis 4.12.2026 stand hier ein Pfad je
+    Name, Bronze ueberschrieb Raw, und die Rohdaten keines gepinnten Laufs
+    kamen je in den Satz - 408,8 MB in 1'037 Objekten.
     """
-    gefunden: dict[str, str] = {}
+    gefunden: dict[str, list[str]] = {}
     if not ablage.config.remote:
         return gefunden
     fuer = [(schicht, MANIFEST) for schicht in schichten]
@@ -143,7 +148,7 @@ def verzeichnisse_oben(ablage: Storage,
             rel_dir = objekt.key[: -len("/" + manifest)]
             if paths.versteckt(rel_dir):
                 continue
-            gefunden[rel_dir.rsplit("/", 1)[-1]] = rel_dir
+            gefunden.setdefault(rel_dir.rsplit("/", 1)[-1], []).append(rel_dir)
     return gefunden
 
 
@@ -179,7 +184,8 @@ def satz(ablage: Storage,
     gesehen: set[str] = set()
 
     for kennung in sorted(gepinnt):
-        treffer = [rel for name, rel in oben.items() if passt(kennung, name)]
+        treffer = [rel for name, rels in oben.items() if passt(kennung, name)
+                   for rel in rels]
         if not treffer:
             fehlend.append(kennung)
             continue
