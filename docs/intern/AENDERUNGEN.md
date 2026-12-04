@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'749** |
+| Tests | **3'750** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,28 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 04.12.2026 · Der Sicherungssatz nimmt die Rohdaten mit (Branch `fix/sicherungssatz-rohdaten`)
+
+Beim Messen der Daten für die Abgabe aufgefallen: `orchestration.sicherungssatz`
+hat das Raw keines gepinnten Laufs je geholt. `verzeichnisse_oben` legte je
+Verzeichnisname einen Pfad ab, Raw und Bronze heissen gleich, und Bronze
+überschrieb Raw. Damit fehlten im Volume `urbancrime_sicherung` 389,8 MiB in
+1'037 Objekten; oben im Eimer lagen sie die ganze Zeit.
+
+- `verzeichnisse_oben` führt je Name eine Liste von Pfaden.
+- Neuer Test `test_raw_und_bronze_desselben_laufs_kommen_beide_hinein`. Der
+  bestehende `test_der_satz_nennt_jeden_gepinnten_lauf_und_das_release` hatte
+  den Fehler festgeschrieben: Er legte `run_A` in Raw und Bronze an und
+  erwartete die Kennung einmal. Er vergleicht jetzt die Menge der Kennungen.
+- `storage-architektur.md` (Nachtrag) und `architektur-ist-und-ziel.md`, B.6:
+  am 4.12.2026 1'274,5 MiB in 1'481 Objekten. Die Messung vom 18.10. bleibt
+  als damaliger Stand stehen.
+- `docs/referenz` neu gebaut (Docstring).
+
+Auf `srv01` wächst das Volume beim nächsten Holen um das Raw, die Sicherung
+nach B2 entsprechend. Weil Code nach `d970014` geändert hat, wird der
+Nachweissatz auf dem neuen Commit neu gebaut.
 
 ## 04.12.2026 · Der Zugang der Prüfenden gilt bis Ende Januar, so lange bleibt srv01 beim Abgabestand (Branch `pruefzugang-bis-ende-januar`)
 

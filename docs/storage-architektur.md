@@ -735,6 +735,16 @@ besitzt dieses Verzeichnis allein: Was nicht dazugehört, entfernt es. Ohne das
 zweite wüchse die Sicherung wieder — jede Woche wird ein anderes Release
 aktuell, und das vorige bliebe liegen.
 
+**Nachtrag 4.12.2026: Die Rohdaten fehlten.** Raw und Bronze desselben Laufs
+tragen denselben Verzeichnisnamen, und `verzeichnisse_oben` legte je Name nur
+einen Pfad ab — Bronze überschrieb Raw. Die 382,2 MiB vom 18.10. waren deshalb
+ohne die Rohdaten gemessen, und in `urbancrime_sicherung` lag von keinem
+gepinnten Lauf das Raw. Aufgefallen ist es beim Messen der Daten für die
+Abgabe. Seit der Korrektur trägt der Satz beide Schichten: am 4.12.2026
+**1'274,5 MiB in 1'481 Objekten** — Raw 389,8 MiB, Bronze 436,0 MiB,
+Releases 448,6 MiB. Der Zuwachs gegenüber Oktober kommt vor allem von den
+110 Läufen, die seit dem 3.12. für das Abgabe-Release gepinnt sind.
+
 **Vier Formen tragen eine Kennung**, und die erste Fassung kannte nur eine.
 Chicago: der Verzeichnisname *ist* die Kennung (`run_20260905T…`). Detroit:
 `run_` **plus** die blanke UUID, und das Register führt die UUID ohne das

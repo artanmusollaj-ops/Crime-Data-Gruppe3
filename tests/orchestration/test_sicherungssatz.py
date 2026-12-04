@@ -77,12 +77,35 @@ def test_der_satz_nennt_jeden_gepinnten_lauf_und_das_release(tmp_path):
     config = register(tmp_path, ("run_A", "LN1"))
 
     eintraege, fehlend = s.satz(hier, config)
-    kennungen = sorted(e.kennung for e in eintraege)
+    # Eine Kennung je Lauf; dass Raw *und* Bronze darin sind, haelt
+    # test_raw_und_bronze_desselben_laufs_kommen_beide_hinein.
+    kennungen = sorted({e.kennung for e in eintraege})
     assert kennungen == ["2026-10-17T13-21-03Z", "run_A"], (
         f"erwartet der gepinnte Lauf und das Release, da sind {kennungen}")
     assert not fehlend
     gruende = {e.grund for e in eintraege}
     assert "gepinnt: LN1" in gruende and "aktuelles Release" in gruende
+
+
+def test_raw_und_bronze_desselben_laufs_kommen_beide_hinein(tmp_path):
+    """Beide Schichten tragen denselben Verzeichnisnamen.
+
+    Bis 4.12.2026 lagen die Verzeichnisse in einem Woerterbuch nach Namen,
+    und Bronze ueberschrieb Raw: Die Rohdaten keines gepinnten Laufs kamen
+    je in den Satz - 408,8 MB in 1'037 Objekten, beim Messen fuer die
+    Abgabe aufgefallen.
+    """
+    hier, fake = ablage(tmp_path)
+    raw = lauf_oben(fake, "raw", "chicago", "run_A")
+    bronze = lauf_oben(fake, "bronze", "chicago", "run_A")
+    release_oben(fake, "2026-10-17T13-21-03Z")
+    config = register(tmp_path, ("run_A", "LN1"))
+
+    eintraege, fehlend = s.satz(hier, config)
+    pfade = sorted(e.rel for e in eintraege if e.kennung == "run_A")
+    assert pfade == [bronze, raw], (
+        f"erwartet Raw und Bronze von run_A, da sind {pfade}")
+    assert not fehlend
 
 
 def test_was_sich_nachrechnen_laesst_kommt_nicht_hinein(tmp_path):

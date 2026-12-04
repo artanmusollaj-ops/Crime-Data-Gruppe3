@@ -250,7 +250,7 @@ mit Daten, die sie fangen soll.
 
 | Wo | Was | Wann |
 | --- | --- | --- |
-| **Pull Request** | 3'749 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
+| **Pull Request** | 3'750 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
 | **Frischer Klon** | Im Linux-CI-Lauf von PR #376 liefen 3'548 davon — die übrigen 85 werden übersprungen, unter anderem wegen fehlender Daten, Dienste oder ungetrackter Dokumente. 116 Referenzstand-Wächter sind abgewählt | |
 | **Datenlauf** | montags: alle sechs Quellen laden, die Strecke bauen, die ganze Suite, acht Notebooks ausführen | wöchentlich |
 | **Referenzstand** | 116 Wächter halten dokumentierte Zahlen gegen Parquet | lokal, nicht im Datenlauf |
@@ -607,7 +607,9 @@ sollte mit `admin-web` anfangen.
 lässt — gepinnte Läufe, gepinnte Releases und das aktuelle Release, damals
 382 MiB in 114 Objekten. `orchestration.sicherungssatz` holt sie in das
 eigene Volume `urbancrime_sicherung`, und die nächtliche Sicherung von
-`srv01` nimmt es mit (`storage-architektur.md`, Abschnitt 6a).
+`srv01` nimmt es mit (`storage-architektur.md`, Abschnitt 6a). Die Rohdaten
+fehlten darin bis zum 4.12.2026; seither sind es 1'274,5 MiB in 1'481
+Objekten.
 
 **Offen:** eine Rückspielung als Übung. Ohne sie ist die Sicherung eine
 Einrichtung, die noch nichts zurückgebracht hat.
