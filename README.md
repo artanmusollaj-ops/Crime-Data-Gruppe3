@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'592 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'631 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,17 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'708 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'747 |
+
+Die Wächter halten die Zahlen des gepinnten Abgabestands. Wer die Strecke neu
+aus den Quellen aufbaut, lädt neuere Daten, und dann weichen Zählungen und
+Raten erwartbar ab: Ein Aufbau am 3.12.2026 ergab 1'927'319 Taten in
+`gold/fact_offense` statt 1'900'131. Damit ist aber nicht jeder rote Wächter
+erklärt. Jede Abweichung ist einzeln einzuordnen: als neuer Datenstand oder
+als verletzte Eigenschaft, etwa in Struktur oder Zuordnung. Die Referenzwerte
+werden dafür nicht angepasst. Ein Nachweis gegen den Abgabestand braucht
+dessen gepinnte Eingaben aus dem Objektspeicher (`python -m storage holen`,
+Ablauf in `docs/intern/abgabestand.md`, Schritt 2).
 
 ---
 
@@ -348,7 +358,15 @@ python -m serving.dashboard --data-root data
 ```
 
 Danach <http://127.0.0.1:8050> öffnen; `--port 8051` wählt einen anderen
-Port. `python -m serving.build_einstieg` erzeugt die Einstiegsseite
+Port. Läuft die Engineering-Konsole lokal (Abschnitt 4.2), zeigt »Datenqualität«
+die Spalte »Aktion« mit dem Absprung in den Vorschlagseditor nur, wenn das
+Dashboard die Adresse der Konsole kennt:
+
+```bash
+DASHBOARD_KONSOLE_URL=http://127.0.0.1:18765 python -m serving.dashboard --data-root data
+```
+
+Ohne die Variable fehlt die Spalte, ohne Fehlermeldung. `python -m serving.build_einstieg` erzeugt die Einstiegsseite
 `docs/einstieg.html`. Das Dashboard liest das aktive Release (Abschnitt 3.1, `--release`) und lädt
 seinen Bestand beim ersten Aufruf, rund 20 Sekunden.
 
@@ -356,8 +374,10 @@ Die Notebooks unter `notebooks/` laufen in jedem Jupyter mit dem Kernel der
 Umgebung (`ipykernel` ist mit installiert, JupyterLab selbst nicht), im
 Container aus Abschnitt 4.3 oder auf `srv01` als Dienst. Sie erklären die Quellen einzeln
 (01, 11, 21, 22, 32), prüfen die Datenqualität je Stadt (03, 13) und belegen
-die Befunde (34 bis 37). Ausgeführt, mit allen Ausgaben, liegen sie unter
-[`docs/nachweise/`](docs/nachweise/README.md).
+die Befunde (34 bis 38). Ausgeführt, mit allen Ausgaben, liegen alle sechzehn
+unter [`docs/nachweise/`](docs/nachweise/README.md), als Notebook und als HTML.
+Die Notebooks zu den Quellen fragen diese live ab; ihre Ausgaben zeigen den
+Stand der Quelle am Tag des Nachweises.
 
 ### 3.5 Ablage und Releases
 
@@ -666,14 +686,14 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'708 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'747 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.
 
 GitHub Actions führt die Suite auf jedem Pull Request unter Linux mit Python
 3.11 aus, auf `main` zusätzlich unter Windows mit 3.13. Im Linux-CI-Lauf
-werden hochgerechnet **3'507 der 3'592 Tests** des Standardlaufs ausgeführt
+werden hochgerechnet **3'546 der 3'631 Tests** des Standardlaufs ausgeführt
 (am PR-Lauf zu bestätigen, nicht gemessen); der Rest braucht gebaute Daten,
 die nicht versioniert sind. Montags fährt der Workflow `datenlauf.yml` die
 ganze Strecke mit echten Daten und führt die Notebooks aus, die Zahlen
