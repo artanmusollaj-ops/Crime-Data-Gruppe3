@@ -113,6 +113,17 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 04.12.2026 · Der Nachweis für die Abgabe steht auf 8febd7e (Branch `nachweis-8febd7e`)
+
+#379 hat Code nach `d970014` geändert (`orchestration.sicherungssatz`). Der
+Nachweis `docs/nachweise/2026-12-04_8febd7e/` führt deshalb alle sechzehn
+Notebooks noch einmal aus, auf dem Merge-Commit `8febd7e`: fehlerfrei, ohne
+zweiten Versuch, Datenstand `6c54608789ef`, Release
+`2026-11-26T05-27-08Z` passt. `8febd7e` ist damit der Code der Abgabe; der
+Satz auf `d970014` bleibt als früherer Lauf liegen.
+
+Tests unverändert.
+
 ## 04.12.2026 · Der Sicherungssatz nimmt die Rohdaten mit (Branch `fix/sicherungssatz-rohdaten`)
 
 Beim Messen der Daten für die Abgabe aufgefallen: `orchestration.sicherungssatz`
