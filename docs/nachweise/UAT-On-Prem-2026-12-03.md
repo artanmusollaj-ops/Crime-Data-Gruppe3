@@ -4,7 +4,7 @@
 - **Testobjekt** Crime-Data-Gruppe3 unter Windows und Docker Desktop
 - **Prüfgrundlage** [Projekt-README](../../README.md) und [Windows-Installationsanleitung der Engineering-Konsole](../intern/ENGINEERING_KONSOLE.md#4-lokale-tests-unter-windows-chronologische-einrichtung)
 
-Verweise auf Protokolle und erzeugte Dateien unter `data/` führen in die lokale UAT-Installation. Diese Dateien sind nur dort verfügbar.
+Die Pfade zu Protokollen und erzeugten Dateien unter `data/` führen in die lokale UAT-Installation. Diese Dateien sind nur dort verfügbar.
 
 ## Ergebnis
 
@@ -46,7 +46,7 @@ Die Quelle wird über das Netz abgerufen. Arbeitsdaten und Releases liegen lokal
 | Speicherprüfung | Bestanden | `python -m storage` bestätigte `local` auf dem Host sowie im Streckencontainer und Konsolen-Worker. |
 | Trockenlauf | Bestanden | 44 geplante Stufen für 2021–2026, mit ACS-Vintages von 2021 bis 2024. |
 | Chicago-Einzelimport | Bestanden | Fünf echte Datensätze in isoliertes Raw und Bronze geschrieben. Der native Mehrjahreslauf schrieb später 210 048 Datensätze für Chicago 2021. |
-| Census ACS | Bestanden | Die Fehlermeldung bei leerem Schlüssel wurde beobachtet. Der erneute Einzelimport für 2024 war mit dem eingetragenen Schlüssel erfolgreich. [Protokoll](../../data/uat-census.log) |
+| Census ACS | Bestanden | Die Fehlermeldung bei leerem Schlüssel wurde beobachtet. Der erneute Einzelimport für 2024 war mit dem eingetragenen Schlüssel erfolgreich. Protokoll (`data/uat-census.log`) |
 | Docker-Abbilder und Start | Bestanden | Strecken- und JupyterLab-Abbild gebaut. Compose mit Profil `alles` gestartet, gestoppt und erneut gestartet. |
 | Analysedienste und Monitoring | Startprüfung bestanden | Elasticsearch, Kibana, ClickHouse, Prometheus und Grafana lieferten HTTP 200. Der Betriebsstand-Job endete mit Code 0. |
 | JupyterLab | Startprüfung bestanden | API-Status HTTP 200. Docker meldete `/app/data` als schreibgeschützt und `/app/arbeit` als beschreibbar. |
@@ -58,15 +58,15 @@ Die Quelle wird über das Netz abgerufen. Arbeitsdaten und Releases liegen lokal
 
 ### Datensperre im nativen Windows-Lauf
 
-Chicago 2021 wurde erfolgreich geschrieben. Ab Chicago 2022 meldeten die Kindprozesse `PermissionError: [Errno 13] Permission denied` bei `msvcrt.locking`, gefolgt von `Datenbestand belegt`. In demselben Zeitraum wurde der Compose-Lader gegen den eingebundenen Datenordner getestet. Die genaue Sperrursache wurde nicht isoliert reproduziert. Der native Prozess wurde während seiner Wartezeit vor dem nächsten Versuch beendet. Der dokumentierte Docker-Streckenlauf setzte anschliessend auf demselben lokalen Datenordner mit einem erfolgreichen Chicago-Delta für 2021 fort. [Windows-Strecke](../../data/uat-strecke.log) · [Docker-Strecke](../../data/uat-strecke-docker.log)
+Chicago 2021 wurde erfolgreich geschrieben. Ab Chicago 2022 meldeten die Kindprozesse `PermissionError: [Errno 13] Permission denied` bei `msvcrt.locking`, gefolgt von `Datenbestand belegt`. In demselben Zeitraum wurde der Compose-Lader gegen den eingebundenen Datenordner getestet. Die genaue Sperrursache wurde nicht isoliert reproduziert. Der native Prozess wurde während seiner Wartezeit vor dem nächsten Versuch beendet. Der dokumentierte Docker-Streckenlauf setzte anschliessend auf demselben lokalen Datenordner mit einem erfolgreichen Chicago-Delta für 2021 fort. Windows-Strecke (`data/uat-strecke.log`) · Docker-Strecke (`data/uat-strecke-docker.log`)
 
 ### Windows-Pfadlänge im Testlauf
 
-Ein synthetischer Release-Workflow-Test scheiterte unter dem üblichen pytest-Temp-Pfad mit `WinError 3`. Unter kurzem `--basetemp` bestand derselbe Test. Windows meldete `LongPathsEnabled=0`. Die Suite wurde mit kurzem Temp-Pfad wiederholt. Ein zusätzlicher Lauf verwendete das Streckenabbild mit den gepinnten Paketen. [Windows-Tests](../../data/uat-pytest.log) · [Docker-Tests](../../data/uat-pytest-docker.log)
+Ein synthetischer Release-Workflow-Test scheiterte unter dem üblichen pytest-Temp-Pfad mit `WinError 3`. Unter kurzem `--basetemp` bestand derselbe Test. Windows meldete `LongPathsEnabled=0`. Die Suite wurde mit kurzem Temp-Pfad wiederholt. Ein zusätzlicher Lauf verwendete das Streckenabbild mit den gepinnten Paketen. Windows-Tests (`data/uat-pytest.log`) · Docker-Tests (`data/uat-pytest-docker.log`)
 
 ### Antwortkompression der Detroit-Quelle
 
-Zwei native Versuche für 2024 scheiterten bei der ersten Anzahlabfrage in ArcGIS. Bei identischem Jahresfilter lieferten in der gezielten Gegenprobe sowohl GET als auch POST mit `Accept-Encoding: identity` nach rund 56 Sekunden denselben ArcGIS-Fehlercode 400. POST mit `Accept-Encoding: gzip` lieferte in rund 0,6 Sekunden 88 719 Datensätze als Anzahl. Der Layer meldete UTC und die erwarteten Felder. [Erster Detroit-Versuch](../../data/uat-detroit.log) · [Natives Wiederholen](../../data/uat-detroit-retry.log) · [ArcGIS-Dokumentation zur Query-Operation](https://developers.arcgis.com/rest/services-reference/enterprise/query-feature-service-layer/)
+Zwei native Versuche für 2024 scheiterten bei der ersten Anzahlabfrage in ArcGIS. Bei identischem Jahresfilter lieferten in der gezielten Gegenprobe sowohl GET als auch POST mit `Accept-Encoding: identity` nach rund 56 Sekunden denselben ArcGIS-Fehlercode 400. POST mit `Accept-Encoding: gzip` lieferte in rund 0,6 Sekunden 88 719 Datensätze als Anzahl. Der Layer meldete UTC und die erwarteten Felder. Erster Detroit-Versuch (`data/uat-detroit.log`) · Natives Wiederholen (`data/uat-detroit-retry.log`) · [ArcGIS-Dokumentation zur Query-Operation](https://developers.arcgis.com/rest/services-reference/enterprise/query-feature-service-layer/)
 
 Als Korrektur fordert der Detroit-Client gzip an und entpackt entsprechend gekennzeichnete Antworten, bevor er die JSON-Bytes aufzeichnet und parst. Filter und UTC-Jahresgrenzen wurden bei der Änderung beibehalten. Der Regressionstest prüft den Anfrage-Header, die Antwortauswertung und die Bytes, die an den Raw-Aufzeichner gehen. Alle 75 Detroit-Tests und Ruff bestanden danach. Das Docker-Abbild wurde lokal neu gebaut. Für die bereits laufenden Tests wurde dieselbe Quelldatei zusätzlich in die zwei laufenden Container übernommen und per SHA-256 verifiziert, damit die schon begonnenen Chicago-Importe weiterlaufen konnten. [Client](../../src/crime/detroit_pipeline/detroit_arcgis.py) · [Regressionstest](../../tests/detroit_pipeline/test_detroit_arcgis.py)
 
@@ -79,7 +79,7 @@ Als Korrektur fordert der Detroit-Client gzip an und entpackt entsprechend geken
 | Docker-Standardtest vor Detroit-Korrektur | 3 498 bestanden, 3 fehlgeschlagen, 91 übersprungen, 116 abgewählt, 26 erfolgreiche Subtests | Der Architekturtest benötigte Schreibzugriff, der pdoc-Test Node.js und der Git-Ignore-Test ein Repository. |
 | Docker-Einzelwiederholungen | 2 bestanden | Architekturtest in einer beschreibbaren Kopie und pdoc-Test mit Node.js im temporären Container erfolgreich. |
 
-[Windows-Standardlauf](../../data/uat-pytest.log) · [Git Bash](../../data/uat-pytest-git-bash.log) · [Docker-Standardlauf](../../data/uat-pytest-docker.log) · [Architekturtest](../../data/uat-pytest-docker-write.log) · [pdoc-Test](../../data/uat-pytest-docker-node.log)
+Windows-Standardlauf (`data/uat-pytest.log`) · Git Bash (`data/uat-pytest-git-bash.log`) · Docker-Standardlauf (`data/uat-pytest-docker.log`) · Architekturtest (`data/uat-pytest-docker-write.log`) · pdoc-Test (`data/uat-pytest-docker-node.log`)
 
 ## Abgrenzung zum Serverbetrieb
 
@@ -87,11 +87,11 @@ Die Windows-Pfadlänge, der Umgang mit Symlinks, die fehlenden Git-Metadaten der
 
 ### Fehlende Git-Kennung beim Bau der Einstiegsseite
 
-Ein gültiges lokales Release aus der ZIP-Kopie hatte `code_version.git_commit = null`. Der HTML-Generator brach beim Kürzen dieses Feldes mit einem `TypeError` ab. Die Anzeige verwendet bei fehlender Kennung jetzt einen Gedankenstrich. Der erneute Aufruf schrieb die 17-KB-Einstiegsseite für das geprüfte Release. [Generator](../../src/crime/serving/build_einstieg.py) · [Erzeugte Einstiegsseite](../../data/uat-quellen/einstieg.html)
+Ein gültiges lokales Release aus der ZIP-Kopie hatte `code_version.git_commit = null`. Der HTML-Generator brach beim Kürzen dieses Feldes mit einem `TypeError` ab. Die Anzeige verwendet bei fehlender Kennung jetzt einen Gedankenstrich. Der erneute Aufruf schrieb die 17-KB-Einstiegsseite für das geprüfte Release. [Generator](../../src/crime/serving/build_einstieg.py) · Erzeugte Einstiegsseite (`data/uat-quellen/einstieg.html`)
 
 ## End-to-End-Nachweis mit echten Daten für 2024
 
-Der erfolgreiche Detroit-Import lieferte 88 719 Raw- und Bronze-Datensätze. Mit Chicago 2024 aus dem Mehrjahreslauf sowie den separat importierten ACS-, TIGER-, NOAA- und Gebietsquellen wurde das lokale Release `2026-12-03T17-50-29Z` im isolierten Verzeichnis `data/uat-quellen` erzeugt. Alle zwölf Ableitungsstufen liefen durch. Das Release umfasst 37 Dateien und trägt einen lokalen aktiven Zeiger. [Detroit-Import](../../data/uat-detroit-gzip.log) · [Pipeline und Release](../../data/uat-2024-release.log)
+Der erfolgreiche Detroit-Import lieferte 88 719 Raw- und Bronze-Datensätze. Mit Chicago 2024 aus dem Mehrjahreslauf sowie den separat importierten ACS-, TIGER-, NOAA- und Gebietsquellen wurde das lokale Release `2026-12-03T17-50-29Z` im isolierten Verzeichnis `data/uat-quellen` erzeugt. Alle zwölf Ableitungsstufen liefen durch. Das Release umfasst 37 Dateien und trägt einen lokalen aktiven Zeiger. Detroit-Import (`data/uat-detroit-gzip.log`) · Pipeline und Release (`data/uat-2024-release.log`)
 
 | Kontrolle | Ergebnis |
 | --- | --- |
@@ -104,7 +104,7 @@ Der erfolgreiche Detroit-Import lieferte 88 719 Raw- und Bronze-Datensätze. Mit
 | Jupyter | Notebook 34 wurde aus `/app/arbeit` mit schreibgeschützt eingebundenen Daten vollständig ausgeführt. Der direkte Start aus `/vorlagen` hatte vorher wegen des dort fehlenden Projekt-Roots abgebrochen. |
 | Einstiegsseite | HTML-Erzeugung für das lokale Release nach Korrektur der fehlenden Git-Kennung erfolgreich. |
 
-[Standprüfung](../../data/uat-konsistenz-2024.log) · [ClickHouse](../../data/uat-clickhouse-2024.log) · [Jupyter-Protokoll](../../data/uat-notebook-2024-retry.log)
+Standprüfung (`data/uat-konsistenz-2024.log`) · ClickHouse (`data/uat-clickhouse-2024.log`) · Jupyter-Protokoll (`data/uat-notebook-2024-retry.log`)
 
 Der initiale ClickHouse-Lader für das isolierte Release verwendete versehentlich den Mount des regulären Docker-Datenstapels. Der reguläre Container konnte die Parquet-Datei des isolierten Release entsprechend nicht sehen. Der separate Testcontainer mit passendem Mount isolierte und bestätigte den Ladepfad. Das Prüfmodul `serving.pruefe_stand` führt ClickHouse laut seiner Ausgabe nicht in der Vergleichsprüfung, deshalb wurde ClickHouse direkt abgefragt.
 
@@ -116,7 +116,7 @@ Grosse ArcGIS-Antworten wurden vereinzelt unvollständig geliefert. Der Client w
 
 Im ersten Start des 2024-Dashboards fehlte `DASHBOARD_KONSOLE_URL`. Die vorhandene Implementierung blendet in diesem Fall die Spalte «Aktion» aus. Der Container wurde auf demselben Port mit `DASHBOARD_KONSOLE_URL=http://127.0.0.1:18765` neu gestartet. Die Datenqualitäts-API lieferte danach die lokale Konsolenadresse. Der Beispielcode Chicago IUCR `0760` war vorhanden, und die Konsolen-API bestätigte eine authentifizierte Sitzung mit HTTP 200.
 
-Der vorhandene JavaScript-Test bestätigte beide Städte, führende Nullen, Bestätigungsdialog, Öffnen des vorhandenen Vorschlagseditors mit aktueller Basis und leerem Zielwert sowie den Umgang mit fehlendem Code. Der Link übergibt den Kontext des Analyse-Release und reicht keinen Antrag ein. Der Editor benötigt lokal eine Konsolensitzung im selben Browser-Tab. [JavaScript-Testprotokoll](../../data/uat-mapping-handoff.log)
+Der vorhandene JavaScript-Test bestätigte beide Städte, führende Nullen, Bestätigungsdialog, Öffnen des vorhandenen Vorschlagseditors mit aktueller Basis und leerem Zielwert sowie den Umgang mit fehlendem Code. Der Link übergibt den Kontext des Analyse-Release und reicht keinen Antrag ein. Der Editor benötigt lokal eine Konsolensitzung im selben Browser-Tab. JavaScript-Testprotokoll (`data/uat-mapping-handoff.log`)
 
 ## End-to-End-Nachweis für 2021–2026
 
@@ -136,7 +136,7 @@ Die Zusammenführung verwendete den dokumentierten Modus `--ohne-ingestion --rel
 
 Das Dashboard auf [localhost:8050](http://127.0.0.1:8050) lieferte bei allen zehn geprüften API-Routen HTTP 200. Die Jupyter-Vorlagen 34, 35, 37 und 38 wurden im Arbeitsverzeichnis mit lesend eingebundenen Daten vollständig ausgeführt. Notebook 35 erzeugte eine Warnung zu fehlenden Zell-IDs in nbformat und wurde trotzdem bis zum Ende ausgeführt.
 
-[Quellenimport und erster Versuch](../../data/uat-strecke-docker.log) · [Detroit 2023](../../data/uat-detroit-2023.log) · [TIGER im Linux-Dateisystem](../../data/uat-tiger-linux-mehrjahr.log) · [Release-Protokoll](../../data/uat-mehrjahr-release.log) · [DuckDB-Nachweis](../../data/uat-mehrjahr-duckdb.log) · [Notebook-Protokoll](../../data/uat-notebooks-mehrjahr.log)
+Quellenimport und erster Versuch (`data/uat-strecke-docker.log`) · Detroit 2023 (`data/uat-detroit-2023.log`) · TIGER im Linux-Dateisystem (`data/uat-tiger-linux-mehrjahr.log`) · Release-Protokoll (`data/uat-mehrjahr-release.log`) · DuckDB-Nachweis (`data/uat-mehrjahr-duckdb.log`) · Notebook-Protokoll (`data/uat-notebooks-mehrjahr.log`)
 
 ## Konsolen-Batch mit lokalem Docker-Volume
 
@@ -148,11 +148,11 @@ Der lokale Compose-Lader für 2021–2026 beendete die Schritte für Elasticsear
 
 Die zweite Standprüfung verwendete `--betrieb server`, mit dem lokalen DuckDB-Dashboard als Ziel. Sie bestätigte Gold und Dashboard für denselben Release. Elasticsearch und Kibana wurden auf `srv01` am 1. November 2026 ausgebaut. Die lokale Compose-Datei und die README führen sie weiterhin im Analyseprofil. Der lokale On-Prem-Nachweis für DuckDB und das Dashboard benötigt diesen Zusatzpfad nicht.
 
-[Compose-Ladeprotokoll](../../data/uat-mehrjahr-laden.log) · [Standprüfung und ClickHouse](../../data/uat-konsistenz-mehrjahr.log) · [Standprüfung über DuckDB-Dashboard](../../data/uat-pfad-ohne-elasticsearch.log) · [Server-Compose](../../docker-compose.srv01.yml#L53)
+Compose-Ladeprotokoll (`data/uat-mehrjahr-laden.log`) · Standprüfung und ClickHouse (`data/uat-konsistenz-mehrjahr.log`) · Standprüfung über DuckDB-Dashboard (`data/uat-pfad-ohne-elasticsearch.log`) · [Server-Compose](../../docker-compose.srv01.yml#L53)
 
 ### Tests gegen den dokumentierten Referenzstand
 
-Der separat ausgeführte pytest-Marker `referenzstand` ergab 45 bestandene, 53 fehlgeschlagene, 18 übersprungene und 3 594 abgewählte Tests. Im Protokoll sind unter anderem Abweichungen bei Tabellenumfängen, Raten und dokumentierten Detroit-Granularitäten belegt. Der Marker vergleicht den neu aufgebauten Bestand mit Zahlen der Abgabedokumente. Beispielsweise nennt die README 1 900 131 Gold-Zeilen, während das frisch gebaute Release 1 927 319 enthält. Eine Aktualisierung des Referenzstands war kein Teil dieses Installations-UAT. [Referenzprotokoll](../../data/uat-referenzstand.log)
+Der separat ausgeführte pytest-Marker `referenzstand` ergab 45 bestandene, 53 fehlgeschlagene, 18 übersprungene und 3 594 abgewählte Tests. Im Protokoll sind unter anderem Abweichungen bei Tabellenumfängen, Raten und dokumentierten Detroit-Granularitäten belegt. Der Marker vergleicht den neu aufgebauten Bestand mit Zahlen der Abgabedokumente. Beispielsweise nennt die README 1 900 131 Gold-Zeilen, während das frisch gebaute Release 1 927 319 enthält. Eine Aktualisierung des Referenzstands war kein Teil dieses Installations-UAT. Referenzprotokoll (`data/uat-referenzstand.log`)
 
 ## Freigabe und Reviewer-Nachweis
 
