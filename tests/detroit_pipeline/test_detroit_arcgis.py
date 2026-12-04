@@ -5,9 +5,13 @@ Was die geladenen Zeilen fachlich bedeuten, pruefen die Tests zu
 """
 
 from datetime import date
+import gzip
+from http.client import IncompleteRead
+from io import BytesIO
 import unittest
 
 from detroit_pipeline.detroit_arcgis import (
+    ArcGISClient,
     build_date_where,
     build_field_date_where,
     build_updated_where,
@@ -42,6 +46,44 @@ class DetroitFilterTests(unittest.TestCase):
         self.assertEqual(
             list(chunked([1, 2, 3, 4, 5], 2)), [[1, 2], [3, 4], [5]]
         )
+
+
+def test_gzip_response_is_decoded_before_recording(monkeypatch):
+    body = b'{"count": 3}'
+    response = BytesIO(gzip.compress(body))
+    response.headers = {"Content-Encoding": "gzip"}
+    recorded = []
+
+    def urlopen(request, *, timeout):
+        assert request.get_header("Accept-encoding") == "gzip"
+        return response
+
+    monkeypatch.setattr("detroit_pipeline.detroit_arcgis.urlopen", urlopen)
+    client = ArcGISClient(aufzeichner=lambda name, payload: recorded.append((name, payload)))
+
+    assert client.get_count("1=1") == 3
+    assert recorded == [("count", body)]
+
+
+def test_incomplete_response_is_retried_without_recording_partial_body(monkeypatch):
+    body = b'{"count": 3}'
+    attempts = iter([IncompleteRead(b"partial", 10), body])
+    recorded = []
+
+    def urlopen(request, *, timeout):
+        result = next(attempts)
+        if isinstance(result, IncompleteRead):
+            raise result
+        response = BytesIO(result)
+        response.headers = {}
+        return response
+
+    monkeypatch.setattr("detroit_pipeline.detroit_arcgis.urlopen", urlopen)
+    monkeypatch.setattr("detroit_pipeline.detroit_arcgis.time.sleep", lambda _: None)
+    client = ArcGISClient(aufzeichner=lambda name, payload: recorded.append((name, payload)))
+
+    assert client.get_count("1=1") == 3
+    assert recorded == [("count", body)]
 
 
 if __name__ == "__main__":

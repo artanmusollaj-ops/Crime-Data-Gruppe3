@@ -26,6 +26,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, time as datetime_time, timedelta, timezone
 from hashlib import sha256
+from http.client import IncompleteRead
+import gzip
 import json
 import logging
 import random
@@ -316,6 +318,7 @@ class ArcGISClient:
             data=encoded if post else None,
             headers={
                 "Accept": "application/json",
+                "Accept-Encoding": "gzip",
                 "Content-Type": "application/x-www-form-urlencoded",
                 "User-Agent": self.user_agent,
             },
@@ -327,6 +330,8 @@ class ArcGISClient:
             try:
                 with urlopen(request, timeout=self.timeout_seconds) as response:
                     body = response.read()
+                    if response.headers.get("Content-Encoding", "").lower() == "gzip":
+                        body = gzip.decompress(body)
                 payload = json.loads(body)
                 if self.aufzeichner is not None:
                     self.aufzeichner(name, body)
@@ -343,7 +348,7 @@ class ArcGISClient:
                     ) from exc
                 retry_after = exc.headers.get("Retry-After")
                 delay = float(retry_after) if retry_after else 2**attempt
-            except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+            except (URLError, TimeoutError, IncompleteRead, EOFError, gzip.BadGzipFile, json.JSONDecodeError) as exc:
                 last_error = exc
                 if attempt == self.max_retries:
                     raise ArcGISRequestError(f"Request fehlgeschlagen: {url}") from exc
@@ -408,7 +413,13 @@ class ArcGISClient:
 
         payload = self._request_json(
             f"{self.layer_url}/query",
-            {"where": where, "returnCountOnly": "true", "f": "json"},
+            {
+                "where": where,
+                "returnCountOnly": "true",
+                "returnGeometry": "false",
+                "sqlFormat": "standard",
+                "f": "json",
+            },
             post=True,
             name=name,
         )
@@ -423,7 +434,13 @@ class ArcGISClient:
 
         payload = self._request_json(
             f"{self.layer_url}/query",
-            {"where": where, "returnIdsOnly": "true", "f": "json"},
+            {
+                "where": where,
+                "returnIdsOnly": "true",
+                "returnGeometry": "false",
+                "sqlFormat": "standard",
+                "f": "json",
+            },
             post=True,
             name="object_ids",
         )

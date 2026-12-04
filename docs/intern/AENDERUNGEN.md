@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'747** |
+| Tests | **3'749** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,10 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 04.12.2026 · Zwei Regressionstests zum Detroit-Import (Branch `feature/onprem-detroit-import`)
+
+Die Tests decken gzip-Antworten und den Wiederholungsversuch nach einem abgebrochenen Abruf ab. Damit umfasst die Sammlung 3'749 Tests, davon 3'633 in der Standardauswahl.
 
 ## 03.12.2026 · Das README ordnet rote Referenzwächter nach einem Neuaufbau ein (Branch `readme-referenzstand-und-konsolenlink`)
 
