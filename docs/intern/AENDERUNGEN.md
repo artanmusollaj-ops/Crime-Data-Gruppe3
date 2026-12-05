@@ -113,6 +113,17 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 05.12.2026 · Der Nachweis für die Abgabe steht auf b155972 (Branch `nachweis-b155972`)
+
+#382 hat Code nach `8febd7e` geändert (`platform_admin`, `docker-compose.yml`).
+Der Nachweis `docs/nachweise/2026-12-05_b155972/` führt deshalb alle sechzehn
+Notebooks noch einmal aus, auf dem Merge-Commit `b155972`: fehlerfrei,
+Datenstand `6c54608789ef`, Release `2026-11-26T05-27-08Z` passt. `b155972`
+ist damit der Code der Abgabe; der Satz auf `8febd7e` bleibt als früherer
+Lauf liegen.
+
+Tests unverändert.
+
 ## 05.12.2026 · Strecke und Konsole laufen lokal aus dem Abgabearchiv (Branch `compose-duckdb-grenzen-und-konsolenbasis`)
 
 Zwei Funde beim Durchspielen der Abgabe mit Docker. Der Codestopp vom 5.12.
