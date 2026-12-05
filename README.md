@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'634 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'645 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'750 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'761 |
 
 Die Wächter halten die Zahlen des gepinnten Abgabestands. Wer die Strecke neu
 aus den Quellen aufbaut, lädt neuere Daten, und dann weichen Zählungen und
@@ -540,6 +540,26 @@ Review mit einer zweiten Sitzung und der erste Ladelauf stehen in
 [`docs/intern/ENGINEERING_KONSOLE.md`](docs/intern/ENGINEERING_KONSOLE.md),
 Abschnitt 4.
 
+**Bestand aus dem Abgabearchiv.** Ein frischer `data-konsole/` ist leer, und
+ein Mapping-Antrag scheitert dann mit „Keine lokalen Bronze-Daten für den
+Kandidatenaufbau vorhanden". Statt eines Gesamtimports aus dem Netz lässt sich
+der Bestand aus dem Archiv des GitHub-Release `ln2-abgabe` einrichten. Das
+Archiv enthält die gepinnten Läufe und Releases, aber keinen Zeiger;
+`KONSOLE_BASISRELEASE` setzt ihn auf das Abgabe-Release, bevor die Konsole
+übernimmt. Ohne ihn fehlt die Vergleichsbasis, und jeder Auswirkungsbericht
+zeigt alle Zeilen als neu.
+
+```bash
+mkdir data-konsole && tar -xf ln2-abgabe-daten.tar -C data-konsole
+KONSOLE_BASISRELEASE=2026-11-26T05-27-08Z docker compose --profile konsole up -d
+```
+
+Der Zeiger wird nur auf einem noch nicht verwalteten Bestand gesetzt; liegt
+schon einer vor, zuerst `data-konsole/` beiseitelegen. Ohne Docker gilt
+dasselbe mit `enable-managed … --basis-release 2026-11-26T05-27-08Z`. Am
+5.12.2026 so geprüft: Chicago `0860` von 23C auf 23H ergab 62'861 geänderte
+Datensätze, genau so viele trägt der Code im Abgabe-Release.
+
 ### 4.3 Die Strecke und Jupyter im Container
 
 Die ganze Strecke, Jahrgänge 2021–2026 mit Release:
@@ -554,6 +574,12 @@ der `.env` liest sie nur `CENSUS_API_KEY` und `SOCRATA_APP_TOKEN`, und sie
 arbeitet immer lokal, auch wenn die `.env` auf SeaweedFS zeigt. Ein Befehl nach
 `strecke` ersetzt den Lauf, etwa `docker compose run --rm strecke python -m storage`,
 um die Ablage zu prüfen.
+
+DuckDB rechnet dabei mit denselben Grenzen wie die Pipeline auf `srv01`
+(896 MB, zwei Threads, Auslagerung nach `data/duckdb-tmp`). Ohne sie nahm
+DuckDB den Speicher der ganzen Docker-VM, auch den Teil, den Elasticsearch,
+Kibana und ClickHouse daneben belegen, und `silver · crime_offense` starb
+mit `-9`.
 
 JupyterLab mit den Notebooks 34, 35, 37 und 38 als Vorlagen braucht ein
 eigenes Abbild auf dem der Strecke:
@@ -686,7 +712,7 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'750 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'761 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.

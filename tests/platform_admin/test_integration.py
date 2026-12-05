@@ -182,3 +182,75 @@ def test_local_backup_includes_management_and_serving_evidence(store, tmp_path):
     restore_archive(store.data / info["key"], target)
     assert (target / "admin/managed.json").exists()
     assert (target / "admin/serving/proof.txt").read_text() == "release-evidence"
+
+
+# --basis-release (5.12.2026): The submission archive carries the releases but
+# no AKTUELL.json. Without a pointer the console adopted no baseline, and the
+# first impact report listed all 1'922'278 records as added.
+
+
+def _unpacked_release(store, rid="2026-11-26T05-27-08Z"):
+    from storage.release import erstelle
+    datasets(store.data)
+    erstelle(store.data, kennung_=rid, aktivieren=False)
+    assert not (store.data / "releases/AKTUELL.json").exists()
+    return rid
+
+
+def test_basis_release_points_a_fresh_console_at_the_unpacked_release(store):
+    rid = _unpacked_release(store)
+    record = integration.enable(store, "operator", rid)
+    assert record["baseline_release_id"] == rid
+    assert candidates.active_id(store) == rid
+    managed = json.loads((store.root / "managed.json").read_text(encoding="utf-8"))
+    assert managed["baseline_release_id"] == rid
+
+
+def test_without_basis_release_a_console_without_pointer_has_no_baseline(store):
+    _unpacked_release(store)
+    assert integration.enable(store, "operator")["baseline_release_id"] is None
+
+
+def test_basis_release_must_lie_unpacked(store):
+    _unpacked_release(store)
+    with pytest.raises(AdminError, match="liegt nicht"):
+        integration.enable(store, "operator", "2026-01-01T00-00-00Z")
+    assert not (store.root / "managed.json").exists()
+    assert not (store.data / "releases/AKTUELL.json").exists()
+
+
+def test_basis_release_refuses_a_tampered_release(store):
+    rid = _unpacked_release(store)
+    folder = candidates.release_path(store, rid)
+    manifest = json.loads((folder / "release.json").read_text(encoding="utf-8"))
+    victim = folder / next(iter(manifest["files"]))
+    victim.write_bytes(victim.read_bytes() + b"x")
+    with pytest.raises(AdminError, match="veraendert"):
+        integration.enable(store, "operator", rid)
+    assert not (store.data / "releases/AKTUELL.json").exists()
+    assert not (store.root / "managed.json").exists()
+
+
+@pytest.mark.parametrize("bad", ["../x", "a/b", "a\\b"])
+def test_basis_release_rejects_paths(store, bad):
+    with pytest.raises(AdminError, match="Ungueltige Releasekennung"):
+        integration.enable(store, "operator", bad)
+
+
+def test_basis_release_never_moves_an_existing_pointer(store):
+    from storage.release import erstelle
+    datasets(store.data)
+    erstelle(store.data, kennung_="active")
+    erstelle(store.data, kennung_="other", aktivieren=False)
+    with pytest.raises(AdminError, match="bereits auf active"):
+        integration.enable(store, "operator", "other")
+    assert candidates.active_id(store) == "active"
+
+
+def test_basis_release_is_ignored_once_managed(store):
+    """konsole-init runs on every start, with the variable still set; after
+    the first approval the pointer has moved on and must stay there."""
+    rid = _unpacked_release(store)
+    integration.enable(store, "operator", rid)
+    again = integration.enable(store, "operator", "anything-else")
+    assert again == {"status": "already_managed", "release_id": rid}

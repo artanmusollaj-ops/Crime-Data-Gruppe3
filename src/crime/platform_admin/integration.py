@@ -128,8 +128,44 @@ def reconcile_serving(store):
         submit(store, "serving", {"reason": "Freigegebenen Release in Analyse bereitstellen"}, "release-worker")
 
 
-def enable(store, actor):
-    """Explicit one-time adoption of the currently published baseline."""
+def adopt_baseline(store, release_id):
+    """Point a fresh local console at an unpacked release before adoption.
+
+    The submission archive (``ln2-abgabe-daten.tar``) carries the pinned runs
+    and releases but no ``releases/AKTUELL.json``. Without a pointer the
+    console adopts no baseline, and every impact report then lists all
+    1.9 million records as added. This sets the pointer once, and only to a
+    complete release whose files match their hashes.
+    """
+    from .candidates import active_id, release_path, verify_release
+    from storage.release import AKTUELL, setze_aktuell
+
+    if not isinstance(release_id, str) or not release_id or Path(release_id).name != release_id \
+            or "/" in release_id or "\\" in release_id:
+        raise AdminError("Ungueltige Releasekennung fuer --basis-release")
+    current = active_id(store)
+    if current == release_id:
+        return
+    if current:
+        raise AdminError(f"Der Zeiger zeigt bereits auf {current}, nicht auf {release_id}; "
+                         "fuer ein anderes Basisrelease einen neuen Konsolenbestand anlegen.")
+    path = release_path(store, release_id)
+    # Local only: --basis-release is refused for any backend but STORAGE_BACKEND=local
+    # (checked by the caller); the release lies unpacked in the console's own data root.
+    if not (path / "release.json").is_file():
+        raise AdminError(f"Release {release_id} liegt nicht unter {path}; "
+                         "das Abgabearchiv zuerst in den Konsolenbestand entpacken.")
+    setze_aktuell(store.data / "releases" / AKTUELL, verify_release(path))
+
+
+def enable(store, actor, basis_release=None):
+    """Explicit one-time adoption of the currently published baseline.
+
+    ``basis_release`` (local only) first points a fresh console at an unpacked
+    release, see ``adopt_baseline``. On an already managed console it is
+    ignored: after the first approval the pointer has moved on, and
+    ``konsole-init`` runs again on every start.
+    """
     from .jobs import writer_lock
     from .candidates import verify_release, active_id, release_path
     from .store import now
@@ -143,6 +179,11 @@ def enable(store, actor):
             raise AdminError("ADMIN_OBJECT_STORE und STORAGE_BACKEND muessen uebereinstimmen.")
         if verwaltet(store.data):
             return {"status": "already_managed", "release_id": active_id(store)}
+        if basis_release:
+            if storage.backend != "local":
+                raise AdminError("--basis-release gilt nur fuer STORAGE_BACKEND=local; "
+                                 "im Modus s3 kommt der Zeiger aus dem Eimer.")
+            adopt_baseline(store, basis_release)
         with store.db() as con:
             if con.execute("SELECT 1 FROM job WHERE status IN ('QUEUED','RUNNING')").fetchone():
                 raise AdminError("Vor der Uebernahme offene Jobs abschliessen oder kontrolliert abbrechen.")

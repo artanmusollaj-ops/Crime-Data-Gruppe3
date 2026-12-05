@@ -318,6 +318,13 @@ services:
     # Revisionen bleiben, ein zweites ``enable-managed`` meldet
     # already_managed. Der Zeitraum kommt aus config/platform_admin_settings.json
     # im Abbild (2021-2026).
+    #
+    # **Bestand aus dem Abgabearchiv (5.12.2026).** Wer das Archiv nach
+    # data-konsole/ entpackt und KONSOLE_BASISRELEASE setzt, bekommt den
+    # Zeiger auf dieses Release, bevor die Konsole uebernimmt - sonst fehlt
+    # die Vergleichsbasis, und jeder Auswirkungsbericht zeigt alle Zeilen
+    # als neu. Ohne die Variable bleibt alles wie bisher. Auf einem schon
+    # verwalteten Bestand wirkt sie nicht mehr (README 4.2).
     <<: *abbild
     profiles: [konsole, alles]
     restart: "no"
@@ -327,7 +334,10 @@ services:
       - >-
         python -m platform_admin init --project-root /app --data-root /app/data-konsole --operator Bootstrap
         && python -m platform_admin enable-managed --project-root /app --data-root /app/data-konsole --operator Bootstrap
-    environment: *konsole-umgebung
+        $${KONSOLE_BASISRELEASE:+--basis-release "$$KONSOLE_BASISRELEASE"}
+    environment:
+      <<: *konsole-umgebung
+      KONSOLE_BASISRELEASE: ${KONSOLE_BASISRELEASE:-}
     volumes:
       - ./data-konsole:/app/data-konsole
 
@@ -416,6 +426,16 @@ services:
       PYTHON_DOTENV_DISABLED: "1"
       CENSUS_API_KEY: ${CENSUS_API_KEY:-}
       SOCRATA_APP_TOKEN: ${SOCRATA_APP_TOKEN:-}
+      # **Dieselben DuckDB-Grenzen wie die Pipeline auf srv01**
+      # (docker-compose.srv01.yml, Dienst pipeline). Ohne sie rechnet DuckDB
+      # mit dem Speicher der ganzen Docker-VM, nicht mit dem, was neben
+      # Elasticsearch, Kibana und ClickHouse frei bleibt. Am 5.12.2026 starb
+      # ``silver crime_offense`` so mit -9: VM 4,8 GiB, davon 2,9 GiB von den
+      # Analysediensten belegt. Mit diesen drei Zeilen lief derselbe Lauf aus
+      # dem Abgabearchiv daneben gruen durch (3:12 min, 1'900'131 Taten).
+      DUCKDB_MEMORY_LIMIT: 896MB
+      DUCKDB_THREADS: "2"
+      DUCKDB_TEMP_DIRECTORY: /app/data/duckdb-tmp
     volumes:
       - ./data:/app/data
 

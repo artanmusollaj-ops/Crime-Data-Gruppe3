@@ -1104,6 +1104,45 @@ def test_die_lokale_konsole_haengt_nur_an_127_0_0_1(lokal):
     assert port != "8765", "8765 gehoert der Konsole ohne Docker; beide sollen nebeneinander laufen"
 
 
+def test_die_lokale_strecke_begrenzt_duckdb_wie_srv01(lokal, dienste):
+    """Ohne Grenzen nimmt DuckDB rund 80 % der Docker-VM - auch den Teil, den
+    Elasticsearch, Kibana und ClickHouse daneben belegen. Am 5.12.2026 starb
+    ``silver crime_offense`` lokal so mit -9 (OOM), bei 4,8 GiB VM.
+
+    Verlangt sind dieselben Werte wie fuer die Pipeline auf srv01, denn dort
+    sind sie gemessen, und ein Auslagerungsverzeichnis auf dem beschreibbaren
+    Datentraeger der Strecke.
+    """
+    from storage.duckdb import grenzen
+
+    lokal_ = grenzen(lokal["strecke"]["environment"])
+    server = grenzen(dienste["pipeline"]["environment"])
+    for schluessel in ("memory_limit", "threads"):
+        assert lokal_.get(schluessel) == server.get(schluessel), (
+            f"strecke: {schluessel}={lokal_.get(schluessel)!r}, "
+            f"srv01-Pipeline {server.get(schluessel)!r}")
+    ziel = lokal_.get("temp_directory")
+    assert ziel, "strecke: DUCKDB_TEMP_DIRECTORY fehlt - die Grenze waere eine Wand"
+    beschreibbar = [ziel_ for _, ziel_, nur_lesen in map(mount_info, lokal["strecke"]["volumes"])
+                    if not nur_lesen]
+    assert any(ziel.startswith(f"{pfad}/") for pfad in beschreibbar), (
+        f"strecke: '{ziel}' liegt auf keinem beschreibbaren Datentraeger ({beschreibbar})")
+
+
+def test_die_konsoleneinrichtung_reicht_das_basisrelease_durch(lokal):
+    """Ohne die Variable bleibt der Befehl wie bisher; mit ihr setzt
+    ``enable-managed --basis-release`` den Zeiger auf das entpackte Release
+    aus dem Abgabearchiv (README 4.2)."""
+    dienst = lokal["konsole-init"]
+    assert dienst["environment"]["KONSOLE_BASISRELEASE"] == "${KONSOLE_BASISRELEASE:-}"
+    befehl = " ".join(str(x) for x in dienst["command"])
+    # In der Datei mit $$, damit Compose es nicht selbst ersetzt, sondern die
+    # Shell im Container: leer heisst dort "keine Option".
+    assert '$${KONSOLE_BASISRELEASE:+--basis-release "$$KONSOLE_BASISRELEASE"}' in befehl
+    assert dienst["environment"]["ADMIN_RELEASE_MODE"] == "separate", (
+        "die gemeinsame Konsolenumgebung muss weiter mitkommen")
+
+
 def test_der_bestand_der_konsole_kommt_nicht_ins_abbild():
     zeilen = (PROJECT_ROOT / ".dockerignore").read_text(encoding="utf-8").splitlines()
     assert "data-konsole/" in zeilen

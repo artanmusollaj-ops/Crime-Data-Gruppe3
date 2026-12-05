@@ -135,7 +135,11 @@ def sources_snapshot(store, target):
     # for STORAGE_BACKEND=local and handles s3 itself.
     source = store.data / "bronze"
     if not source.is_dir():
-        raise AdminError("Keine lokalen Bronze-Daten fuer den Kandidatenaufbau vorhanden")
+        raise AdminError(
+            "Keine lokalen Bronze-Daten fuer den Kandidatenaufbau vorhanden. Zuerst einen "
+            "Gesamtimport ausfuehren oder den Bestand aus dem Abgabearchiv einrichten "
+            "(README, Abschnitt 4.2)"
+        )
 
     def inventory(root):
         return {
