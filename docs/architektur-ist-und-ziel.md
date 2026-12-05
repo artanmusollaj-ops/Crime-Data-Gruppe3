@@ -608,8 +608,8 @@ lässt — gepinnte Läufe, gepinnte Releases und das aktuelle Release, damals
 382 MiB in 114 Objekten. `orchestration.sicherungssatz` holt sie in das
 eigene Volume `urbancrime_sicherung`, und die nächtliche Sicherung von
 `srv01` nimmt es mit (`storage-architektur.md`, Abschnitt 6a). Die Rohdaten
-fehlten darin bis zum 4.12.2026; seither sind es 1'274,5 MiB in 1'481
-Objekten.
+fehlten darin bis zum 4.12.2026, drei Census-Läufe bis zum 5.12.; seither
+sind es 1'328,0 MiB in 1'505 Objekten.
 
 **Offen:** eine Rückspielung als Übung. Ohne sie ist die Sicherung eine
 Einrichtung, die noch nichts zurückgebracht hat.

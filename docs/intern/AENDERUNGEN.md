@@ -113,6 +113,28 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 05.12.2026 · Drei Census-Läufe gehören zum Abgabestand (Branch `pin-tiger-place-abgabe`)
+
+Gegenprobe am Release `ln2-abgabe`: Das Datenarchiv entpackt in eine leere
+Ablage, dann `run_all --ohne-ingestion --jahre 2021-2026`, ohne Eimer und ohne
+Quellen. Abbruch bei `silver · place_2021`: Die `tiger_place`-Läufe der
+Vintages 2021, 2022 und 2023 (`run_20261004T165015580607Z`,
+`…165017875266Z`, `…165020053035Z`) waren nicht gepinnt. `release.json` nennt
+sie in seiner Herkunft nicht; die Prüfung der 123 Herkunftsläufe konnte sie
+deshalb nicht finden.
+
+Mit den drei Läufen läuft der Nachbau in 99 s durch. Silver hat denselben
+Fingerabdruck `6c54608789ef` wie das Abgabe-Release, Gold 1'900'131 Zeilen;
+8 von 11 Gold-Tabellen sind gleich, drei weichen nur in den letzten Stellen
+von Fliesskommazahlen ab (Schwerpunkte, Flächenanteil), wie bei H5.
+
+- `config/referenzstand.csv`: die drei Läufe, Grund `Abgabe`.
+- `storage-architektur.md` (Nachtrag), `architektur-ist-und-ziel.md` B.6:
+  1'328,0 MiB in 1'505 Objekten.
+
+Offen nach dem 31.1.2027: `release.json` soll alle Eingänge nennen, auch die
+Census-Orte.
+
 ## 04.12.2026 · Der Nachweis für die Abgabe steht auf 8febd7e (Branch `nachweis-8febd7e`)
 
 #379 hat Code nach `d970014` geändert (`orchestration.sicherungssatz`). Der
