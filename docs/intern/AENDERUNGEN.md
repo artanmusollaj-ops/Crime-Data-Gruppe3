@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'750** |
+| Tests | **3'761** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,38 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 05.12.2026 · Strecke und Konsole laufen lokal aus dem Abgabearchiv (Branch `compose-duckdb-grenzen-und-konsolenbasis`)
+
+Zwei Funde beim Durchspielen der Abgabe mit Docker. Der Codestopp vom 5.12.
+ist dafür auf Christians Anweisung aufgehoben.
+
+**Die Strecke starb mit `-9`.** `docker compose run --rm strecke` setzte keine
+DuckDB-Grenzen. DuckDB rechnete mit der ganzen Docker-VM (4,8 GiB), obwohl
+Elasticsearch, Kibana und ClickHouse daneben 2,9 GiB belegten, und
+`silver · crime_offense` wurde vom Kernel beendet. Nachgestellt mit dem
+Archiv; mit den Grenzen der srv01-Pipeline (896 MB, zwei Threads,
+Auslagerung nach `data/duckdb-tmp`) lief derselbe Lauf daneben in 3:12 min
+grün durch, 1'900'131 Taten.
+
+**Die Konsole hatte keinen Bestand.** Ein frischer `data-konsole/` ist leer,
+und jeder Mapping-Antrag scheiterte mit „Keine lokalen Bronze-Daten für den
+Kandidatenaufbau vorhanden". Das Archiv dorthin entpackt reicht nicht ganz: Es
+enthält keinen Zeiger, die Konsole übernahm keine Vergleichsbasis, und der
+Auswirkungsbericht zeigte alle 1'922'278 Zeilen als neu. Mit dem Zeiger auf
+`2026-11-26T05-27-08Z` ergab Chicago `0860` von 23C auf 23H 62'861 geänderte
+Datensätze, so viele trägt der Code im Abgabe-Release; nach der Freigabe stand
+er im neuen Release vollständig auf 23H. Geprüft ohne Docker und im
+Worker-Container.
+
+- `docker-compose.yml`: `strecke` mit den drei DuckDB-Variablen;
+  `konsole-init` reicht `KONSOLE_BASISRELEASE` als `--basis-release` durch.
+- `platform_admin enable-managed --basis-release`: setzt den Zeiger auf ein
+  entpacktes Release, nur lokal, nur auf einem noch nicht verwalteten
+  Bestand und erst nach der Prüfung aller Dateien gegen ihre Hashes.
+- Die Fehlermeldung nennt den nächsten Schritt.
+- README 4.2 und 4.3, `ENGINEERING_KONSOLE.md` Schritt 5.
+- Elf neue Tests: 3'761, im Standardlauf 3'645.
 
 ## 05.12.2026 · Drei Census-Läufe gehören zum Abgabestand (Branch `pin-tiger-place-abgabe`)
 

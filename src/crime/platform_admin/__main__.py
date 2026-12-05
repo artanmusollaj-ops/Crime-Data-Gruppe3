@@ -54,6 +54,9 @@ def main():
     p.add_argument("--report-hash", help="SHA-256 des angezeigten Auswirkungsberichts")
     p.add_argument("--choice", choices=["approve", "reject"])
     p.add_argument("--reason", help="Entscheidungsbegruendung")
+    p.add_argument("--basis-release", metavar="RELEASE_ID",
+                   help="enable-managed, nur lokal: den Zeiger vor der Uebernahme auf dieses "
+                        "entpackte Release setzen (etwa aus dem Abgabearchiv)")
     p.add_argument("--dry-run", action="store_true",
                    help="prune-job-data: nur zeigen, welche Job-Daten gingen")
     args = p.parse_args()
@@ -84,7 +87,7 @@ def main():
             recover(store, args.operation_id, args.operator, args.reason or "")
         elif args.action == "enable-managed":
             from .integration import enable
-            print(json.dumps(enable(store, args.operator), ensure_ascii=False))
+            print(json.dumps(enable(store, args.operator, args.basis_release), ensure_ascii=False))
         elif args.action == "init":
             store.initialize(args.operator)
             print("Baseline importiert. Alle Zeitplaene sind standardmaessig deaktiviert.")
