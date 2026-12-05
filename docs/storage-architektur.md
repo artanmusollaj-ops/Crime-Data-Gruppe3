@@ -741,9 +741,16 @@ einen Pfad ab — Bronze überschrieb Raw. Die 382,2 MiB vom 18.10. waren deshal
 ohne die Rohdaten gemessen, und in `urbancrime_sicherung` lag von keinem
 gepinnten Lauf das Raw. Aufgefallen ist es beim Messen der Daten für die
 Abgabe. Seit der Korrektur trägt der Satz beide Schichten: am 4.12.2026
-**1'274,5 MiB in 1'481 Objekten** — Raw 389,8 MiB, Bronze 436,0 MiB,
-Releases 448,6 MiB. Der Zuwachs gegenüber Oktober kommt vor allem von den
-110 Läufen, die seit dem 3.12. für das Abgabe-Release gepinnt sind.
+1'274,5 MiB in 1'481 Objekten. Der Zuwachs gegenüber Oktober kommt vor allem
+von den 110 Läufen, die seit dem 3.12. für das Abgabe-Release gepinnt sind.
+
+**Nachtrag 5.12.2026: Drei Eingänge waren nicht gepinnt.** Ein Nachbau nur aus
+dem Satz brach bei `silver · place_2021` ab: Die `tiger_place`-Läufe der
+Vintages 2021 bis 2023 fehlten im Register, und `release.json` nennt sie in
+seiner Herkunft nicht. Seit sie gepinnt sind, baut der Satz allein den
+Abgabestand nach (Silver mit demselben Fingerabdruck), und er umfasst
+**1'328,0 MiB in 1'505 Objekten** — Raw 411,4 MiB, Bronze 468,0 MiB,
+Releases 448,6 MiB.
 
 **Vier Formen tragen eine Kennung**, und die erste Fassung kannte nur eine.
 Chicago: der Verzeichnisname *ist* die Kennung (`run_20260905T…`). Detroit:
