@@ -113,6 +113,21 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 06.12.2026 · Der Nachweis für die Abgabe steht auf f30ef8e (Branch `nachweis-f30ef8e`)
+
+#386 hat Code nach `cd88775` geändert (`serving.pruefe_stand`). Der Nachweis
+`docs/nachweise/2026-12-06_f30ef8e/` führt alle sechzehn Notebooks auf dem
+Merge-Commit `f30ef8e` aus, auf dem Nachbau aus dem Abgabearchiv: fehlerfrei,
+Datenstand `6c54608789ef`, Release `2026-11-26T05-27-08Z` passt. `f30ef8e` ist
+damit der Code der Abgabe; die Sätze davor bleiben als frühere Läufe liegen.
+
+Nachgetragen zum README-Durchgang: Die Live-Läufe sind grün. README 3.1 auf dem
+Rechner in 69 min (1'928'680 Taten, frische Quelldaten), alle 18 Einzelstufen
+aus 3.2, und `docker compose run --rm strecke` neben dem ganzen Stapel in
+72 min mit den DuckDB-Grenzen und ohne OOM.
+
+Tests unverändert.
+
 ## 06.12.2026 · Der README-Durchgang auf dem Tag findet sechs Stellen (Branch `nachbau-ohne-fehlalarm`)
 
 Durchgang aller README-Schritte auf dem Tag `ln2-abgabe` (`4c1bb07`), in einem
