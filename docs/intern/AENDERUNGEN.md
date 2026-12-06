@@ -113,6 +113,18 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 06.12.2026 · Das README zeigt die zweite Review-Sitzung im Container (Branch `readme-zweite-review-sitzung`)
+
+Aus Christians Abnahmetest: Wie gibt ein Tester lokal einen Antrag frei, wenn
+die Vier-Augen-Regel die Freigabe durch den Antragsteller verbietet? Bisher
+stand die zweite Sitzung nur in `ENGINEERING_KONSOLE.md`, Schritt 6, und nur
+ohne Docker unter Windows. README 4.2 nennt jetzt den Befehl für eine zweite
+Konsole `Reviewer` auf Port 18766 im Container, auf demselben `data-konsole/`.
+Im Playground geprüft: Sie startet, meldet sich als `Reviewer` mit allen
+Rollen und liest denselben Bestand.
+
+Code unverändert, Tests unverändert.
+
 ## 06.12.2026 · Konsole mit und ohne Docker nicht auf demselben Bestand (Branch `readme-konsole-eigener-bestand`)
 
 Aus Christians Abnahmetest im Playground: Neben der Docker-Konsole (18765) lief
