@@ -575,6 +575,14 @@ python -m platform_admin serve --project-root . --data-root data-konsole --opera
 
 Der Worker läuft dann in einem zweiten Terminal mit denselben Variablen:
 `python -m platform_admin worker --project-root . --data-root data-konsole --operator Worker`.
+
+Beide Wege nicht gleichzeitig auf demselben `data-konsole/` betreiben. Die
+Konsole speichert Archiv- und Kandidatenpfade absolut, im Container unter
+`/app/data-konsole/`. Rechnet der Worker im Container einen Antrag, den man in
+der Konsole ohne Docker öffnet, meldet der Reiter »Nachweise« „Ungueltiger
+Archivpfad", obwohl der Nachweis vollständig ist. Vorher
+`docker compose stop konsole worker`, oder der Konsole ohne Docker einen
+eigenen Bestand geben, etwa `--data-root data-konsole-lokal`.
 Review mit einer zweiten Sitzung und der erste Ladelauf stehen in
 [`docs/intern/ENGINEERING_KONSOLE.md`](docs/intern/ENGINEERING_KONSOLE.md),
 Abschnitt 4.

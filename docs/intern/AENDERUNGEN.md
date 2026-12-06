@@ -113,6 +113,20 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 06.12.2026 · Konsole mit und ohne Docker nicht auf demselben Bestand (Branch `readme-konsole-eigener-bestand`)
+
+Aus Christians Abnahmetest im Playground: Neben der Docker-Konsole (18765) lief
+die Konsole ohne Docker (8765) auf demselben `data-konsole/`. Der Worker im
+Container hatte den Antrag gerechnet und unter `/app/data-konsole/…` archiviert;
+die Konsole auf dem Rechner sieht ihre Wurzel woanders und lehnte den Pfad in
+`impact_archive.checked` ab: »Nachweise« zeigte „Ungueltiger Archivpfad". Der
+Nachweis selbst war vollständig, über 18765 kamen Bericht, Artefakte und ZIP.
+README 4.2 sagt jetzt, dass die beiden Wege nicht gleichzeitig denselben Bestand
+nutzen. Relative Pfade im Code wären die gründlichere Lösung, berühren aber gut
+zwanzig Stellen der Konsole und bleiben für nach der Abgabe.
+
+Code unverändert, Tests unverändert.
+
 ## 06.12.2026 · Der Nachweis für die Abgabe steht auf f30ef8e (Branch `nachweis-f30ef8e`)
 
 #386 hat Code nach `cd88775` geändert (`serving.pruefe_stand`). Der Nachweis
