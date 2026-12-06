@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'767** |
+| Tests | **3'774** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,47 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 06.12.2026 · Der README-Durchgang auf dem Tag findet sechs Stellen (Branch `nachbau-ohne-fehlalarm`)
+
+Durchgang aller README-Schritte auf dem Tag `ln2-abgabe` (`4c1bb07`), in einem
+frischen Klon von GitHub, mit eigener Umgebung, leerer Shell-Umgebung und den
+Anhängen ohne Anmeldung heruntergeladen. Ausgelassen nur Abschnitt 5 (Google
+Cloud, kostet). Gefunden:
+
+1. **Platzbedarf, Rundungsgrenze.** Zwei Nachbauten aus dem Archiv liegen
+   11,7 KB auseinander (Parquet-Metadaten, Fliesskomma-Endstellen in
+   `dim_tract`, DuckDB-Datei), und die Summe kippte von 1'709,6 auf
+   1'709,5 MB. Der Wächter verlangte die abgelegte Datei byteweise. Jetzt:
+   derselbe Text, jede Zahl im Spielraum der übrigen Wächter der Datei; zwei
+   Läufe auf denselben Daten bleiben byteweise gleich.
+2. **`pruefe_stand`: „12 von 12 weichen ab“.** Mit laufendem Elasticsearch
+   verglich der Wächter das nachgebaute Gold byteweise mit dem Release. Neues
+   Urteil `nachgebaut`: Weicht die Prüfsumme ab, aber stimmen
+   Eingangs-Fingerabdruck, Vertrag und Zeilen mit `release.json` überein, ist
+   es derselbe Stand. Eine neue Ingestion ändert den Fingerabdruck und bleibt
+   `weicht ab`.
+3. **Grafana „Release publiziert“ zeigte „No data“** nach einem Lauf ohne
+   Release (am 5.12. schon gefragt). Ein Messwert 0 hätte
+   `ReleaseNichtPubliziert` ausgelöst; die Kachel fällt stattdessen auf −1
+   zurück und zeigt „kein Release“.
+4. **README 4 und 4.2, Reihenfolge der Konsole.** In der dokumentierten
+   Reihenfolge legt `alles up` (4) `data-konsole/` leer an und übernimmt ihn
+   ohne Vergleichsbasis; 4.2 scheiterte danach an `mkdir: File exists`.
+   README 4 legt den Bestand jetzt vor dem ersten Start an, 4.2 nennt den
+   Weg, einen schon übernommenen beiseitezulegen.
+5. **README 3.3:** Die Kommandozeile `duckdb` kommt nicht mit
+   `requirements.txt`; jetzt steht es da, mit dem Weg über Python.
+6. **README 3.5:** `release holen` braucht SeaweedFS; steht jetzt in der
+   Tabelle.
+
+Alles Übrige lief wie beschrieben: 2.3 grün, 2.4 Nachbau in 67 s, 3.3 genau
+die Raten der Tabelle (94,4 und 124,7), Dashboard mit 259'671 Fällen und 94,4
+für Chicago 2024, Einstiegsseite byteweise gleich, 3.5/3.6, der ganze Stapel
+aus 4 mit `laden`, 4.1, die Konsole mit Antrag im Worker-Container (62'861
+Datensätze), Jupyter mit Notebook 34 und 37, `ruff`.
+
+- Sieben neue Tests: 3'774, im Standardlauf 3'658.
 
 ## 06.12.2026 · Der Nachweis für die Abgabe steht auf cd88775 (Branch `nachweis-cd88775`)
 

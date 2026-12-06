@@ -354,7 +354,7 @@
     {
       "type": "stat",
       "title": "Release publiziert",
-      "description": "",
+      "description": "1 = das Release des letzten Laufs liegt oben, 0 = nur lokal. Bildet ein Lauf kein Release - ein Nachbau aus dem Abgabearchiv ohne --release -, fehlt der Messwert; die Kachel zeigt dann 'kein Release' statt 'No data'.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -380,6 +380,11 @@
                   "text": "ja",
                   "color": "green",
                   "index": 1
+                },
+                "-1": {
+                  "text": "kein Release",
+                  "color": "blue",
+                  "index": 2
                 }
               }
             }
@@ -413,7 +418,7 @@
       },
       "targets": [
         {
-          "expr": "urbancrime_release_publiziert",
+          "expr": "urbancrime_release_publiziert or on() (urbancrime_lauf_bekannt * 0 - 1)",
           "refId": "A",
           "instant": true,
           "datasource": {

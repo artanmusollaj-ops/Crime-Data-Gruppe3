@@ -33,7 +33,8 @@ Buch zu fuehren.
 **Was verglichen wird.**
 
 ===================  ===============================================
-Arbeits-Gold         Pruefsumme je Datei gegen die des Releases
+Arbeits-Gold         Pruefsumme je Datei gegen die des Releases; weicht
+                     sie ab, Fingerabdruck, Vertrag und Zeilen (nachgebaut)
 Elasticsearch        Index hinter jedem der sechs Aliase + Dokumentzahl
 Kibana               Zeitfenster der Dashboards gegen den Datenbereich
 ClickHouse           nichts - nicht geladen, siehe oben
@@ -147,6 +148,12 @@ class Urteil:
     #: auch im knappen Bericht gezeigt - sonst stuende dort "alles stimmt"
     #: ueber einem Dienst, in dem nichts liegt.
     NICHT_GELADEN = "nicht geladen"
+    #: Gold, das aus denselben Eingaben unter demselben Vertrag neu gebaut
+    #: wurde - nach einem Nachbau aus dem Abgabearchiv (README 2.4). Inhaltlich
+    #: derselbe Stand, nur nicht byteweise: Parquet-Metadaten und die letzten
+    #: Stellen einiger Fliesskommazahlen schwanken zwischen zwei Bauten. Faerbt
+    #: den Lauf nicht rot, wird aber gezeigt.
+    NACHGEBAUT = "nachgebaut"
 
 
 @dataclass(frozen=True)
@@ -167,7 +174,8 @@ class Befund:
         ist kein Grund, den Lauf rot zu faerben. Gezeigt wird er trotzdem -
         darum fragt ``bericht`` nach dem Urteil und nicht nach ``gut``.
         """
-        return self.urteil in (Urteil.GLEICH, Urteil.NICHT_GELADEN)
+        return self.urteil in (Urteil.GLEICH, Urteil.NICHT_GELADEN,
+                               Urteil.NACHGEBAUT)
 
 
 class Klient(Protocol):
@@ -240,6 +248,38 @@ def fenster_passt(von: str, bis: str, daten_von: str, daten_bis: str) -> bool:
 # --------------------------------------------------------------------------
 
 
+def _nachgebaut(datenwurzel: Path, verzeichnis: Path, quelle: str) -> bool:
+    """Ist diese Tabelle aus denselben Eingaben gebaut wie die im Release?
+
+    Gefragt wird nach drei Angaben, die beide Seiten fuehren: dem
+    Eingangs-Fingerabdruck, der Vertragsversion und der Zeilenzahl - im
+    Manifest der Arbeitsschicht und unter ``tables`` in ``release.json``.
+    Alle drei muessen da und gleich sein. Nach einer neuen Ingestion aendert
+    sich der Fingerabdruck, und die Tabelle bleibt ``ANDERS``.
+
+    **Warum ueberhaupt.** Am 6.12.2026, beim Nachbau aus dem Abgabearchiv mit
+    laufendem Elasticsearch: Gold war aus denselben Eingaben gebaut wie das
+    Abgabe-Release, inhaltlich gleich, und trotzdem "12 von 12 weichen ab".
+    Byteweise gleich kann ein Nachbau nicht sein - die Metadaten der Parquet-
+    Dateien und die letzten Stellen einiger Fliesskommazahlen in ``dim_tract``
+    schwanken zwischen zwei Bauten.
+    """
+    rel_dir = quelle.rsplit("/", 1)[0]
+    schicht, _, name = rel_dir.partition("/dataset=")
+    try:
+        # Dieselben zwei Orte wie in ``pruefe_gold``, beide unten -
+        # die Arbeitsschicht und das eingesetzte Release.
+        manifest = json.loads((datenwurzel / rel_dir / "manifest.json").read_text(encoding="utf-8"))
+        tabellen = json.loads((verzeichnis / "release.json").read_text(encoding="utf-8")).get("tables") or {}
+    except (OSError, ValueError):
+        return False
+    oben = tabellen.get(f"{schicht}/{name}") or {}
+    paare = ((manifest.get("input_fingerprint"), oben.get("input_fingerprint")),
+             (manifest.get("contract_version"), oben.get("contract_version")),
+             (manifest.get("row_count"), oben.get("rows")))
+    return all(a is not None and a == b for a, b in paare)
+
+
 def pruefe_gold(datenwurzel: Path, verzeichnis: Path) -> Befund:
     """Steht in der Arbeitsschicht noch dasselbe wie im Release?
 
@@ -252,7 +292,7 @@ def pruefe_gold(datenwurzel: Path, verzeichnis: Path) -> Befund:
     gleich vielen Zeilen koennen verschiedenen Inhalt haben, und genau das
     waere der Fall, den man am spaetesten bemerkt.
     """
-    abweichend, fehlend = [], []
+    abweichend, fehlend, nachgebaut = [], [], []
     for ziel in INDIZES:
         # **Derselbe schichtrelative Pfad auf beiden Seiten.** Hier stand
         # ``"gold" / f"dataset={ziel.name}"``, und das stimmt fuer sieben der
@@ -279,7 +319,10 @@ def pruefe_gold(datenwurzel: Path, verzeichnis: Path) -> Befund:
         if not arbeit.is_file() or not im_release.is_file():
             fehlend.append(ziel.name)
         elif pruefsumme(arbeit) != pruefsumme(im_release):
-            abweichend.append(ziel.name)
+            if _nachgebaut(datenwurzel, verzeichnis, ziel.quelle_im_release):
+                nachgebaut.append(ziel.name)
+            else:
+                abweichend.append(ziel.name)
 
     if fehlend:
         return Befund("Gold (Arbeitsschicht)", Urteil.FEHLT,
@@ -292,6 +335,12 @@ def pruefe_gold(datenwurzel: Path, verzeichnis: Path) -> Befund:
             f"{', '.join(abweichend)}",
             "Entweder ein neues Release schneiden (orchestration.release) "
             "oder klaeren, warum Gold vom Release abweicht")
+    if nachgebaut:
+        return Befund(
+            "Gold (Arbeitsschicht)", Urteil.NACHGEBAUT,
+            f"{len(INDIZES) - len(nachgebaut)} Dateien gleich, {len(nachgebaut)} "
+            f"aus denselben Eingaben nachgebaut (Fingerabdruck, Vertrag und "
+            f"Zeilen wie im Release): {', '.join(nachgebaut)}")
     return Befund("Gold (Arbeitsschicht)", Urteil.GLEICH,
                   f"{len(INDIZES)} Dateien gleich")
 
