@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'651 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'658 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'767 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'774 |
 
 Die Wächter halten die Zahlen des gepinnten Abgabestands. Wer die Strecke neu
 aus den Quellen aufbaut, lädt neuere Daten, und dann weichen Zählungen und
@@ -343,6 +343,10 @@ die Engineering-Konsole.
 duckdb -readonly data/serving/analyse.duckdb
 ```
 
+Die Kommandozeile `duckdb` kommt nicht mit `requirements.txt` (macOS:
+`brew install duckdb`). Ohne sie geht dieselbe Abfrage in Python, mit
+`duckdb.connect("data/serving/analyse.duckdb", read_only=True)`.
+
 Die Rate je 1'000 Einwohner für den Jahrgang 2024, als Stern-Join:
 
 ```sql
@@ -418,8 +422,8 @@ Stand der Quelle am Tag des Nachweises.
 | --- | --- |
 | `python -m orchestration.release liste` | jedes Release, lokal und oben |
 | `python -m orchestration.release erstellen` | ein Release aus Gold und Serving bilden |
-| `python -m orchestration.release holen --nur-datenbank` | die `analyse.duckdb` des aktuellen holen |
-| `python -m orchestration.release holen --einsetzen` | das ganze Release an die festen Pfade setzen |
+| `python -m orchestration.release holen --nur-datenbank` | die `analyse.duckdb` des aktuellen holen (braucht SeaweedFS) |
+| `python -m orchestration.release holen --einsetzen` | das ganze Release an die festen Pfade setzen (braucht SeaweedFS) |
 
 Im Modus `hybrid` oder `s3` bildet jeder grüne Gesamtlauf ein Release. **Auf
 `srv01` verwaltet seit dem 28.11.2026 die Engineering-Konsole den gemeinsamen
@@ -443,7 +447,15 @@ Ohne `--loeschen` geschieht nichts. Ein gepinnter Stand steht in
 ## 4 · Lokal mit Docker
 
 Alle Docker-Dienste stehen in `docker-compose.yml` und starten mit einem
-Aufruf:
+Aufruf. Wer den Abgabestand aus dem Archiv nachgebaut hat (2.4), legt **vorher**
+auch den Bestand der Engineering-Konsole aus demselben Archiv an; die Konsole
+übernimmt ihren Bestand nur beim ersten Start (4.2):
+
+```bash
+mkdir data-konsole && tar -xf ../ln2-abgabe/ln2-abgabe-daten.tar -C data-konsole
+```
+
+Dann:
 
 ```bash
 export GIT_COMMIT=$(git rev-parse HEAD)
@@ -464,8 +476,8 @@ fertig ist, und endet mit dessen Exit-Code. **Nicht `--wait` verwenden:**
 Compose wertet dort jeden beendeten Einmallauf als Fehler, auch einen
 erfolgreichen, und wartet nicht auf `laden`.
 
-Gebraucht wird ein Release unter `data/releases`, entweder aus Abschnitt 3.1
-oder aus der Strecke im Container (4.3). Fehlt es, endet `laden` mit einem
+Gebraucht wird ein Release unter `data/releases`: aus dem Archiv (2.4), aus
+Abschnitt 3.1 oder aus der Strecke im Container (4.3). Fehlt es, endet `laden` mit einem
 Fehler. Steht das Release schon in Elasticsearch, prüft `laden` die Indizes
 nur nach; jeder weitere Start lädt also nicht von vorn.
 
@@ -571,18 +583,25 @@ Abschnitt 4.
 ein Mapping-Antrag scheitert dann mit „Keine lokalen Bronze-Daten für den
 Kandidatenaufbau vorhanden". Statt eines Gesamtimports aus dem Netz lässt sich
 der Bestand aus dem Archiv einrichten (2.4). Das Archiv bringt den Zeiger auf
-das Abgabe-Release mit, und die Konsole übernimmt es als Vergleichsbasis:
+das Abgabe-Release mit, und die Konsole übernimmt es beim ersten Start als
+Vergleichsbasis. Wurde sie schon einmal gestartet, etwa mit `alles up` vor dem
+Entpacken, hat sie einen leeren Bestand ohne Vergleichsbasis übernommen; dann
+diesen zuerst beiseitelegen:
 
 ```bash
+docker compose stop konsole worker
+mv data-konsole data-konsole.alt
 mkdir data-konsole && tar -xf ../ln2-abgabe/ln2-abgabe-daten.tar -C data-konsole
 docker compose --profile konsole up -d
+docker compose logs konsole-init
 ```
 
-Ein Bestand ohne Zeiger bekommt ihn mit `KONSOLE_BASISRELEASE=<Kennung>`
-(ohne Docker: `enable-managed … --basis-release <Kennung>`), aber nur, solange
-die Konsole ihn noch nicht übernommen hat; sonst zuerst `data-konsole/`
-beiseitelegen. Am 5.12.2026 so geprüft: Chicago `0860` von 23C auf 23H ergab
-62'861 geänderte Datensätze, genau so viele trägt der Code im Abgabe-Release.
+Die letzte Zeile von `konsole-init` nennt
+`"baseline_release_id": "2026-11-26T05-27-08Z"`. Ein Bestand ohne Zeiger
+bekommt ihn mit `KONSOLE_BASISRELEASE=<Kennung>` (ohne Docker:
+`enable-managed … --basis-release <Kennung>`). Am 6.12.2026 so geprüft:
+Chicago `0860` von 23C auf 23H ergab im Worker-Container 62'861 geänderte
+Datensätze, genau so viele trägt der Code im Abgabe-Release.
 
 ### 4.3 Die Strecke und Jupyter im Container
 
@@ -736,7 +755,7 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'767 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'774 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.

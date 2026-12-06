@@ -11,6 +11,7 @@ Eine Pruefung fasst die laufenden Dienste an und ueberspringt sich ohne sie.
 from __future__ import annotations
 
 import os
+import json
 from pathlib import Path
 
 import pytest
@@ -214,6 +215,67 @@ def test_eine_fehlende_datei_ist_kein_abweichen_sondern_ein_fehlen(tmp_path):
     wurzel, verzeichnis = lege_gold_an(tmp_path, fehlend={"dim_tract"})
     befund = ps.pruefe_gold(wurzel, verzeichnis)
     assert befund.urteil == ps.Urteil.FEHLT and "dim_tract" in befund.stand
+
+
+def beschreibe(wurzel: Path, verzeichnis: Path, *, fingerabdruck: str = "fp-1",
+               im_release: str = "fp-1", zeilen: int = 10,
+               nur: set[str] | None = None) -> None:
+    """Manifeste in der Arbeitsschicht und ``tables`` in ``release.json``."""
+    tabellen = {}
+    for ziel in INDIZES:
+        rel_dir = ziel.quelle_im_release.rsplit("/", 1)[0]
+        schicht, _, name = rel_dir.partition("/dataset=")
+        tabellen[f"{schicht}/{name}"] = {"input_fingerprint": im_release,
+                                         "contract_version": 12, "rows": 10}
+        if nur is None or ziel.name in nur:
+            (wurzel / rel_dir / "manifest.json").write_text(json.dumps({
+                "input_fingerprint": fingerabdruck or None,
+                "contract_version": 12, "row_count": zeilen}))
+    (verzeichnis / "release.json").write_text(json.dumps({"tables": tabellen}))
+
+
+def test_nachgebautes_gold_ist_kein_abweichen(tmp_path):
+    """Der Nachbau aus dem Abgabearchiv (6.12.2026): aus denselben Eingaben,
+    inhaltlich gleich, byteweise nicht - vorher "12 von 12 weichen ab"."""
+    alle = {z.name for z in INDIZES}
+    wurzel, verzeichnis = lege_gold_an(tmp_path, abweichend=alle)
+    beschreibe(wurzel, verzeichnis)
+    befund = ps.pruefe_gold(wurzel, verzeichnis)
+    assert befund.urteil == ps.Urteil.NACHGEBAUT
+    assert befund.gut, "ein Nachbau aus denselben Eingaben faerbt nicht rot"
+    assert f"{len(INDIZES)} aus denselben Eingaben nachgebaut" in befund.stand
+    assert "nachgebaut" in ps.bericht(RELEASE, [befund], knapp=True), (
+        "gezeigt wird er trotzdem, auch im knappen Bericht")
+
+
+def test_anderer_fingerabdruck_bleibt_ein_abweichen(tmp_path):
+    """Nach einer neuen Ingestion: andere Eingaben, also ein anderer Stand."""
+    wurzel, verzeichnis = lege_gold_an(tmp_path, abweichend={"fact_offense"})
+    beschreibe(wurzel, verzeichnis, fingerabdruck="fp-neu")
+    befund = ps.pruefe_gold(wurzel, verzeichnis)
+    assert befund.urteil == ps.Urteil.ANDERS and "fact_offense" in befund.stand
+
+
+@pytest.mark.parametrize("abweichung", [{"zeilen": 11}, {"fingerabdruck": ""}])
+def test_andere_zeilen_oder_fehlender_fingerabdruck_bleiben_ein_abweichen(tmp_path, abweichung):
+    wurzel, verzeichnis = lege_gold_an(tmp_path, abweichend={"dim_date"})
+    beschreibe(wurzel, verzeichnis, **abweichung)
+    assert ps.pruefe_gold(wurzel, verzeichnis).urteil == ps.Urteil.ANDERS
+
+
+def test_ohne_manifest_bleibt_es_ein_abweichen(tmp_path):
+    """Ohne Angaben auf beiden Seiten gibt es nichts zu vergleichen."""
+    wurzel, verzeichnis = lege_gold_an(tmp_path, abweichend={"dim_date"})
+    beschreibe(wurzel, verzeichnis, nur=set())
+    assert ps.pruefe_gold(wurzel, verzeichnis).urteil == ps.Urteil.ANDERS
+
+
+def test_ein_echtes_abweichen_schlaegt_den_nachbau(tmp_path):
+    wurzel, verzeichnis = lege_gold_an(tmp_path, abweichend={"dim_date", "fact_offense"})
+    beschreibe(wurzel, verzeichnis, nur={"dim_date"})
+    befund = ps.pruefe_gold(wurzel, verzeichnis)
+    assert befund.urteil == ps.Urteil.ANDERS
+    assert "fact_offense" in befund.stand and "dim_date" not in befund.stand
 
 
 # --------------------------------------------------------------------------

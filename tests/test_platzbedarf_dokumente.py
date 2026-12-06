@@ -333,9 +333,41 @@ def test_ein_zweiter_lauf_liefert_dieselbe_datei(tmp_path, gemessen):
     assert gebaut[0] == gebaut[1], (
         "zwei Laeufe liefern verschiedene Dateien - irgendwo steckt etwas "
         "Veraenderliches darin, vermutlich ein Datum oder eine Menge")
-    assert DOKUMENT.read_text(encoding="utf-8") == gebaut[0], (
+    # **Gegen die abgelegte Datei mit Spielraum, gegen den zweiten Lauf ohne.**
+    # Die abgelegte Datei ist aus einem anderen Nachbau desselben Standes
+    # erzeugt, und zwei Nachbauten sind nicht byteweise gleich: Parquet-
+    # Metadaten und die letzten Stellen einiger Fliesskommazahlen schwanken.
+    # Am 6.12.2026 lagen zwei Nachbauten aus dem Abgabearchiv 11,7 KB
+    # auseinander, und die Summe kippte an der Rundungsgrenze von 1'709,6 auf
+    # 1'709,5 MB. Verlangt wird deshalb derselbe Text und jede Zahl im
+    # Spielraum der uebrigen Waechter dieser Datei.
+    abgelegt = DOKUMENT.read_text(encoding="utf-8")
+    assert gerippe(abgelegt) == gerippe(gebaut[0]), (
         "docs/intern/platzbedarf.md ist aelter als data/. "
         "python tools/build_platzbedarf.py")
+    weit = [(a, b) for a, b in zip(zahlen(abgelegt), zahlen(gebaut[0]))
+            if not (a == b or ("," in a + b and nahe(wert(a), wert(b))))]
+    assert not weit, (
+        f"docs/intern/platzbedarf.md ist aelter als data/: {weit[:5]}. "
+        "python tools/build_platzbedarf.py")
+
+
+#: Eine Zahl in der Schreibweise der Dokumente: Tausender mit Apostroph,
+#: Dezimalkomma.
+ZAHL = re.compile(r"\d{1,3}(?:'\d{3})+(?:,\d+)?|\d+(?:,\d+)?")
+
+
+def gerippe(text: str) -> str:
+    return ZAHL.sub("#", text)
+
+
+def zahlen(text: str) -> list[str]:
+    return ZAHL.findall(text)
+
+
+def wert(zahl: str) -> float:
+    return float(zahl.replace("'", "").replace(",", "."))
+
 
 
 def test_das_dokument_nennt_den_stand_der_daten_statt_eines_datums():

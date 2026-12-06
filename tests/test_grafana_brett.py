@@ -235,3 +235,21 @@ def test_die_beschreibung_nennt_die_toleranzen_des_codes(panels):
         return f"{x:g}".replace(".", ",")
     assert f"Toleranz {komma(MAX_RATE)} je 1'000" in text, text
     assert f"Toleranz {komma(MAX_PROZENT)} %" in text, text
+
+
+def test_release_publiziert_zeigt_ohne_release_kein_no_data(panels):
+    """Ein Lauf ohne Release schreibt keinen ``release_publiziert``-Wert.
+
+    Die Kachel zeigte dann "No data" - am 5.12. und 6.12.2026 nach einem
+    Nachbau aus dem Abgabearchiv, zweimal gefragt. Ein Messwert 0 waere
+    falsch: Er loeste ``ReleaseNichtPubliziert`` aus ("liegt nur lokal"),
+    obwohl gar kein Release entstand. Die Kachel faellt deshalb auf -1
+    zurueck und nennt das.
+    """
+    tafel = next(p for p in panels if p.get("title") == "Release publiziert")
+    expr = tafel["targets"][0]["expr"]
+    assert expr.startswith("urbancrime_release_publiziert or on()"), expr
+    assert "urbancrime_lauf_bekannt" in expr, "ohne Laufprotokoll soll sie schweigen"
+    werte = tafel["fieldConfig"]["defaults"]["mappings"][0]["options"]
+    assert werte["-1"]["text"] == "kein Release"
+    assert {werte["0"]["text"], werte["1"]["text"]} == {"nein", "ja"}
