@@ -59,6 +59,20 @@ wird ein Lauf aufgehoben, aber nicht gesichert, oder umgekehrt. Es gibt
 
 Vorgabemaessig wird nur **gezeigt**, wie bei ``aufraeumen``; geholt wird mit
 ``--holen``.
+
+**Nachtrag 6.12.2026: zwei Dinge fehlten, beide beim Nachbau aus dem
+Abgabearchiv gefunden.**
+
+* ``silver/source_change`` ist kein Rechenergebnis. Die Tabelle wird
+  fortgeschrieben statt neu gebaut (``build_source_change.bereits_gezogen``):
+  Jeder Vergleich zweier Schnappschuesse wird einmal herausgezogen und bleibt,
+  auch wenn die Laeufe danach aufgeraeumt sind. Ohne sie ergab der Nachbau
+  38'662 Zeilen Quellbewegung statt der 113'745 des Abgabe-Release; mit ihr
+  ist ``serving/source_movement`` inhaltlich gleich.
+* Der Zeiger ``releases/AKTUELL.json`` lag nicht auf der Platte. Ohne ihn
+  weiss ein ausgepacktes Archiv nicht, welches seiner Releases gilt - die
+  Referenzwaechter zu Elasticsearch brachen ab, und die Engineering-Konsole
+  uebernahm keine Vergleichsbasis.
 """
 
 from __future__ import annotations
@@ -80,8 +94,13 @@ from .aufraeumen import REFERENZSTAND_DATEI, gepinnte_laeufe
 LOG = logging.getLogger("sicherungssatz")
 
 #: Wo Laeufe liegen. Silver und Gold sind Rechenergebnis und gehoeren nicht
-#: dazu - sie entstehen aus Bronze neu.
+#: dazu - sie entstehen aus Bronze neu. Die Ausnahme steht in FORTGESCHRIEBEN.
 LAUFSCHICHTEN = ("raw", "bronze")
+
+#: Tabellen, die **fortgeschrieben** statt neu gebaut werden. Ihr Rohstoff
+#: verschwindet mit dem Aufraeumen; was sie einmal enthalten, entsteht nicht
+#: wieder. Sie gehoeren deshalb in den Satz, obwohl sie in Silver liegen.
+FORTGESCHRIEBEN = ("silver/dataset=source_change",)
 
 #: Beschreibt den Satz - liegt mit ihm im Archiv, damit eine
 #: Wiederherstellung sagen kann, *was* sie in der Hand hat.
@@ -169,6 +188,33 @@ def _liegt_ganz_hier(ablage: Storage, rel_dir: str, objekte: int) -> bool:
                and not paths.versteckt(p.name)) >= objekte
 
 
+def _liegt_identisch_hier(ablage: Storage, rel_dir: str) -> bool:
+    """Wie ``_liegt_ganz_hier``, aber fuer Inhalt, der sich aendert.
+
+    Laeufe und Releases sind unveraenderlich, dort genuegt die Zahl der
+    Dateien. Eine fortgeschriebene Tabelle behaelt ihre zwei Dateien und
+    aendert ihren Inhalt - gezaehlt hielte sie fuer immer den ersten Stand.
+    Verglichen wird deshalb je Objekt Groesse und, wo der Dienst eine liefert,
+    die MD5 des ETag.
+    """
+    import hashlib
+
+    from storage.backend import etag_md5
+
+    for objekt in ablage.client.list(rel_dir + "/"):
+        if paths.versteckt(objekt.key[len(rel_dir) + 1:]):
+            continue
+        hier = ablage.local_path(objekt.key)
+        # Lokal mit Absicht: Gefragt ist, ob dieser Stand **auf dieser Platte**
+        # liegt - die Sicherung liest Dateien, keine Objekte.
+        if not hier.is_file() or hier.stat().st_size != objekt.size:
+            return False
+        bekannt = etag_md5(objekt.etag)
+        if bekannt is not None and bekannt != hashlib.md5(hier.read_bytes()).hexdigest():
+            return False
+    return True
+
+
 def satz(ablage: Storage,
          config_root: Path | None = None) -> tuple[list[Eintrag], list[str]]:
     """Der Satz und die gepinnten Kennungen, die oben **fehlen**.
@@ -197,6 +243,15 @@ def satz(ablage: Storage,
             eintraege.append(Eintrag(
                 rel_dir, kennung, f"gepinnt: {gepinnt[kennung]}", objekte,
                 bytes_, _liegt_ganz_hier(ablage, rel_dir, objekte)))
+
+    for rel_dir in FORTGESCHRIEBEN if ablage.config.remote else ():
+        objekte, bytes_ = _groesse(ablage, rel_dir)
+        if objekte:
+            eintraege.append(Eintrag(
+                rel_dir, rel_dir.rsplit("=", 1)[-1],
+                "fortgeschrieben: nicht nachrechenbar", objekte, bytes_,
+                _liegt_identisch_hier(ablage, rel_dir)))
+            gesehen.add(rel_dir)
 
     zeiger = release.aktuell(ablage) if ablage.config.remote else None
     if zeiger:
@@ -234,6 +289,18 @@ def hole(ablage: Storage, eintraege: list[Eintrag]) -> list[str]:
                  e.rel, e.objekte, e.bytes / 1e6)
         geholt.append(e.rel)
     return geholt
+
+
+def hole_zeiger(ablage: Storage) -> Path | None:
+    """Legt ``releases/AKTUELL.json`` neben die Releases - unveraendert.
+
+    Ohne den Zeiger weiss ein ausgepackter Satz nicht, welches seiner Releases
+    gilt. ``Storage.hole`` schreibt nichts, wenn er identisch schon daliegt;
+    neu geschrieben wird er nur, wenn oben ein anderes Release aktuell wird.
+    """
+    if not ablage.config.remote or release.aktuell(ablage) is None:
+        return None
+    return ablage.hole(paths.relativ(release.RELEASES, release.AKTUELL))
 
 
 def entferne_fremdes(ablage: Storage, eintraege: list[Eintrag]) -> list[str]:
@@ -287,8 +354,9 @@ def schreibe_manifest(ablage: Storage, eintraege: list[Eintrag],
     inhalt = {
         "created_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "grundsatz": ("Gesichert wird, was sich nicht nachrechnen laesst: die "
-                      "gepinnten Laeufe und das aktuelle Release. Silver, Gold "
-                      "und Serving entstehen daraus neu."),
+                      "gepinnten Laeufe, die fortgeschriebene Quellbewegung "
+                      "(silver/source_change) und das aktuelle Release samt "
+                      "Zeiger. Silver, Gold und Serving entstehen daraus neu."),
         "register": REFERENZSTAND_DATEI,
         "objekte": sum(e.objekte for e in eintraege),
         "bytes": sum(e.bytes for e in eintraege),
@@ -366,6 +434,7 @@ def main() -> int:
         return 1 if fehlend else 0
 
     geholt = hole(ablage, eintraege)
+    hole_zeiger(ablage)
     weg = entferne_fremdes(ablage, eintraege)
     manifest = schreibe_manifest(ablage, eintraege, fehlend)
     print(f"\n{len(geholt)} Eintrag/Eintraege geholt, {len(weg)} entfernt. "
