@@ -583,7 +583,27 @@ der Konsole ohne Docker öffnet, meldet der Reiter »Nachweise« „Ungueltiger
 Archivpfad", obwohl der Nachweis vollständig ist. Vorher
 `docker compose stop konsole worker`, oder der Konsole ohne Docker einen
 eigenen Bestand geben, etwa `--data-root data-konsole-lokal`.
-Review mit einer zweiten Sitzung und der erste Ladelauf stehen in
+
+**Review mit einer zweiten Sitzung.** Lokal gibt es keine Anmeldung: Die
+Konsole hat alle Rollen, und wer handelt, sagt nur der Name hinter
+`--operator`. Die Vier-Augen-Regel verbietet die Freigabe unter dem Namen,
+der den Antrag gestellt hat. Zum Freigeben startet man deshalb eine zweite
+Konsole auf demselben Bestand, unter anderem Namen und Port. Im Container,
+nicht auf dem Rechner, aus dem eben genannten Grund:
+
+```bash
+docker compose --profile konsole run --rm --no-deps -p 127.0.0.1:18766:18766 konsole \
+  python -m platform_admin serve --project-root /app --data-root /app/data-konsole \
+  --operator Reviewer --port 18766 --bind 0.0.0.0
+```
+
+Sie druckt ihren eigenen Link mit Token. Darin den Antrag aus der
+Review-Inbox prüfen und freigeben, danach mit Ctrl-C beenden. Ohne Docker
+dasselbe mit `serve … --operator Reviewer --port 8766` in einem dritten
+Terminal. Der Operatorname ist eine Testidentität: Lokal spielt eine Person
+beide Rollen, auf `srv01` setzt Cloudflare Access die Identität.
+
+Der erste Ladelauf aus dem Netz steht in
 [`docs/intern/ENGINEERING_KONSOLE.md`](docs/intern/ENGINEERING_KONSOLE.md),
 Abschnitt 4.
 
