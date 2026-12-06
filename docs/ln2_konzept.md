@@ -410,7 +410,7 @@ läuft es nur noch für Vorführungen in Google Cloud
 | `dim_tract_acs` | ein Census Tract in **einem ACS-Vintage**, mit Einwohnerzahl, Medianeinkommen und Armutsquote | 25'128 |
 | `dim_offense` | ein NIBRS-Delikt | 85 |
 | `dim_date` | ein Kalendertag | 2'153 |
-| `dim_city_day` | Stadt und Tag, mit dem Wetter | 4'286 |
+| `dim_city_day` | Stadt und Tag, mit dem Wetter | 4'306 |
 | `dim_police_area` | ein **Polizeibezirk** (Chicago District, Detroit Precinct), mit Umriss und `within_city` | 34 |
 | `bridge_tract_police_area` | ein Stadt-Tract in einem Polizeibezirk, mit Flächenanteil — der Weg zum Nenner je Bezirk | 1'504 |
 | `dim_community_area` | ein **Stadtteil** (Chicago Community Area, Detroit Master Plan Neighborhood), mit Umriss | 131 |
