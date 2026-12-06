@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'761** |
+| Tests | **3'767** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,53 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 06.12.2026 · Der Nachbau aus dem Abgabearchiv hält alle Referenzwächter (Branch `archiv-vollstaendig`)
+
+Christians Test des Abgabe-Release: das Archiv entpackt, nachgebaut,
+`pytest -m referenzstand` - 10 Wächter rot. Einzeln eingeordnet, und
+keiner davon betraf eine Zahl der Abgabe:
+
+- **Drei zu Elasticsearch** brachen ab, weil der Nachbau keinen Zeiger
+  `releases/AKTUELL.json` hatte. Das Archiv trug ihn nicht.
+- **Sechs zum Platzbedarf und einer zum Feldkatalog** prüften erzeugte
+  Dokumente, die aus Christians Entwicklungsbestand gemessen waren
+  (3'625,4 MB, 14 Release-Stände, Release `approved-9d265b70…`). Ein Nachbau
+  aus dem Archiv konnte sie nie treffen.
+- Dabei aufgefallen, und das ist der eigentliche Fund: **`silver/source_change`
+  fehlte im Archiv.** Die Tabelle wird fortgeschrieben statt neu gebaut und
+  lässt sich nicht nachrechnen. Der Nachbau ergab 38'662 Zeilen Quellbewegung,
+  das Abgabe-Release hat 113'745 (der Feldkatalog nannte 170'567, den Stand
+  des Entwicklungsrechners).
+
+Geändert:
+
+- `orchestration.sicherungssatz` nimmt `silver/source_change` mit
+  (`FORTGESCHRIEBEN`, verglichen nach Inhalt statt nach Dateizahl) und legt
+  den Zeiger dazu. Der Satz: 1'329,9 MiB in 1'507 Objekten und der Zeiger.
+  Die Tabelle im Eimer ist noch der Stand vom 13.11., aus dem das
+  Abgabe-Release gebaut wurde (gleiche Bauzeit, 113'745 Zeilen).
+- Ein Nachbau aus dem neuen Archiv ist inhaltlich gleich zum Abgabe-Release,
+  `source_movement` und alle Serving-Tabellen eingeschlossen; nur in
+  `dim_tract` weichen 252 Zeilen in den letzten Stellen von Fliesskommazahlen
+  ab, wie bei H5.
+- `docs/intern/platzbedarf.md` und `docs/feldkatalog.md` sind jetzt aus diesem
+  Nachbau erzeugt, nicht mehr aus einem Entwicklungsbestand. Schichtgrössen
+  in `architektur-ist-und-ziel.md` A.1 und im Einseiter: raw 431,4 MB,
+  bronze 490,8, silver 222,7, gold 91,2, serving 3,1, releases 470,4 MB; ein
+  Release 198,3 MB. Die Hochrechnung für 2021–2026 sinkt von 3,84 auf
+  2,55 GB, weil der Entwicklungsbestand Konsolen-Releases mit eigenem
+  Silver enthielt.
+- README 2.4 (neu): der Nachbau aus dem Archiv, Schritt für Schritt. README
+  4.2 und `ENGINEERING_KONSOLE.md`: Die Konsole übernimmt das Abgabe-Release
+  aus dem Archiv ohne `KONSOLE_BASISRELEASE`.
+- Sechs neue Tests: 3'767, im Standardlauf 3'651.
+
+Lehre aus dem Bau: Ein Lauf in einem zweiten Klon mit dem Python des
+Hauptrepos schrieb Silver, Gold und Serving ins Hauptrepo, weil die
+editierbare Installation dorthin zeigt und die Stufen ihre Vorgabe-Wurzel von
+dort nahmen. Inhaltlich gleich (derselbe Fingerabdruck), aber ein Klon braucht
+eine eigene Umgebung oder `PYTHONPATH` und `--data-root`.
 
 ## 05.12.2026 · Der Nachweis für die Abgabe steht auf b155972 (Branch `nachweis-b155972`)
 

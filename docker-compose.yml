@@ -319,12 +319,13 @@ services:
     # already_managed. Der Zeitraum kommt aus config/platform_admin_settings.json
     # im Abbild (2021-2026).
     #
-    # **Bestand aus dem Abgabearchiv (5.12.2026).** Wer das Archiv nach
-    # data-konsole/ entpackt und KONSOLE_BASISRELEASE setzt, bekommt den
-    # Zeiger auf dieses Release, bevor die Konsole uebernimmt - sonst fehlt
-    # die Vergleichsbasis, und jeder Auswirkungsbericht zeigt alle Zeilen
-    # als neu. Ohne die Variable bleibt alles wie bisher. Auf einem schon
-    # verwalteten Bestand wirkt sie nicht mehr (README 4.2).
+    # **Bestand aus dem Abgabearchiv (5.12.2026).** Das Archiv bringt seit
+    # dem 6.12. den Zeiger auf das Abgabe-Release mit; nach data-konsole/
+    # entpackt, uebernimmt die Konsole es als Vergleichsbasis. Fuer einen
+    # Bestand ohne Zeiger setzt KONSOLE_BASISRELEASE ihn, bevor die Konsole
+    # uebernimmt - sonst zeigt jeder Auswirkungsbericht alle Zeilen als neu.
+    # Ohne die Variable bleibt alles wie bisher; auf einem schon verwalteten
+    # Bestand wirkt sie nicht mehr (README 4.2).
     <<: *abbild
     profiles: [konsole, alles]
     restart: "no"

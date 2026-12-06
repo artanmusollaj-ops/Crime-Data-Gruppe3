@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'645 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'651 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'761 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'767 |
 
 Die Wächter halten die Zahlen des gepinnten Abgabestands. Wer die Strecke neu
 aus den Quellen aufbaut, lädt neuere Daten, und dann weichen Zählungen und
@@ -229,9 +229,36 @@ Raten erwartbar ab: Ein Aufbau am 3.12.2026 ergab 1'927'319 Taten in
 `gold/fact_offense` statt 1'900'131. Damit ist aber nicht jeder rote Wächter
 erklärt. Jede Abweichung ist einzeln einzuordnen: als neuer Datenstand oder
 als verletzte Eigenschaft, etwa in Struktur oder Zuordnung. Die Referenzwerte
-werden dafür nicht angepasst. Ein Nachweis gegen den Abgabestand braucht
-dessen gepinnte Eingaben aus dem Objektspeicher (`python -m storage holen`,
-Ablauf in `docs/intern/abgabestand.md`, Schritt 2).
+werden dafür nicht angepasst. Gegen den Abgabestand selbst prüft ein Nachbau
+aus dem Archiv (2.4).
+
+### 2.4 Den Abgabestand aus dem Archiv nachbauen
+
+Der Abgabestand liegt am Release
+[`ln2-abgabe`](https://github.com/artanmusollaj-ops/Crime-Data-Gruppe3/releases/tag/ln2-abgabe):
+der Tag mit dem Code und das Archiv `ln2-abgabe-daten.tar` (1,4 GB). Das Archiv
+enthält alles, was sich nicht nachrechnen lässt: die gepinnten Läufe mit Raw
+und Bronze, die fortgeschriebene Quellbewegung (`silver/source_change`), die
+gepinnten Releases mit dem Abgabe-Release `2026-11-26T05-27-08Z` und den Zeiger
+darauf. Silver, Gold und Serving entstehen daraus neu, ohne Quellen, Schlüssel
+oder Objektspeicher. Das Archiv kommt neben das Repository, nicht hinein:
+
+```bash
+git checkout ln2-abgabe
+mkdir -p ../ln2-abgabe
+curl -L -o ../ln2-abgabe/ln2-abgabe-daten.tar https://github.com/artanmusollaj-ops/Crime-Data-Gruppe3/releases/download/ln2-abgabe/ln2-abgabe-daten.tar
+curl -L -o ../ln2-abgabe/SHA256SUMS.txt https://github.com/artanmusollaj-ops/Crime-Data-Gruppe3/releases/download/ln2-abgabe/SHA256SUMS.txt
+(cd ../ln2-abgabe && shasum -a 256 -c SHA256SUMS.txt)
+tar -xf ../ln2-abgabe/ln2-abgabe-daten.tar -C data
+STORAGE_BACKEND=local python -m orchestration.run_all --ohne-ingestion --jahre 2021-2026
+python -m pytest -m referenzstand
+```
+
+Der Nachbau dauert rund zwei Minuten. Danach hat Silver denselben
+Fingerabdruck wie das Abgabe-Release, Gold dieselben 1'900'131 Taten, und die
+116 Referenzwächter sind grün. Sieben davon brauchen Elasticsearch und Kibana
+mit dem geladenen Release und überspringen sich ohne sie; mit
+`docker compose --profile analyse up -d` (Abschnitt 4) laufen auch sie.
 
 ---
 
@@ -543,22 +570,19 @@ Abschnitt 4.
 **Bestand aus dem Abgabearchiv.** Ein frischer `data-konsole/` ist leer, und
 ein Mapping-Antrag scheitert dann mit „Keine lokalen Bronze-Daten für den
 Kandidatenaufbau vorhanden". Statt eines Gesamtimports aus dem Netz lässt sich
-der Bestand aus dem Archiv des GitHub-Release `ln2-abgabe` einrichten. Das
-Archiv enthält die gepinnten Läufe und Releases, aber keinen Zeiger;
-`KONSOLE_BASISRELEASE` setzt ihn auf das Abgabe-Release, bevor die Konsole
-übernimmt. Ohne ihn fehlt die Vergleichsbasis, und jeder Auswirkungsbericht
-zeigt alle Zeilen als neu.
+der Bestand aus dem Archiv einrichten (2.4). Das Archiv bringt den Zeiger auf
+das Abgabe-Release mit, und die Konsole übernimmt es als Vergleichsbasis:
 
 ```bash
-mkdir data-konsole && tar -xf ln2-abgabe-daten.tar -C data-konsole
-KONSOLE_BASISRELEASE=2026-11-26T05-27-08Z docker compose --profile konsole up -d
+mkdir data-konsole && tar -xf ../ln2-abgabe/ln2-abgabe-daten.tar -C data-konsole
+docker compose --profile konsole up -d
 ```
 
-Der Zeiger wird nur auf einem noch nicht verwalteten Bestand gesetzt; liegt
-schon einer vor, zuerst `data-konsole/` beiseitelegen. Ohne Docker gilt
-dasselbe mit `enable-managed … --basis-release 2026-11-26T05-27-08Z`. Am
-5.12.2026 so geprüft: Chicago `0860` von 23C auf 23H ergab 62'861 geänderte
-Datensätze, genau so viele trägt der Code im Abgabe-Release.
+Ein Bestand ohne Zeiger bekommt ihn mit `KONSOLE_BASISRELEASE=<Kennung>`
+(ohne Docker: `enable-managed … --basis-release <Kennung>`), aber nur, solange
+die Konsole ihn noch nicht übernommen hat; sonst zuerst `data-konsole/`
+beiseitelegen. Am 5.12.2026 so geprüft: Chicago `0860` von 23C auf 23H ergab
+62'861 geänderte Datensätze, genau so viele trägt der Code im Abgabe-Release.
 
 ### 4.3 Die Strecke und Jupyter im Container
 
@@ -712,7 +736,7 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'761 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'767 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.
