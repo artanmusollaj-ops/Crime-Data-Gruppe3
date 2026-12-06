@@ -113,6 +113,17 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 06.12.2026 · Der Nachweis für die Abgabe steht auf cd88775 (Branch `nachweis-cd88775`)
+
+#384 hat Code nach `b155972` geändert (`orchestration.sicherungssatz`). Der
+Nachweis `docs/nachweise/2026-12-06_cd88775/` führt alle sechzehn Notebooks auf
+dem Merge-Commit `cd88775` aus, zum ersten Mal auf einem Nachbau aus dem
+Abgabearchiv statt auf einem Entwicklungsbestand: fehlerfrei, Datenstand
+`6c54608789ef`, Release `2026-11-26T05-27-08Z` passt. `cd88775` ist damit der
+Code der Abgabe; die Sätze davor bleiben als frühere Läufe liegen.
+
+Tests unverändert.
+
 ## 06.12.2026 · Der Nachbau aus dem Abgabearchiv hält alle Referenzwächter (Branch `archiv-vollstaendig`)
 
 Christians Test des Abgabe-Release: das Archiv entpackt, nachgebaut,
