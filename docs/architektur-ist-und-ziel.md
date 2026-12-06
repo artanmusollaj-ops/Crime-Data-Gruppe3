@@ -32,12 +32,12 @@ Die Strecke führt zwei unvergleichbare Quellen in eine vergleichbare Tabelle
 
 | Schicht | Aufgabe | Was sie ausdrücklich **nicht** tut | Grösse |
 | --- | --- | --- | ---: |
-| **raw** | die Antwort der Quelle, Byte für Byte, mit SHA-256 | nichts deuten, nichts umformen | 605,8 MB |
-| **bronze** | Parquet mit gepinntem Schema, Originaltypen | nichts deuten; Unerwartetes nach `_extra` statt in den Papierkorb | 650,3 MB |
-| **silver** | deuten: Typen, Einheiten, Zeitzonen, NIBRS, Raum | nichts wegwerfen — Lücken werden gekennzeichnet, nicht gefiltert | 223,2 MB |
+| **raw** | die Antwort der Quelle, Byte für Byte, mit SHA-256 | nichts deuten, nichts umformen | 431,4 MB |
+| **bronze** | Parquet mit gepinntem Schema, Originaltypen | nichts deuten; Unerwartetes nach `_extra` statt in den Papierkorb | 490,8 MB |
+| **silver** | deuten: Typen, Einheiten, Zeitzonen, NIBRS, Raum | nichts wegwerfen — Lücken werden gekennzeichnet, nicht gefiltert | 222,7 MB |
 | **gold** | Sternschema, eine Zeile je **Tat** | nicht aggregieren | 91,2 MB |
-| **serving** | abfragbar machen: Sichten, fünf Vergleichstabellen, Karte | nicht der Bestand sein | 3,9 MB |
-| **releases** | ein freigegebener Gesamtstand unter einer Kennung | sich nie ändern | 2'051,0 MB |
+| **serving** | abfragbar machen: Sichten, fünf Vergleichstabellen, Karte | nicht der Bestand sein | 3,1 MB |
+| **releases** | ein freigegebener Gesamtstand unter einer Kennung | sich nie ändern | 470,4 MB |
 
 Die Grössen sind **gemessen, nicht geschätzt** — `python -m
 orchestration.platzbedarf` liest sie über `storage` aus den Schichten, und
@@ -70,7 +70,7 @@ die Rate?": Ein Zähler über sechs Jahre auf einem Nenner von einem ergibt
 **Warum raw und bronze getrennt sind.** Raw ist das Beweisstück: Ein Delta-Lauf
 hält Datensätze so fest, wie sie in diesem Moment waren, und das lässt sich
 später nicht rekonstruieren. Bronze ist daraus abgeleitet und jederzeit neu
-erzeugbar. Diese Trennung kostet 605,8 MB und ist der Grund, warum sich jede Zahl
+erzeugbar. Diese Trennung kostet 431,4 MB und ist der Grund, warum sich jede Zahl
 bis zur gzip-Datei zurückverfolgen lässt.
 
 **Warum Gold nicht aggregiert.** Notebook 34 hat beide Bauweisen gebaut und
@@ -250,7 +250,7 @@ mit Daten, die sie fangen soll.
 
 | Wo | Was | Wann |
 | --- | --- | --- |
-| **Pull Request** | 3'761 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
+| **Pull Request** | 3'767 Tests ohne Netz und Schlüssel, Linux mit Python 3.11, `ruff` davor; der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13 | bei jedem Push |
 | **Frischer Klon** | Im Linux-CI-Lauf von PR #376 liefen 3'548 davon — die übrigen 85 werden übersprungen, unter anderem wegen fehlender Daten, Dienste oder ungetrackter Dokumente. 116 Referenzstand-Wächter sind abgewählt | |
 | **Datenlauf** | montags: alle sechs Quellen laden, die Strecke bauen, die ganze Suite, acht Notebooks ausführen | wöchentlich |
 | **Referenzstand** | 116 Wächter halten dokumentierte Zahlen gegen Parquet | lokal, nicht im Datenlauf |
@@ -608,8 +608,9 @@ lässt — gepinnte Läufe, gepinnte Releases und das aktuelle Release, damals
 382 MiB in 114 Objekten. `orchestration.sicherungssatz` holt sie in das
 eigene Volume `urbancrime_sicherung`, und die nächtliche Sicherung von
 `srv01` nimmt es mit (`storage-architektur.md`, Abschnitt 6a). Die Rohdaten
-fehlten darin bis zum 4.12.2026, drei Census-Läufe bis zum 5.12.; seither
-sind es 1'328,0 MiB in 1'505 Objekten.
+fehlten darin bis zum 4.12.2026, drei Census-Läufe bis zum 5.12., die
+fortgeschriebene Quellbewegung (`silver/source_change`) und der Zeiger auf das
+aktuelle Release bis zum 6.12.; seither sind es 1'329,9 MiB in 1'507 Objekten.
 
 **Offen:** eine Rückspielung als Übung. Ohne sie ist die Sicherung eine
 Einrichtung, die noch nichts zurückgebracht hat.

@@ -749,8 +749,20 @@ dem Satz brach bei `silver · place_2021` ab: Die `tiger_place`-Läufe der
 Vintages 2021 bis 2023 fehlten im Register, und `release.json` nennt sie in
 seiner Herkunft nicht. Seit sie gepinnt sind, baut der Satz allein den
 Abgabestand nach (Silver mit demselben Fingerabdruck), und er umfasst
-**1'328,0 MiB in 1'505 Objekten** — Raw 411,4 MiB, Bronze 468,0 MiB,
+1'328,0 MiB in 1'505 Objekten — Raw 411,4 MiB, Bronze 468,0 MiB,
 Releases 448,6 MiB.
+
+**Nachtrag 6.12.2026: Zwei Dinge fehlten noch.** Ein Nachbau nur aus dem Satz
+ergab 38'662 Zeilen Quellbewegung statt der 113'745 des Abgabe-Release.
+`silver/source_change` wird fortgeschrieben statt neu gebaut: Jeder Vergleich
+zweier Schnappschüsse wird einmal herausgezogen und bleibt, auch wenn die Läufe
+danach aufgeräumt sind. Die Tabelle lässt sich also nicht nachrechnen und
+gehört in den Satz, obwohl sie in Silver liegt (`FORTGESCHRIEBEN`). Dazu fehlte
+der Zeiger `releases/AKTUELL.json`: Ohne ihn weiss ein ausgepackter Satz nicht,
+welches seiner Releases gilt. Mit beiden ist der Nachbau inhaltlich gleich zum
+Abgabe-Release, bis auf die letzten Stellen einiger Fliesskommazahlen in
+`dim_tract`, und der Satz umfasst **1'329,9 MiB in 1'507 Objekten** und den
+Zeiger.
 
 **Vier Formen tragen eine Kennung**, und die erste Fassung kannte nur eine.
 Chicago: der Verzeichnisname *ist* die Kennung (`run_20260905T…`). Detroit:

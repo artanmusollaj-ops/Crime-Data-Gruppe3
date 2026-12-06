@@ -79,9 +79,10 @@ SCHUTZ = (
     # Ein bestimmter CI-Lauf (PR #376, Linux): die Testzahl, die damals
     # ausgewaehlt war. Ein Messwert mit Datum, er wandert nicht mit.
     "wurden **3'548 der 3'633 Tests**",
-    # Die Objekte des Sicherungssatzes am 5.12.2026 - eine Zaehlung von
-    # Dateien im Eimer, keine Kennzahl aus Gold; neben 1'504 nur zufaellig.
+    # Die Objekte des Sicherungssatzes am 5.12. und 6.12.2026 - Zaehlungen
+    # von Dateien im Eimer, keine Kennzahl aus Gold; neben 1'504 nur zufaellig.
     "1'328,0 MiB in 1'505",
+    "1'329,9 MiB in 1'507",
     # Die Zahl der Tests, die in einem frischen Klon laufen. Sie wandert mit
     # jeder neuen Pruefung und lag am 18.10.2026 bei 2'099 - vier neben
     # ``gold/dim_date`` = 2'103, mit dem sie nichts zu tun hat. Dasselbe

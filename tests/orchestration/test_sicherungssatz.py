@@ -120,7 +120,7 @@ def test_was_sich_nachrechnen_laesst_kommt_nicht_hinein(tmp_path):
 
     eintraege, _ = s.satz(hier, config)
     pfade = " ".join(e.rel for e in eintraege)
-    assert "silver/" not in pfade and "gold/dataset" not in pfade
+    assert "crime_offense" not in pfade and "gold/dataset" not in pfade
     assert "2026-09-01" not in pfade, "ein aelteres Release gehoert nicht dazu"
 
 
@@ -382,3 +382,101 @@ def test_alle_vier_formen_passen(name, kennung):
 def test_fremde_namen_passen_nicht(name):
     """Sonst nimmt der Satz Fremdes mit, und das waere das umgekehrte Problem."""
     assert not s.passt("abc", name), f"{name} darf 'abc' nicht tragen"
+
+
+# --------------------------------------------------------------------------
+# Nachtrag 6.12.2026: die fortgeschriebene Quellbewegung und der Zeiger.
+# Beide fehlten im Abgabearchiv; der Nachbau ergab 38'662 statt 113'745
+# Zeilen Quellbewegung, und ohne Zeiger brachen drei Referenzwaechter ab.
+# --------------------------------------------------------------------------
+
+
+def quellbewegung_oben(fake: FakeS3Client, inhalt: bytes = bytes(3000)) -> str:
+    rel = "silver/dataset=source_change"
+    fake.put(f"{rel}/part-0001.parquet", inhalt)
+    fake.put(f"{rel}/manifest.json", json.dumps({"status": "complete"}).encode())
+    return rel
+
+
+def test_die_quellbewegung_kommt_hinein_weil_sie_fortgeschrieben_wird(tmp_path):
+    hier, fake = ablage(tmp_path)
+    lauf_oben(fake, "raw", "chicago", "run_A")
+    rel = quellbewegung_oben(fake)
+    fake.put("silver/dataset=crime_offense/part-0001.parquet", bytes(9_000))
+    release_oben(fake, "2026-10-17T13-21-03Z")
+    config = register(tmp_path, ("run_A", "LN1"))
+
+    eintraege, fehlend = s.satz(hier, config)
+    silver = [e for e in eintraege if e.rel.startswith("silver/")]
+    assert [e.rel for e in silver] == [rel], (
+        "nur die fortgeschriebene Tabelle, nicht das uebrige Silver")
+    assert silver[0].grund == "fortgeschrieben: nicht nachrechenbar"
+    assert not fehlend
+    s.hole(hier, eintraege)
+    assert (tmp_path / "data" / rel / "part-0001.parquet").read_bytes() == bytes(3000)
+
+
+def test_eine_gewachsene_quellbewegung_wird_neu_geholt(tmp_path):
+    """Laeufe zaehlt man, eine fortgeschriebene Tabelle vergleicht man.
+
+    Sie behaelt ihre zwei Dateien und aendert ihren Inhalt. Nach der Zahl der
+    Dateien gefragt, galte sie fuer immer als vollstaendig hier.
+    """
+    hier, fake = ablage(tmp_path)
+    rel = quellbewegung_oben(fake)
+    release_oben(fake, "2026-10-17T13-21-03Z")
+    config = register(tmp_path)
+    s.hole(hier, s.satz(hier, config)[0])
+
+    quellbewegung_oben(fake, bytes(4000))
+    eintraege, _ = s.satz(hier, config)
+    eintrag = next(e for e in eintraege if e.rel == rel)
+    assert not eintrag.vollstaendig_lokal
+    s.hole(hier, eintraege)
+    assert (tmp_path / "data" / rel / "part-0001.parquet").read_bytes() == bytes(4000)
+    assert next(e for e in s.satz(hier, config)[0] if e.rel == rel).vollstaendig_lokal
+
+
+def test_der_zeiger_liegt_danach_im_satz(tmp_path):
+    hier, fake = ablage(tmp_path)
+    release_oben(fake, "2026-10-17T13-21-03Z")
+    pfad = s.hole_zeiger(hier)
+    assert pfad == tmp_path / "data" / "releases" / release.AKTUELL
+    assert json.loads(pfad.read_text())["release_id"] == "2026-10-17T13-21-03Z"
+
+
+def test_der_zeiger_ueberlebt_das_aufraeumen(tmp_path):
+    hier, fake = ablage(tmp_path)
+    release_oben(fake, "2026-10-17T13-21-03Z")
+    eintraege, _ = s.satz(hier, register(tmp_path))
+    s.hole(hier, eintraege)
+    s.hole_zeiger(hier)
+    s.entferne_fremdes(hier, eintraege)
+    assert (tmp_path / "data" / "releases" / release.AKTUELL).is_file()
+
+
+def test_ein_zweiter_lauf_schreibt_auch_quellbewegung_und_zeiger_nicht_neu(tmp_path):
+    hier, fake = ablage(tmp_path)
+    lauf_oben(fake, "raw", "chicago", "run_A")
+    quellbewegung_oben(fake)
+    release_oben(fake, "2026-10-17T13-21-03Z")
+    config = register(tmp_path, ("run_A", "LN1"))
+    s.hole(hier, s.satz(hier, config)[0])
+    s.hole_zeiger(hier)
+    vorher = {p: p.stat().st_mtime_ns
+              for p in (tmp_path / "data").rglob("*") if p.is_file()}
+
+    eintraege, _ = s.satz(hier, config)
+    assert s.hole(hier, eintraege) == []
+    s.hole_zeiger(hier)
+    nachher = {p: p.stat().st_mtime_ns
+               for p in (tmp_path / "data").rglob("*") if p.is_file()}
+    assert nachher == vorher
+
+
+def test_ohne_s3_kommt_keine_quellbewegung_hinein(tmp_path):
+    from storage import Config, Storage
+    lokal = Storage(Config(backend="local", local_root=tmp_path / "data"))
+    eintraege, _ = s.satz(lokal, None)
+    assert eintraege == []
+    assert s.hole_zeiger(lokal) is None
