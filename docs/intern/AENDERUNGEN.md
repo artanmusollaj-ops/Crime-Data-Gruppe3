@@ -154,6 +154,15 @@ Drei neue Tests führen die korrigierten Zellen auf künstlichen Läufen aus
 (`tests/test_notebook_hypothesen.py`, `tests/test_notebook_quellbewegung.py`);
 gegen die alte H4-Zelle ist der Test rot. Tests: 3'777, im Standardlauf 3'661.
 
+**Nachweis `docs/nachweise/2026-12-06_32097ca/`**, auf dem Nachbau aus dem
+Abgabearchiv im frischen Klon: alle sechzehn Notebooks fehlerfrei, Datenstand
+`6c54608789ef`, Release `2026-11-26T05-27-08Z` passt. H4 Chicago 19 von 31,
+71,2 %; Notebook 37: 2 von 2 prüfbaren Paaren stimmen, 15 nicht prüfbar (ihre
+Läufe liegen nicht im Archiv). H6 diesmal Median 75,5 s (75,3 bis 75,8 s).
+Detroits ArcGIS-Dienst lieferte am 6.12.2026 durchgehend nur 400 Zeilen aus
+(am 5.12. noch 846'447); die live fragenden Notebooks 11 und 12 zeigen diesen Stand
+der Quelle, der Abgabestand ist davon nicht berührt.
+
 ## 06.12.2026 · Das README zeigt die zweite Review-Sitzung im Container (Branch `readme-zweite-review-sitzung`)
 
 Aus Christians Abnahmetest: Wie gibt ein Tester lokal einen Antrag frei, wenn
