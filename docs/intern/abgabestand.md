@@ -23,6 +23,58 @@ Auf `srv01` am selben Tag erledigt (Christian):
   danach einen neuen Aufbau („Herkunftsnachweis entwertet“). Offen bleibt das
   Abbild mit dem Pin (Schritt 7).
 
+Drei Folgen davon sind erst am 6.12.2026 aufgefallen und am selben Abend
+behoben, ohne den verwalteten Bestand `/app/data` anzufassen:
+
+- **Sicherung:** Das gesicherte Volume `urbancrime_sicherung` trug noch den
+  Satz vom 29.11. (210 Objekte, ohne Rohdaten und ohne das Abgabe-Release).
+  Mit dem Abbild von `bde6675` neu geholt: 1'507 Objekte, 1'394'497'376 Byte,
+  dieselben wie im Abgabearchiv. Sicherung und Rückspielprobe danach grün
+  (20:05 bis 20:07).
+- **Jupyter liest den Abgabestand.** In `/app/data` lagen seit dem 3.12. Gold
+  vom 26.11. und Silver vom 29.11., der Herkunftsnachweis war entwertet, und
+  die Notebooks 34, 37 und 38 brachen in der ersten Zelle ab („Kein
+  bestaetigter Aufbau“). Gebaut ist der Abgabestand deshalb ein zweites Mal,
+  in ein eigenes Volume, ohne Netz und ohne Zugang zum Eimer:
+
+  ```bash
+  docker volume create urbancrime_abgabestand
+  docker run --rm --network none -m 3g \
+    -v urbancrime_sicherung:/sicherung:ro -v urbancrime_abgabestand:/ziel \
+    -e STORAGE_BACKEND=local -e DUCKDB_MEMORY_LIMIT=1500MB -e DUCKDB_THREADS=2 \
+    --entrypoint sh "$PIPELINE_IMAGE" -c "set -e; cp -a /sicherung/. /ziel/; \
+      rm /ziel/sicherungssatz.json; cd /app; \
+      python -m orchestration.run_all --ohne-ingestion --jahre 2021-2026 --data-root /ziel"
+  ```
+
+  Silver trägt danach den Fingerabdruck `6c54608789ef…` und 1'922'278 Zeilen,
+  Gold 1'900'131 Taten. Jupyter hängt das Volume schreibgeschützt unter
+  `/app/abgabestand` ein, und die `.env` setzt
+  `CRIME_ANALYSIS_ROOT=/app/abgabestand`. Zwei Dinge haben dabei
+  gelernt: Der Pfad darf keinen Teil mit führendem Punkt haben (ein
+  `.abgabestand` liess die Strecke jeden Lauf für unfertig halten,
+  `manifeste.versteckt`), und er gehört nicht in den Arbeitsbereich
+  `/app/arbeit`. Jupyter läuft als root, und dort liess sich eine
+  Parquet-Datei des Nachbaus aus dem Dateibrowser löschen.
+- **Grafana zeigte „No data“.** Die Metrikdatei `metrics` neben der
+  Startseite fehlte seit dem 3.12. gegen 16:15, und geschrieben wird sie nur
+  am Ende eines Laufs. Einmal von Hand geschrieben, aus dem letzten
+  Laufprotokoll (29.11.):
+
+  ```bash
+  docker run --rm --network none -e STORAGE_BACKEND=local \
+    -v urbancrime_arbeitsdaten:/app/data:ro -v urbancrime_startseite:/app/startseite \
+    --entrypoint python "$PIPELINE_IMAGE" -m serving.betriebsstand \
+    --data-root /app/data --ziel /app/startseite/metrics
+  ```
+
+  `StandVeraltet` und `QuelleVeraltet` sind damit sachlich richtig und bis
+  zum 31.1.2027 im Alertmanager stummgeschaltet.
+
+**Nach dem 31.1.2027** mit dem Montagslauf (S-13): die Zeile
+`CRIME_ANALYSIS_ROOT` aus der `.env` nehmen, Jupyter neu erstellen, und das
+Volume `urbancrime_abgabestand` erst danach entfernen.
+
 Diese Datei hält fest, was am Tag des Abgabestands in
 welcher Reihenfolge passiert. Dann muss nichts mehr erfunden werden. Ein Pin ist
 endgültig: Was in `config/referenzstand.csv` steht, wird nie aufgeräumt. Erst

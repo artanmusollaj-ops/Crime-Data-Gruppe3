@@ -781,6 +781,14 @@ services:
       # ein Arbeitsbereich unter /arbeit liesse jedes der drei Notebooks in
       # seiner ersten Zelle abbrechen.
       - jupyter-arbeit:/app/arbeit
+      # **Der Abgabestand zum Lesen (seit 6.12.2026).** Ein Nachbau aus dem
+      # Sicherungssatz, offline gebaut (docs/intern/abgabestand.md, Abschnitt
+      # "Jupyter liest den Abgabestand"). Die .env zeigt CRIME_ANALYSIS_ROOT
+      # darauf, solange /app/data nicht zum aktiven Release passt. Nur
+      # lesend und ausserhalb von /app/arbeit: Jupyter laeuft als root, und
+      # im Arbeitsbereich liess sich am 6.12. eine Parquet-Datei des Nachbaus
+      # aus dem Dateibrowser loeschen.
+      - abgabestand:/app/abgabestand:ro
     # Die Wurzel steht hier **und** in der Konfiguration im Abbild. Hier,
     # damit sie beim Lesen dieser Datei nicht geraten werden muss; dort,
     # damit ein vergessener Schalter nicht /app zur Wurzel macht und config/,
@@ -1026,6 +1034,10 @@ volumes:
   # sicherungswuerdig: Der Bestand liegt auf SeaweedFS.
   arbeitsdaten:
   jupyter-arbeit:
+  # Der Nachbau des Abgabestands fuer Jupyter. Nicht in der Sicherung: Er
+  # entsteht aus urbancrime_sicherung neu. Bleibt er leer, aendert sich
+  # nichts, solange CRIME_ANALYSIS_ROOT nicht darauf zeigt.
+  abgabestand:
   # Der Verlauf des Betriebsblicks und Grafanas Benutzer. Nicht in der
   # Sicherung: Der Verlauf ist ein Rueckblick, kein Bestand, und die Benutzer
   # entstehen beim naechsten Besuch neu aus Access.
