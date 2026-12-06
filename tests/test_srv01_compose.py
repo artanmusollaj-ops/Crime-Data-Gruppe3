@@ -720,6 +720,16 @@ def test_jupyter_haengt_data_schreibgeschuetzt_ein(dienste):
     assert daten[0].endswith(":ro"), (
         f"{daten[0]} ist nicht schreibgeschuetzt - E9 verlangt :ro"
     )
+    # Ausser dem Arbeitsbereich und den Datensperren haengt alles :ro.
+    # Jupyter laeuft als root, Dateirechte schuetzen dort nichts. Am 6.12.2026
+    # lag der Nachbau des Abgabestands im Arbeitsbereich, und aus dem
+    # Dateibrowser liess sich eine seiner Parquet-Dateien loeschen; seither
+    # liegt er unter /app/abgabestand, schreibgeschuetzt.
+    ausnahmen = {"/app/arbeit", "/app/datensperren"}
+    beschreibbar = [mount_info(v)[1] for v in dienste["jupyter"]["volumes"]
+                    if not mount_info(v)[2] and mount_info(v)[1] not in ausnahmen]
+    assert not beschreibbar, beschreibbar
+    assert "abgabestand:/app/abgabestand:ro" in dienste["jupyter"]["volumes"]
 
 
 def test_jupyter_hat_einen_beschreibbaren_arbeitsbereich(dienste):

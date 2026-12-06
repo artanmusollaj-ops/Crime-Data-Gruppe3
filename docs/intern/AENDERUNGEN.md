@@ -113,6 +113,27 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 06.12.2026 · Jupyter auf srv01 liest den Abgabestand, schreibgeschützt (Branch `srv01-jupyter-abgabestand`)
+
+Seit dem Zurücksetzen des Release-Zeigers am 3.12. brachen die Notebooks 34,
+37 und 38 auf `srv01` in der ersten Zelle ab: `/app/data` trug Gold vom 26.11.
+und Silver vom 29.11., und der Herkunftsnachweis war entwertet. Grafana zeigte
+seit demselben Nachmittag „No data“, weil die Metrikdatei neben der Startseite
+fehlte. Und das gesicherte Volume trug noch den Sicherungssatz vom 29.11.,
+ohne Rohdaten und ohne das Abgabe-Release.
+
+Alle drei sind behoben, ohne den verwalteten Bestand anzufassen; die
+Handgriffe stehen in `abgabestand.md`. Neu im Repository ist nur die
+Einhängung: Jupyter bekommt das Volume `abgabestand` schreibgeschützt unter
+`/app/abgabestand`, und `test_jupyter_haengt_data_schreibgeschuetzt_ein`
+verlangt jetzt für jede Einhängung ausser Arbeitsbereich und Datensperren
+`:ro`. Anlass: Der Nachbau lag zuerst im Arbeitsbereich, und Christian konnte
+eine seiner Parquet-Dateien aus dem Dateibrowser löschen, weil Jupyter als
+root läuft. Die Notebooks lehnten den Bestand danach ab, die Prüfsummen
+griffen. Die Probe mit der Einhängung ohne `:ro` macht den Test rot.
+
+Die Zahlen der Abgabe ändern sich nicht. Tests unverändert (3'777).
+
 ## 06.12.2026 · `dim_city_day` hat 4'306 Zeilen, nicht 4'286 (Branch `docs/konzept-dim-city-day`)
 
 Die Tabelle der Gold-Tabellen im Konzept nannte für `dim_city_day` noch
