@@ -113,6 +113,20 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 06.12.2026 · `dim_city_day` hat 4'306 Zeilen, nicht 4'286 (Branch `docs/konzept-dim-city-day`)
+
+Die Tabelle der Gold-Tabellen im Konzept nannte für `dim_city_day` noch
+4'286 Zeilen, den Wert des Zwischenstands vom 20.11.2026 (#263). Das
+Abgabe-Release `2026-11-26T05-27-08Z` und der Nachweis
+`2026-12-06_cc0abb0` (Notebook 34) zeigen 4'306, also 2'153 Tage × 2 Städte;
+das erzeugte Sternbild (`docs/bilder/stern.svg`) hatte die Zahl schon richtig.
+Aufgefallen ist es in Artans Review der LN2-Dokumentation (R26). Die übrigen
+zehn Zeilenzahlen der Tabelle stimmen mit dem Nachweis überein. Kein Wächter
+hält diese Zeile; ihn nachzurüsten wäre eine Codeänderung und kommt nach der
+Abgabe.
+
+Tests unverändert.
+
 ## 06.12.2026 · Der Nachweis für die Abgabe steht auf cc0abb0 (Branch `nachweis-cc0abb0`)
 
 #390 wurde per Squash gemergt; der Nachweis darin nennt den Branch-Commit
