@@ -208,7 +208,7 @@ Schlüssel zu drucken.
 python -m pytest
 ```
 
-Der Standardlauf wählt 3'658 Tests aus. Erwartet wird **grün** ohne
+Der Standardlauf wählt 3'661 Tests aus. Erwartet wird **grün** ohne
 Netzzugriff und ohne Schlüssel; die Tests arbeiten mit kleinen Fixtures und
 simulierten Quellen.
 
@@ -221,7 +221,7 @@ Gold-Neubau laufen sie mit:
 | --- | --- |
 | `python -m pytest` | alles ausser dem Referenzstand |
 | `python -m pytest -m referenzstand` | genau diese Wächter |
-| `python -m pytest -m ""` | beides zusammen, alle 3'774 |
+| `python -m pytest -m ""` | beides zusammen, alle 3'777 |
 
 Die Wächter halten die Zahlen des gepinnten Abgabestands. Wer die Strecke neu
 aus den Quellen aufbaut, lädt neuere Daten, und dann weichen Zählungen und
@@ -783,7 +783,7 @@ python -m pytest
 
 `ruff` zuerst: Es findet ungenutzte Importe und undefinierte Namen in Sekunden.
 
-**3'774 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
+**3'777 Tests**, alle ohne Netzzugriff und ohne Schlüssel. Sie prüfen die
 Pipelines mit kleinen Fixtures und simulierten Quellen, die Ablage mit einem
 S3 im Speicher, die Reproduzierbarkeit der Crosswalks aus den amtlichen PDFs
 und die Zahlen der Abgabedokumente gegen die gebauten Daten.

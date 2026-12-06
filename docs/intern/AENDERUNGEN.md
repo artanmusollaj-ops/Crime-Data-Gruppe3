@@ -30,7 +30,7 @@ Eintrag hier sagt, was das war.
 
 | | |
 | --- | ---: |
-| Tests | **3'774** |
+| Tests | **3'777** |
 | Jahrgänge | **2021–2026**, 2026 als Teiljahr |
 | `silver/crime_offense` | 1'922'278 Zeilen (Detroit: eine Anklage) |
 | `gold/fact_offense` | **1'900'131** Zeilen (eine Tat) |
@@ -112,6 +112,56 @@ vorgetäuscht, die es damals nicht gab. Detroit ist die Ausnahme: Dort steht
 die 2 seit dem 11.9. in den Daten selbst.
 
 ---
+
+## 06.12.2026 · H4 in Chicago liegt bei 71,2 %, nicht bei 97,9 %; die Gegenprobe der Quellbewegung rechnet je Paar (Branch `notebooks-h4-und-gegenprobe`)
+
+Gefunden beim Abgleich von Artans Review vom 6.12.2026 mit dem Nachweis
+`2026-12-06_f30ef8e`. Codestopp für diese Korrektur aufgehoben.
+
+**H4, Chicago.** Notebook 36 verband Chicagos Bronze nur über die Kennung, über
+alle vorhandenen Läufe. Stand eine Kennung in einem älteren Lauf mit anderem
+Code, traf ihre alte Bezeichnung den neuen NIBRS-Code aus Silver, und die
+Bezeichnung sah mehrdeutiger aus, als sie ist. Die Zahl hing ausserdem davon
+ab, welche Läufe gerade vorlagen: 97,9 % auf dem Entwicklungsbestand, 94,8 %
+auf dem Nachbau aus dem Archiv. Jetzt verbindet das Notebook wie für Detroit
+über Kennung **und** Code, nimmt je Paar die jüngste Fassung und prüft, dass
+jede Silver-Zeile genau einmal getroffen wird.
+
+| Chicago | bisher | richtig |
+| --- | ---: | ---: |
+| mehrdeutige Bezeichnungen | 24 von 31 | 19 von 31 |
+| Zeilen darunter | 97,9 % | 71,2 % |
+| NIBRS-Codes unter `THEFT` | 12 | 7 |
+
+Die „Verschiebung gegenüber LN1" (71 % → 97,9 %, `THEFT` 7 → 12), die
+`ln2_konzept.md` mit den sechs Jahrgängen erklärte, gab es nicht. Das Ergebnis
+von H4 bleibt: Es hält in beiden Städten, in Chicago (71,2 %) deutlicher als
+in Detroit (62,4 %, unverändert). Sachkorrektur in `ln2_konzept.md`, Kapitel 3.
+
+**Gegenprobe in Notebook 37.** Sie verglich den ältesten mit dem jüngsten
+Chicagoer Vollabzug über alle Jahrgänge. Seit Chicago je Jahrgang einen
+eigenen Vollabzug lädt, passt das zu keinem Paar, und jeder Nachweissatz seit
+dem 3.12.2026 zeigte „WEICHT AB". Jetzt rechnet sie je Paar gegen die
+Manifeste desselben Jahrgangs und bricht bei einer Abweichung ab; ein Paar mit
+aufgeräumtem Lauf weist sie als nicht prüfbar aus. Auf dem Entwicklungsbestand
+stimmen alle 7 prüfbaren Paare.
+
+Dazu im Notebook 36 die H3-Prosa: Sie nannte noch 49 Chicagoer Zeilen in der
+doppelten Stunde (ein Jahrgang); gemessen sind 320. Sie verweist jetzt auf die
+Zahl der Zelle.
+
+Drei neue Tests führen die korrigierten Zellen auf künstlichen Läufen aus
+(`tests/test_notebook_hypothesen.py`, `tests/test_notebook_quellbewegung.py`);
+gegen die alte H4-Zelle ist der Test rot. Tests: 3'777, im Standardlauf 3'661.
+
+**Nachweis `docs/nachweise/2026-12-06_32097ca/`**, auf dem Nachbau aus dem
+Abgabearchiv im frischen Klon: alle sechzehn Notebooks fehlerfrei, Datenstand
+`6c54608789ef`, Release `2026-11-26T05-27-08Z` passt. H4 Chicago 19 von 31,
+71,2 %; Notebook 37: 2 von 2 prüfbaren Paaren stimmen, 15 nicht prüfbar (ihre
+Läufe liegen nicht im Archiv). H6 diesmal Median 75,5 s (75,3 bis 75,8 s).
+Detroits ArcGIS-Dienst lieferte am 6.12.2026 durchgehend nur 400 Zeilen aus
+(am 5.12. noch 846'447); die live fragenden Notebooks 11 und 12 zeigen diesen Stand
+der Quelle, der Abgabestand ist davon nicht berührt.
 
 ## 06.12.2026 · Das README zeigt die zweite Review-Sitzung im Container (Branch `readme-zweite-review-sitzung`)
 
