@@ -113,6 +113,19 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 06.12.2026 · Der Nachweis für die Abgabe steht auf cc0abb0 (Branch `nachweis-cc0abb0`)
+
+#390 wurde per Squash gemergt; der Nachweis darin nennt den Branch-Commit
+`32097ca`, der nicht auf `main` liegt. Der Code auf `main` ist mit ihm
+identisch. Der Nachweis `docs/nachweise/2026-12-06_cc0abb0/` führt alle
+sechzehn Notebooks auf dem Merge-Commit `cc0abb0` aus, auf dem Nachbau aus dem
+Abgabearchiv im frischen Klon: fehlerfrei, Datenstand `6c54608789ef`, Release
+`2026-11-26T05-27-08Z` passt. H4 Chicago 71,2 %, Notebook 37 2 von 2 prüfbaren
+Paaren, H6 Median 76,4 s (75,9 bis 77,4 s). `cc0abb0` ist damit der Code der
+Abgabe; der Satz `32097ca` bleibt als früherer Lauf liegen.
+
+Tests unverändert.
+
 ## 06.12.2026 · H4 in Chicago liegt bei 71,2 %, nicht bei 97,9 %; die Gegenprobe der Quellbewegung rechnet je Paar (Branch `notebooks-h4-und-gegenprobe`)
 
 Gefunden beim Abgleich von Artans Review vom 6.12.2026 mit dem Nachweis
