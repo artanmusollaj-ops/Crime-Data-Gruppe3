@@ -51,7 +51,7 @@ acht Dimensionen und zwei Brücken (5.2), darauf die Auswertungsumgebung und
 das Dashboard. Die Schichten
 liegen wahlweise lokal oder auf einem gemeinsamen Objektspeicher (7.4).
 Jede Quelle weist ihre Vollständigkeit nach, statt sie zu behaupten.
-**3'774 automatisierte Tests** laufen ohne Netzzugriff und ohne Schlüssel.
+**3'777 automatisierte Tests** laufen ohne Netzzugriff und ohne Schlüssel.
 
 Gebaut sind die **sechs Jahrgänge 2021 bis 2026**; 2026 ist ein Teiljahr und
 als solches gekennzeichnet (`dim_date.year_is_complete`).
@@ -165,19 +165,21 @@ Werten von heute: **Alle sechs halten, zwei mit Einschränkung.** Der Rechenweg 
 [`../notebooks/36_hypothesen.ipynb`](../notebooks/36_hypothesen.ipynb), das jede
 Zahl darin selbst nachrechnet.
 
-**Nachgemessen auf sechs Jahrgängen (Nachweis vom 26.11.2026).** LN1 mass einen
-Jahrgang. Zwei Werte haben sich seither verschoben, die Ergebnisse nicht: Bei H4
-liegen heute in Chicago 97,9 % der Zeilen unter mehrdeutiger Bezeichnung (LN1:
-71 %), und `THEFT` deckt 12 statt 7 NIBRS-Codes ab. Seit dem 3.12.2026 misst
-das Notebook H4 auch für Detroit: 62,4 % der Zeilen, `FRAUD` mit 9 Codes. Bei H6 liegt der Median bei 109,1
-Sekunden (LN1: 27 bis 31), gegen ein Budget von 600.
+**Nachgemessen auf sechs Jahrgängen.** LN1 mass einen Jahrgang. Bei H4 liegen
+in Chicago 71,2 % der Zeilen unter mehrdeutiger Bezeichnung (LN1: 71 %), und
+`THEFT` deckt wie in LN1 7 NIBRS-Codes ab. Bis zum 6.12.2026 standen hier
+97,9 % und 12 Codes: Das Notebook hatte alte Fassungen aus Bronze mitgezählt
+(`docs/intern/AENDERUNGEN.md`). Seit dem 3.12.2026 misst das Notebook H4 auch
+für Detroit: 62,4 % der Zeilen, `FRAUD` mit 9 Codes. Verschoben hat sich H6
+(Nachweis vom 26.11.2026): Der Median liegt bei 109,1 Sekunden (LN1: 27 bis
+31), gegen ein Budget von 600. Das Ergebnis bleibt.
 
 | | Hypothese | Ergebnis |
 | --- | --- | --- |
 | **H1** | Bei einem erfolgreichen Lauf entspricht die gelieferte Menge genau der vorab ermittelten Erwartungsmenge; bei Quellen ohne Identifikator-Menge tritt ein gleichwertiger Nachweis an ihre Stelle. | hält, wörtlich für Chicago und Detroit; die drei Referenzquellen belegen Vollständigkeit gleichwertig |
 | **H2** | Zweimalige Verarbeitung identischer Eingaben und Regeln erzeugt dieselben fachlichen Tabelleninhalte und Kennzahlen. | hält; drei Neubauten, sechs Tabellen, identischer sortierter Inhalt |
 | **H3** | Die lokale Tageszuordnung und die fachlichen Abfragegrenzen sind unabhängig von der Zeitzone des ausführenden Rechners. Nichtexistierende oder mehrdeutige lokale Quellzeiten werden ausdrücklich als Sonderfälle ausgewiesen. | hält in beiden Teilen; die Ausweisung wurde am 16.09.2026 ergänzt |
-| **H4** | Codebasierte und versionierte Zuordnungen machen mehr fachlich relevante Mehrdeutigkeiten sichtbar als eine alleinige Zuordnung nach Kategoriebezeichnung. | hält, in Chicago deutlich; unter mehrdeutiger Bezeichnung liegen in Chicago 97,9 %, in Detroit 62,4 % der Zeilen |
+| **H4** | Codebasierte und versionierte Zuordnungen machen mehr fachlich relevante Mehrdeutigkeiten sichtbar als eine alleinige Zuordnung nach Kategoriebezeichnung. | hält, in Chicago deutlich; unter mehrdeutiger Bezeichnung liegen in Chicago 71,2 %, in Detroit 62,4 % der Zeilen |
 | **H5** | Ein fixierter Eingabestand mit erhaltenen Referenzdateien, Code, Konfiguration und Abhängigkeiten liefert bei erneutem Aufbau dieselben fachlichen Ergebnisse. | hält für den gepinnten Stand; zweite Umgebung offen |
 | **H6** | Silver, Gold und Serving lassen sich auf dem festgelegten Referenzrechner in weniger als zehn Minuten aufbauen. | hält; Median 109,1 Sekunden gegen ein Budget von 600 |
 
@@ -706,7 +708,7 @@ Dashboard weist den Stand je Quelle aus, statt einen gemeinsamen zu behaupten.
 | --- | --- | --- |
 | **Security** | Schlüssel nur in `.env`, nie in einem Manifest oder einer abgelegten URL; drei Tests prüfen das. `.env` und `data/` aus der Versionierung ausgeschlossen, die Historie enthält keinen committeten Schlüssel. `requirements.lock` pinnt jede Abhängigkeit exakt | kein Vulnerability-Scan der Abhängigkeiten; Datenschutzabschnitt schriftlich |
 | **Data Management** | Manifest je Lauf und Schicht, Herkunft über `derived_from` und `run_id` — durchgehend bis Gold: jede abgeleitete Tabelle trägt einen `input_fingerprint` über ihre Eingaben, nennt Vorgänger mit Bauzeitpunkt und Abdruck statt nur mit Pfad, Referenzdateien mit SHA-256. Jedes Manifest nennt ausserdem `contract_version` (was geladen oder gedeutet wird) und `code_version` (welcher Commit, und ob der Arbeitsbaum sauber war), gegen ein Register in `AENDERUNGEN.md` getestet. Unveränderliche Läufe, Schema-Fingerabdruck gegen Drift, `_extra` gegen Datenverlust. Feldkatalog mit 280 Spalten in 24 Tabellen, erzeugt aus den Manifesten und getestet. Gesamtmanifest je Lauf mit allen Eingabe-Läufen und Fingerabdruck. Verantwortliche je Datensatz in Absprache 7.3, gegen die Stufenliste getestet. Aufbewahrungsregel mit `orchestration.aufraeumen`: **gepinnt** bleibt (Register `config/referenzstand.csv`, versioniert), dazu der jüngste Lauf und der davor, alles von Silver Genannte und die Basis jedes Deltas; gelöscht wird nur auf Wunsch, Raw und Bronze zusammen. `--pinnen` leitet den Referenzstand aus den Gold-Manifesten ab, statt ihn tippen zu lassen. Datenablage wahlweise lokal, SeaweedFS (S3) oder hybrid (`storage`): lesen lokal zuerst, S3 als Rückfall; schreiben lokal, prüfen, gezielt publizieren, `manifest.json` zuletzt. Ein veralteter lokaler Stand einer abgeleiteten Tabelle wird beim Lesen gemeldet und beim Publizieren abgelehnt — verglichen werden `built_at_utc` und die Bronze-Läufe aus `derived_from` | das Aufräumen ist ein Handgriff, kein Automatismus; ein Stand wird gepinnt, wenn jemand daran denkt; Detroits Lauf vom 11.9. bleibt bewusst ohne Raw-Gegenstück — er ist der vorherige Schnappschuss, der die Instabilität der Quelle belegt; die Ablage lädt nichts automatisch herunter und synchronisiert nicht zurück — bewusst, Version 1 |
-| **DataOps** | 3'774 Tests ohne Netz und Schlüssel, auf jedem Pull Request in GitHub Actions unter Linux mit Python 3.11, `ruff` davor, der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13. Schreiben über `.part` und atomares Umbenennen. Publish-Gate: Gold entsteht nur, wenn die Abdeckung Schwellen hält | die 115 datengebundenen Wächter laufen auf Pull Requests nicht — dafür gibt es seit dem 13.9. den wöchentlichen Datenlauf (`datenlauf.yml`), der alle Quellen lädt, die Strecke baut und dann die ganze Suite fährt; er braucht `CENSUS_API_KEY` als Repository-Secret. Grün war er einmal, am 14.9.2026; seither ist er jede Woche rot, seit dem 11.11.2026 nur noch am Schritt „Drift ausweisen": Der frische Stand weicht über der Toleranz vom Referenzstand der Dokumente ab (Kapitel 9, letzter Punkt). Aktualität wird im Datenlauf gegen eine Schwelle von acht Tagen geprüft, **nach der Ingestion und vor dem Ableiten** — eine Quelle, die nichts Neues liefert oder ganz fehlt, lässt ihn scheitern, bevor Gold darauf entsteht; in GitHub Actions keine Alarmierung ausser dem roten Lauf selbst; auf `srv01` melden seit Oktober 2026 neun Alarmregeln über Telegram |
+| **DataOps** | 3'777 Tests ohne Netz und Schlüssel, auf jedem Pull Request in GitHub Actions unter Linux mit Python 3.11, `ruff` davor, der Referenz-Wächter unter 3.13; auf `main` zusätzlich Windows mit 3.13. Schreiben über `.part` und atomares Umbenennen. Publish-Gate: Gold entsteht nur, wenn die Abdeckung Schwellen hält | die 115 datengebundenen Wächter laufen auf Pull Requests nicht — dafür gibt es seit dem 13.9. den wöchentlichen Datenlauf (`datenlauf.yml`), der alle Quellen lädt, die Strecke baut und dann die ganze Suite fährt; er braucht `CENSUS_API_KEY` als Repository-Secret. Grün war er einmal, am 14.9.2026; seither ist er jede Woche rot, seit dem 11.11.2026 nur noch am Schritt „Drift ausweisen": Der frische Stand weicht über der Toleranz vom Referenzstand der Dokumente ab (Kapitel 9, letzter Punkt). Aktualität wird im Datenlauf gegen eine Schwelle von acht Tagen geprüft, **nach der Ingestion und vor dem Ableiten** — eine Quelle, die nichts Neues liefert oder ganz fehlt, lässt ihn scheitern, bevor Gold darauf entsteht; in GitHub Actions keine Alarmierung ausser dem roten Lauf selbst; auf `srv01` melden seit Oktober 2026 neun Alarmregeln über Telegram |
 | **Data Architecture** | Vier Schichten, gepinnte Schemata, Trennung von Beweis (`raw`) und Ableitung (`bronze`), sprechende Partitionsschlüssel. `mapping_status` und `geo_status` machen die Vergleichbarkeit je Zeile abfragbar. Ein Manifest-Leser (`manifeste`) für alle Schichten statt elf. Drei Architekturbilder, **aus dem Code erzeugt** — Kontext, Abhängigkeiten und Datenfluss, mit einem Test gegen Zyklen ([`architektur.md`](architektur.md)). Vier ACS-Vintages nebeneinander, je Tat der gültige über `population_vintage` | für 2025 und 2026 gibt es kein eigenes Vintage; ihre Raten ruhen auf 2024 (Kapitel 9) |
 | **Orchestration** | `orchestration.run_all`: 19 Stufen in Reihenfolge; eine gescheiterte Quelle wird nach 30 und 60 Minuten nachgefasst, abgeleitet wird erst, wenn alle da sind, und die erste gescheiterte Ableitungsstufe bricht ab; Gesamtmanifest mit allen Bronze-Läufen und Fingerabdruck über die Eingaben | der geplante Lauf ist wöchentlich (`datenlauf.yml`, montags), die Quellen ändern sich täglich; ausserhalb davon startet er, wenn jemand daran denkt; keine Wiederaufnahme, bewusst |
 | **Software Engineering** | Modulare Pakete je Quelle, Typannotationen, Docstrings die das Warum festhalten, Fehlerbehandlung mit Wiederholungen. `ruff` mit Pyflakes und `raise … from`, Lockfile, CI-Matrix über zwei Betriebssysteme | die acht Notebooks, die Zahlen belegen (03, 13, 31–35, 37), laufen seit dem 13.9. im wöchentlichen Datenlauf — nicht auf Pull Requests, weil sie `data/` brauchen; 36 läuft über `tools/build_nachweise.py`. Notebook 32 war bis dahin einen Tag lang still kaputt. Die sechs ladenden Notebooks laufen bewusst nirgends automatisch |
@@ -1496,8 +1498,8 @@ je Zeile, was fehlt, statt die Zeile wegzulassen.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m pytest                       # 3'658 Tests vor umgebungsabhängigen Skips
-python -m pytest -m ""                 # mit den Referenzwächtern: 3'774
+python -m pytest                       # 3'661 Tests vor umgebungsabhängigen Skips
+python -m pytest -m ""                 # mit den Referenzwächtern: 3'777
 ```
 
 Daten laden — jede Pipeline schreibt einen neuen, unveränderlichen Lauf:

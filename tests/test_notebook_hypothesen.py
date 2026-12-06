@@ -172,3 +172,54 @@ def test_es_misst_mit_wiederholung(text):
     for wort in ("Median", "Spannweite"):
         assert wort in text, f"{wort} fehlt - Kapitel 4 verlangt beides"
     assert "for lauf in (1, 2, 3)" in text, "es wird nicht dreimal gemessen"
+
+
+def _zelle(zellen, merkmal: str) -> str:
+    treffer = ["".join(z["source"]) for z in zellen
+               if z["cell_type"] == "code" and merkmal in "".join(z["source"])]
+    assert len(treffer) == 1, f"keine eindeutige Zelle mit {merkmal!r}"
+    return treffer[0]
+
+
+def test_h4_chicago_zaehlt_eine_alte_fassung_nicht_mit(zellen, tmp_path, capsys):
+    """Die Zellen zu H4 Chicago, ausgefuehrt auf zwei kuenstlichen Laeufen.
+
+    **Der Fehler, der diesen Test ausgeloest hat.** Bis zum 6.12.2026 verband
+    das Notebook Bronze nur ueber die Kennung, ueber alle vorhandenen Laeufe.
+    Stand eine Kennung in einem alten Lauf mit anderem Code und anderer
+    Bezeichnung, traf diese alte Bezeichnung den neuen NIBRS-Code aus Silver.
+    Bezeichnungen sahen dadurch mehrdeutiger aus, als sie sind: 97,9 % statt
+    71,2 % der Zeilen, ``THEFT`` mit zwoelf statt sieben Codes - und die
+    Zahl hing davon ab, welche Laeufe gerade vorlagen (94,8 % auf dem Archiv).
+
+    Hier wurde Kennung 1 zwischen den Laeufen von THEFT/0820 nach
+    BATTERY/0486 umklassiert. Silver fuehrt die neue Fassung. Richtig ist:
+    keine Bezeichnung deckt zwei NIBRS-Codes ab.
+    """
+    duckdb = pytest.importorskip("duckdb")
+    con = duckdb.connect()
+    bronze = tmp_path / "bronze"
+    laeufe = {
+        "run_1": [("1", "0820", "THEFT", "2026-10-01T00:00:00"),
+                  ("2", "0820", "THEFT", "2026-10-01T00:00:00")],
+        "run_2": [("1", "0486", "BATTERY", "2026-11-01T00:00:00"),
+                  ("2", "0820", "THEFT", "2026-10-01T00:00:00")],
+    }
+    for lauf, zeilen in laeufe.items():
+        ziel = bronze / "city=chicago" / "year=2024" / lauf / "part-0001.parquet"
+        ziel.parent.mkdir(parents=True)
+        werte = ", ".join(f"('{a}', '{b}', '{c}', '{d}')" for a, b, c, d in zeilen)
+        con.execute(f"COPY (SELECT * FROM (VALUES {werte}) "
+                    f"t(id, iucr, primary_type, updated_on)) TO '{ziel}'")
+    offense = tmp_path / "offense.parquet"
+    con.execute(f"""COPY (SELECT * FROM (VALUES
+        ('chicago', '1', '0486', '13B'), ('chicago', '2', '0820', '23H'))
+        t(city, offense_id, source_offense_code, nibrs_code)) TO '{offense}'""")
+
+    namen = {"con": con, "BRONZE": bronze, "OFFENSE": offense}
+    exec(_zelle(zellen, 'VIEW bronze AS'), namen)
+    exec(_zelle(zellen, "mehrdeutig = con.execute"), namen)
+
+    assert namen["mehrdeutig"] == [], (
+        "eine alte Fassung zaehlt mit: " + capsys.readouterr().out)
+    assert namen["verbunden_c"] == namen["gesamt"] == 2
