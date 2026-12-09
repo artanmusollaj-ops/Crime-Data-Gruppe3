@@ -113,6 +113,30 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 09.12.2026 · Der Nachweis für die Abgabe steht auf 0119ddf (Branch `nachweis-0119ddf`)
+
+Die Detroiter Quelle lieferte vom 6. bis 8.12.2026 nur 400 statt rund 846'000
+Zeilen; der Nachweis `2026-12-06_cc0abb0` zeigt deshalb in den Notebooks 11
+und 12 den leeren Stand. Seit dem 8.12. (11:41 UTC, `dataLastEditDate`) ist
+die Quelle wieder vollständig: am 9.12. 847'377 Zeilen.
+
+Der Nachweis `docs/nachweise/2026-12-09_0119ddf/` führt alle sechzehn
+Notebooks auf dem Merge-Commit `0119ddf` (#394) aus, wie am 6.12. im frischen
+Klon auf dem Nachbau aus dem Abgabearchiv: fehlerfrei, Datenstand
+`6c54608789ef`, Release `2026-11-26T05-27-08Z` passt. Der Code ist der von
+`cc0abb0`; geändert hat sich nur der Text von Notebook 36. H1 172 Läufe, H4
+Chicago 71,2 %, Detroit 62,4 %, Notebook 11 zeigt Detroit mit 847'662 Zeilen.
+
+**H6 hat sich bewegt:** Median 101,4 s (100,5 bis 102,5 s) statt 76,4 s,
+derselbe Entwicklungsrechner, Budget 600 s. Ein zweiter Lauf am selben Abend
+ergab 102,6 s (101,4 bis 104,9 s); der Neubau vorab brauchte 104 s und 210 s
+statt 77 s. Der Rechner war ausgelastet (Last bis 27, Spotlight indizierte
+den Klon, Platte zu 98 % voll). Abgelegt ist der erste Lauf. Die Zahl
+schwankt mit dem Zustand des Rechners, wie schon am 26.11. (109,1 s) — genau
+die Grenze, die H6 ohne festgelegten Referenzrechner hat.
+
+Tests unverändert.
+
 ## 09.12.2026 · Notebook 36 nennt H5 und H6 teilweise belegt, wie die Abgabe (Branch `notebook36-bilanz-teilweise`)
 
 Die LN2-Dokumentation führt H5 und H6 als **teilweise belegt**: H5 baute in

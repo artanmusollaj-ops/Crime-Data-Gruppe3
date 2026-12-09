@@ -1,0 +1,175 @@
+{
+  "erstellt_utc": "2026-12-09T15:58:29+00:00",
+  "commit": "0119ddffd533cf7b0d56f838713999def6649260",
+  "umgebung": {
+    "python": "3.13.0",
+    "system": "Darwin 25.6.0 arm64",
+    "pakete": {
+      "duckdb": "1.5.5",
+      "pyarrow": "25.0.1",
+      "pandas": "3.0.5",
+      "nbclient": "0.11.0",
+      "nbconvert": "7.17.1",
+      "ipykernel": "6.31.0"
+    }
+  },
+  "datenstand": {
+    "jahrgaenge": [
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "silver_crime_offense": {
+      "zeilen": 1922278,
+      "gebaut_utc": "2026-12-09T16:00:01.947250+00:00",
+      "input_fingerprint": "6c54608789ef06591aae36c4d761d3d0a7cb96c0bd034e7e4505d52b829ad265"
+    },
+    "gold_fact_offense": {
+      "zeilen": 1900131,
+      "gebaut_utc": "2026-12-09T16:00:11.740308Z"
+    },
+    "release_aktuell": "2026-11-26T05-27-08Z",
+    "release_input_fingerprint": "93735e475567dd92d9efb8d33a120e8619c5a290a0161d3c22305a5f0aa62371",
+    "release_silver_input_fingerprint": "6c54608789ef06591aae36c4d761d3d0a7cb96c0bd034e7e4505d52b829ad265",
+    "release_passt_zum_arbeitsstand": true,
+    "aufbau": {
+      "befehl": "python -m orchestration.run_all --ohne-ingestion --jahre 2021,2022,2023,2024,2025,2026",
+      "laufzeit_s": 104.4,
+      "exit": 0
+    }
+  },
+  "notebooks": {
+    "01_chicago_source": {
+      "code_sha256": "a954e8b95d0c0f0d70a6279a5c48f409a206ce0d8253ba94d91fef5912a01685",
+      "html_sha256": "1774e7cb20c9d1e73bec0efe4e4457f0d66530a68e2e36179b4d4277d1149d9c",
+      "ipynb_sha256": "af22e2fe673ac7e8ff0abac8ec27d5b4ab9521f7859b0dc24e249cff901f0304",
+      "bezug": "quelle_am_tag",
+      "laufzeit_s": 6.3,
+      "codezellen": 2
+    },
+    "02_chicago_bronze_ingestion": {
+      "code_sha256": "0698724348c16848ec99d49a91a72e7cffd764735a91b0c0c6d625b2e5f8a6db",
+      "html_sha256": "8490b5b898d67f8e93fd55b93597810215d57e43a06714cb0e9e1ccc0f5c377c",
+      "ipynb_sha256": "afc6606557e38036388797770a16e37a8cb0a130838a07980cec1e34747bbb13",
+      "bezug": "quelle_am_tag",
+      "laufzeit_s": 59.2,
+      "codezellen": 10
+    },
+    "03_chicago_data_quality": {
+      "code_sha256": "b9151ac59adf96d12fe00f3feb517d8f067d8b5762148f91e8337883a04e4b40",
+      "html_sha256": "3f124978b67e6074af26cc8bed762f669f206b241f1fb53a5363972aa3be7c80",
+      "ipynb_sha256": "917114eaa4d55c024ae11d14e617f67db37a8d3b1ae91042b2eca40e8492cbce",
+      "bezug": "abgabestand",
+      "laufzeit_s": 19.7,
+      "codezellen": 12
+    },
+    "11_detroit_source": {
+      "code_sha256": "612e14741403c22a1f5c7e099c194864b252538ee7d56ac100a13adf2d7b5630",
+      "html_sha256": "6613eeed432e01ef2b1315237c9d7b7c77e2b99fefa91c45b164ab6a6f7fcdbd",
+      "ipynb_sha256": "49f2654ebd310f2b2af026a2e593581ac8901116ffe7145891388c0b1e983a39",
+      "bezug": "quelle_am_tag",
+      "laufzeit_s": 47.9,
+      "codezellen": 11
+    },
+    "12_detroit_bronze_ingestion": {
+      "code_sha256": "b322bfffb6cf7b6ba65731fdb46d76459b8b6e8c25a706a5ae224039e61f94e9",
+      "html_sha256": "9c24560dcf6591f7b972b6fe315a09e302f999ed32b4a45851fa7a4d297af527",
+      "ipynb_sha256": "130caa87db74cd9f12a7f25d6b27f885314f84e2f9459a34b4ed92c07d84a642",
+      "bezug": "quelle_am_tag",
+      "laufzeit_s": 9.0,
+      "codezellen": 6
+    },
+    "13_detroit_data_quality": {
+      "code_sha256": "5acad69ee73290ed034313dc87a5c27b7a8efecd5e3ffed2d00886bd709900ce",
+      "html_sha256": "23f0fb4a3f99d914c5662e4d0d6845f56ef4d7e3a2ce7a3725f7c4392c2c40f2",
+      "ipynb_sha256": "34945d3ff9448977d75dce9dca884399094ea143a3b0ec0746003babd1f34c18",
+      "bezug": "abgabestand",
+      "laufzeit_s": 1.5,
+      "codezellen": 18
+    },
+    "21_census_source": {
+      "code_sha256": "2caaf6f89b9cf90a2e38195ce74a3796c0478e9e406c154e437a7fa95b7b296f",
+      "html_sha256": "e4cd771fa606208752d0f9a4459c067379698777c7605e14d2c32059eeb77071",
+      "ipynb_sha256": "ed61dc47ac3bd257bad016f606afaf5ce5d781e0231adf04698500fb8730c4be",
+      "bezug": "quelle_am_tag",
+      "laufzeit_s": 7.2,
+      "codezellen": 9
+    },
+    "22_weather_source": {
+      "code_sha256": "be31ead694c6da598b49c1ec9d81f6bf35112ad64f7059193f908fd01d7a5f0d",
+      "html_sha256": "f3787203bf1076447bebdb17d46fd1ca2f31909d218e7546a5dbec46e5f5f495",
+      "ipynb_sha256": "de3d0b6a8d55288d1f7e9a206d096fd4f4cc9f237945b81b2e02b6976d966dce",
+      "bezug": "quelle_am_tag",
+      "laufzeit_s": 8.8,
+      "codezellen": 11
+    },
+    "31_storage_evaluation": {
+      "code_sha256": "1f76f21cf682f1a49e3b273530a029dc9850daed5fc205557ba9062110a15bcf",
+      "html_sha256": "08ecb83888f40b6b1945bf1b258671b0176788f1612239a4225974f343d461c1",
+      "ipynb_sha256": "f2686a61c883f820d5735d4254cdbb259e62759dc992813becf16728ec1900b9",
+      "bezug": "abgabestand",
+      "laufzeit_s": 2.5,
+      "codezellen": 9
+    },
+    "32_nibrs_source": {
+      "code_sha256": "bb5727996ca8d097215081000549dbf37d5f51c588f109ffa2d637ee986c0273",
+      "html_sha256": "19ccc32149975ae8776188c167d16c66b3c73c43d6a4c588393784d8906f3bda",
+      "ipynb_sha256": "9c811169ea9725572d0d7a634fba813e736e021bbd9cd05674f6c16b8dc1affd",
+      "bezug": "quelle_am_tag",
+      "laufzeit_s": 9.9,
+      "codezellen": 16
+    },
+    "33_serving_evaluation": {
+      "code_sha256": "fe3dc0f0f76b30c74aeab2db1304af8109b66e5ebf64bc145e1094ca9d3696c9",
+      "html_sha256": "053c079f3ca7af07e8c64e6302c2bc51903fe9f5a032711cf3ddeee701a9daec",
+      "ipynb_sha256": "4a6e52d22a7b490e32d9a727c7589a4694867b464adf4777031f0820c3060b76",
+      "bezug": "abgabestand",
+      "laufzeit_s": 1.9,
+      "codezellen": 7
+    },
+    "34_gold_sternschema": {
+      "code_sha256": "f6cd02592b94bdf14bdbc42d6e7ddced1b3a6190735b4b5987187477a3ec4566",
+      "html_sha256": "d79092617629d36dbe469d8f3e421c56035b83447630b3525476eefcd7e36c04",
+      "ipynb_sha256": "9dc773a9497b5765f1ebb54ecef58c070162cc388d406e2a9d5067b6565c475a",
+      "bezug": "abgabestand",
+      "laufzeit_s": 8.9,
+      "codezellen": 19
+    },
+    "35_kontrollen": {
+      "code_sha256": "76dbad4cfa3c079949be50009c5b833ab44bba63eef25e14000ab7e549d06bf6",
+      "html_sha256": "3c36d9b7fa721c33dea9cfdc63414bf3aecf74543b9ef383c3c915e32eb4ab05",
+      "ipynb_sha256": "4a2fec0232340d0e23619ee1a2207c7515a9d986186a1f66e40a317f339baef3",
+      "bezug": "abgabestand",
+      "laufzeit_s": 1.1,
+      "codezellen": 40
+    },
+    "36_hypothesen": {
+      "code_sha256": "3cb0020193535ad4369a03e7a69f43402f526e8cd1aee45453cac1ef782105cb",
+      "html_sha256": "af7a9ed034e24ace25de73376e82c06c37ce97140268b1127b6e5c7da64de4fb",
+      "ipynb_sha256": "dc3d59c71c56a443e9a4de32f74d38c28e3996910457720684afa08733deb0b9",
+      "bezug": "abgabestand",
+      "laufzeit_s": 349.4,
+      "codezellen": 17
+    },
+    "37_quellbewegung": {
+      "code_sha256": "b56d7cee8fa800bbdf33b55d34f878f75b26e62ec99188edddeddf8a3d196414",
+      "html_sha256": "55e961fb46ad827f18e91f854e75d1e23d8eb9eb58e0f12f0309f94733faeb15",
+      "ipynb_sha256": "cb28ddc78c1f1d856d1722edd644f722e93a57b4405268e30930082574048a7f",
+      "bezug": "abgabestand",
+      "laufzeit_s": 1.4,
+      "codezellen": 15
+    },
+    "38_deliktschwere": {
+      "code_sha256": "9217d42566aa5d909e39d0108da7a1da2f296c95effeff586fb6db65b711dc33",
+      "html_sha256": "0d31a2c31c7227a07e46047141c52b394d7a24b46581c15293f44aae75fbb490",
+      "ipynb_sha256": "928a8866017f5094246233471714f5df0249262b72a5a55429d26d21f4637a9c",
+      "bezug": "abgabestand",
+      "laufzeit_s": 1.9,
+      "codezellen": 13
+    }
+  },
+  "hinweis": "Ausgefuehrt in einer Kopie des Projekts mit STORAGE_BACKEND=local. Kein Erzeugnis: Laufzeiten wiederholen sich nicht byteweise."
+}
