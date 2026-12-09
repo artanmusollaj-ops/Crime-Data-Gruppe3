@@ -113,6 +113,27 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 09.12.2026 · Notebook 36 nennt H5 und H6 teilweise belegt, wie die Abgabe (Branch `notebook36-bilanz-teilweise`)
+
+Die LN2-Dokumentation führt H5 und H6 als **teilweise belegt**: H5 baute in
+der zweiten Umgebung 12 von 13 Tabellen gleich, für H6 ist kein
+Referenzrechner festgelegt. Notebook 36 sagte an vier Stellen noch „hält“: in
+der Einleitung („Alle sechs halten“), in den Ergebnissen zu H5 und H6 und in
+der Bilanz. Die Bilanz nannte für H4 in Chicago zudem „den weitaus grössten
+Teil der Zeilen“, ein Rest der 97,9 % vor der Korrektur vom 6.12.; die
+Messung zeigt rund sieben von zehn (71,2 %).
+
+Nur Markdown, keine Codezelle. Der Code-Abdruck in `tests/test_nachweise.py`
+bleibt deshalb gleich, und der Nachweis `2026-12-06_cc0abb0` bleibt gültig,
+bis der neue auf dem Merge-Commit dieses Branches gebaut ist. Den Text zeigt
+erst dieser neue Nachweis.
+
+Nicht geändert: `docs/ln2_konzept.md` (Artans Dokument) sagt in 3.3 noch
+„Alle sechs halten, zwei mit Einschränkung“ und nennt für H6 den Median vom
+26.11. (109,1 s).
+
+Tests unverändert.
+
 ## 06.12.2026 · Jupyter auf srv01 liest den Abgabestand, schreibgeschützt (Branch `srv01-jupyter-abgabestand`)
 
 Seit dem Zurücksetzen des Release-Zeigers am 3.12. brachen die Notebooks 34,
