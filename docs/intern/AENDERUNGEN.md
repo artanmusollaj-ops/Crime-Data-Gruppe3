@@ -149,6 +149,13 @@ Nicht geändert: `docs/ln2_konzept.md` (Artans Dokument) nennt den
 Chi-Quadrat-Test in 8.7 und 62 MB in Z. 376; die `retirement_note` in
 `dim_offense` sagt „Falldaten 2024“ (Gold-Generator, nach der Abgabe).
 
+**Nachweis** `docs/nachweise/2026-12-10_269dd35/` auf dem Branch-Commit, im
+frischen Klon auf dem Nachbau aus dem Abgabearchiv: fehlerfrei, Datenstand
+`6c54608789ef`, Release passt. H6 Median 100,7 s (100,2 bis 118,7 s), H4
+71,2 % und 62,4 %. Notebook 31: 88'704 Zeilen, NDJSON 89,8 MB, zstd 4,8 MB,
+fünf Spalten 5,2-mal, Gruppierung 106-mal schneller. Nach dem Squash folgt ein
+Nachweis auf dem Merge-Commit.
+
 Tests unverändert.
 
 ## 09.12.2026 · Der Nachweis für die Abgabe steht auf 0119ddf (Branch `nachweis-0119ddf`)
