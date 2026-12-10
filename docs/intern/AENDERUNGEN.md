@@ -113,6 +113,51 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 10.12.2026 · Der Text der Notebooks steht auf dem Datenmodell der Abgabe (Branch `notebooks-text-datenmodell`)
+
+Eine Durchsicht aller sechzehn Notebooks gegen ihre Ausgaben im Nachweis
+`2026-12-09_0119ddf` fand den Text vielerorts auf dem Stand von LN1: ein
+Jahrgang 2024, fünf Gold-Tabellen, `fact_offense` mit 345'073 Zeilen, Pläne
+für Dinge, die längst gebaut sind. Der Code rechnete da schon über 2021 bis
+2026, und Text und Ausgabe standen im Nachweis untereinander und
+widersprachen sich. Neun Notebooks waren seit dem 19./20.9.2026 nicht mehr
+angefasst worden.
+
+**Drei Fehler im Code, nicht nur im Text.**
+
+- **Notebook 13** suchte den jüngsten Detroiter Vollabzug über alle
+  Jahrgänge. Seit dem monatlichen Vollabzug je Jahrgang (3.10.2026) war das
+  der von 2026, und Schritt 3 verglich 2024 mit 2026: „366 Tage ohne Fall“
+  unter einem Text, der „kein Tag ohne Fall“ sagte. Jetzt liest es nur
+  `full/year=2024` und vergleicht die Vollabzüge vom 11.9. und 10.11.2026.
+- **Notebook 31** mass den letzten Lauf überhaupt, einen Delta mit 4'918
+  Zeilen. Jetzt misst es den jüngsten Vollabzug 2024 (10.11.2026, 88'704
+  Zeilen, mit Raw-Schicht, die Abschnitt 6 gegen das Modell hält).
+- **Notebook 34, Abschnitt 4** teilte sechs Jahre Fälle durch die Einwohner
+  eines Jahres (512,8 je 1'000). Jetzt zählt es das Ratenjahr wie Abschnitt 3.
+
+**Text.** Veraltete Zahlen ersetzt oder als LN1 gekennzeichnet, Gebautes als
+gebaut beschrieben, der monatliche Vollabzug und die Silver-Regel „jüngster
+Vollabzug als Boden“ ergänzt. In Notebook 38 heisst es 26 statt 25 Gewichte
+(Statistics Canada, Tabelle 1), in Notebook 36 sind die Gebiete die sechste
+Quelle. Die LN2-Dokumentation ist mitgezogen: Ein Chi-Quadrat-Test, den sie
+nannte, ist nirgends gerechnet; der Satz nennt jetzt das Vielfache des
+Stadtschnitts aus Notebook 34. Dazu 26 Gewichte, 139,5 MB statt 62 MB für die
+Kopie (Notebook 33) und die Gebiete bei H1.
+
+Nicht geändert: `docs/ln2_konzept.md` (Artans Dokument) nennt den
+Chi-Quadrat-Test in 8.7 und 62 MB in Z. 376; die `retirement_note` in
+`dim_offense` sagt „Falldaten 2024“ (Gold-Generator, nach der Abgabe).
+
+**Nachweis** `docs/nachweise/2026-12-10_269dd35/` auf dem Branch-Commit, im
+frischen Klon auf dem Nachbau aus dem Abgabearchiv: fehlerfrei, Datenstand
+`6c54608789ef`, Release passt. H6 Median 100,7 s (100,2 bis 118,7 s), H4
+71,2 % und 62,4 %. Notebook 31: 88'704 Zeilen, NDJSON 89,8 MB, zstd 4,8 MB,
+fünf Spalten 5,2-mal, Gruppierung 106-mal schneller. Nach dem Squash folgt ein
+Nachweis auf dem Merge-Commit.
+
+Tests unverändert.
+
 ## 09.12.2026 · Der Nachweis für die Abgabe steht auf 0119ddf (Branch `nachweis-0119ddf`)
 
 Die Detroiter Quelle lieferte vom 6. bis 8.12.2026 nur 400 statt rund 846'000
