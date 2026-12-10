@@ -113,6 +113,19 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 10.12.2026 · Der Nachweis für die Abgabe steht auf 796ca60 (Branch `nachweis-796ca60`)
+
+Der Nachweis `docs/nachweise/2026-12-10_796ca60/` führt alle sechzehn
+Notebooks auf dem Merge-Commit `796ca60` (#396) aus, im frischen Klon auf dem
+Nachbau aus dem Abgabearchiv: fehlerfrei, Datenstand `6c54608789ef`, Release
+`2026-11-26T05-27-08Z` passt. H1 172 Läufe, H4 71,2 % und 62,4 %, H6 Median
+102,3 s (100,0 bis 102,3 s). Notebook 31: 88'704 Zeilen, NDJSON 89,8 MB, zstd
+4,8 MB, fünf Spalten 5,2-mal, Gruppierung 105-mal schneller. Notebook 33: Kopie
+140,0 MB, das 510-Fache der Sichten. Der Nachweis `2026-12-10_269dd35` nennt
+den Branch-Commit und bleibt als früherer Lauf liegen.
+
+Tests unverändert.
+
 ## 10.12.2026 · Der Text der Notebooks steht auf dem Datenmodell der Abgabe (Branch `notebooks-text-datenmodell`)
 
 Eine Durchsicht aller sechzehn Notebooks gegen ihre Ausgaben im Nachweis
