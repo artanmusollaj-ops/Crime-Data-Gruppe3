@@ -367,15 +367,16 @@ Millisekunde nimmt niemand wahr. Den Ausschlag geben drei Eigenschaften, die
 sich nicht messen lassen: Eine Kopie **kann veralten** — nach einem
 Silver-Neubau zeigt sie den alten Stand, ohne dass man es ihr ansieht. Sie ist
 eine **zweite Wahrheit** neben den Schichten, was Kapitel 7.2 ausdrücklich
-ausschliesst. Und sie kostet gut das 200-fache an Platz.
+ausschliesst. Und sie kostet ein Vielfaches an Platz, im Abgabestand das 510-Fache.
 
-> **Nachgemessen am 20.09.2026 (Christian).** Die Messung stammt von drei
-> Silver-Tabellen; seither ist `place` dazugekommen. Auf dem heutigen Stand sind
-> es **vier Tabellen mit 412'264 Zeilen und 49,4 MB Parquet**. Die Zeiten halten
-> sich (Sichten weiter gleich schnell bis knapp schneller, Ergebnisse identisch
-> geprüft), der Platzunterschied wächst: Sichten 0,3 MB gegen Kopie rund 62 MB,
-> also **gut das 200-fache** statt des 150-fachen. Notebook 33 rechnet den Faktor
-> jetzt selbst aus, damit er nicht wieder veraltet.
+> **Nachgemessen am 10.12.2026 auf dem Abgabestand (Nachweis
+> `2026-12-10_796ca60`).** Gemessen werden heute alle sieben Silver-Tabellen,
+> **2'100'268 Zeilen und 121,8 MB Parquet**. Die Zeiten halten sich: Jede
+> Abfrage dauert mit Sichten wie mit Kopie 3 bis 7 ms, die Sichten sind teils
+> knapp schneller, und die Ergebnisse sind identisch geprüft. Der
+> Platzunterschied ist gewachsen: Sichten 0,3 MB gegen Kopie 140 MB, also **das
+> 510-Fache**. Am 20.9.2026 waren es vier Tabellen und gut das 200-Fache.
+> Notebook 33 rechnet den Faktor selbst aus.
 
 
 **Eigene Abfragen und eigene Tabellen.** Die Datei ist eine echte Datenbank;
@@ -410,7 +411,7 @@ läuft es nur noch für Vorführungen in Google Cloud
 | `dim_tract_acs` | ein Census Tract in **einem ACS-Vintage**, mit Einwohnerzahl, Medianeinkommen und Armutsquote | 25'128 |
 | `dim_offense` | ein NIBRS-Delikt | 85 |
 | `dim_date` | ein Kalendertag | 2'153 |
-| `dim_city_day` | Stadt und Tag, mit dem Wetter | 4'306 |
+| `dim_city_day` | Stadt und Tag, mit dem Wetter, gemessen an 4'286 davon | 4'306 |
 | `dim_police_area` | ein **Polizeibezirk** (Chicago District, Detroit Precinct), mit Umriss und `within_city` | 34 |
 | `bridge_tract_police_area` | ein Stadt-Tract in einem Polizeibezirk, mit Flächenanteil — der Weg zum Nenner je Bezirk | 1'504 |
 | `dim_community_area` | ein **Stadtteil** (Chicago Community Area, Detroit Master Plan Neighborhood), mit Umriss | 131 |
@@ -1376,9 +1377,12 @@ und keiner von ihnen hat je eine Fehlermeldung erzeugt.
 
 Der dritte Befund aus 3.5, und derjenige, der den Massstab aus 3.4 trägt:
 **Fehlende Koordinaten treten nicht zufällig auf, sondern hängen vom
-Delikttyp ab.** Gemessen mit einem Chi-Quadrat-Unabhängigkeitstest, je Stadt
-in Notebook 03 und 13 — und seit Gold auf der **gemeinsamen** NIBRS-Achse in
-Notebook 34, Abschnitt 5.2. Erst sie macht die Frage vergleichbar: Je Stadt
+Delikttyp ab.** Gemessen als Anteil fehlender Koordinaten je Delikttyp, zuerst
+je Stadt in Notebook 03 und 13 und seit Gold auf der **gemeinsamen** NIBRS-Achse
+in Notebook 34, Abschnitt 5.2. Einen Signifikanztest wie den
+Chi-Quadrat-Test, den LN1 als Verfahren nannte, haben wir nicht gerechnet. Die
+Aussage stützt sich auf die Grösse der Faktoren: Sexualdelikte fehlen in
+Chicago beim 7,5-Fachen des Stadtschnitts, in Detroit beim 3,7-Fachen. Erst sie macht die Frage vergleichbar: Je Stadt
 steht sie sonst in deren eigenen Kategorien, Chicago kennt „Delikte an
 Kindern", Detroit „Family Offense".
 

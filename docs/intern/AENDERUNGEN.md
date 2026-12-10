@@ -113,6 +113,46 @@ die 2 seit dem 11.9. in den Daten selbst.
 
 ---
 
+## 10.12.2026 · Das Konzept nennt die Kopie mit 140 MB und keinen Chi-Quadrat-Test mehr (Branch `konzept-kopie-und-koordinaten`)
+
+Zwei Sachfehler in `docs/ln2_konzept.md`, Artans Dokument, auf Christians
+Auftrag direkt korrigiert; Aufbau und Ton bleiben.
+
+- **Sichten und Kopie (7.x):** Die Zahlen stammten vom 20.9.2026, als Silver
+  vier Tabellen hatte (Kopie rund 62 MB, gut das 200-Fache). Notebook 33 misst
+  im Nachweis `2026-12-10_796ca60` alle sieben Tabellen, 2'100'268 Zeilen und
+  121,8 MB Parquet, und eine Kopie von 140 MB, das 510-Fache der Sichten.
+- **8.7, fehlende Koordinaten:** Der Abschnitt nannte einen
+  Chi-Quadrat-Unabhängigkeitstest in Notebook 03 und 13. Gerechnet wurde er
+  nie; die Notebooks vergleichen Anteile je Delikttyp, Notebook 34 das
+  Vielfache des Stadtschnitts. Der Text sagt das jetzt und nennt die Faktoren
+  (Sexualdelikte 7,5-fach in Chicago, 3,7-fach in Detroit). Die
+  LN2-Dokumentation ist seit dem Morgen gleich korrigiert.
+
+`tests/test_forschungsfragen.py` verlangt weiter das Wort „Chi-Quadrat“ in
+Kapitel 8, weil LN1 den Test als Verfahren nannte. Sein Docstring behauptete,
+der Test sei gerechnet worden; er sagt jetzt, dass er es nie wurde.
+
+**Zwei Referenzwächter waren auf dem Abgabestand rot**, gefunden beim
+Gegenlauf dieser Änderung im Nachbau aus dem Archiv, und beide seit dem
+6.12.2026:
+
+- `test_dim_city_day_in_52_zaehlt_die_tage_mit_wetter`: #392 hatte die Zeile
+  im Konzept auf alle Zeilen gesetzt (4'306), der Wächter verlangte die Tage
+  mit Wetter (4'286). Der Eintrag zu #392 sagte, kein Wächter halte die Zeile;
+  er läuft nur nicht in der CI. Jetzt nennt die Zeile beides („gemessen an
+  4'286 davon“ | 4'306), und der Wächter prüft beides gegen Gold. Gegenprobe:
+  4'287 oder 4'305 im Konzept machen ihn rot.
+- `test_keine_dokumentzahl_ist_eine_veraltete_kennzahl`: Die 1'507 Objekte des
+  Sicherungssatzes in `abgabestand.md` (#393) sah er als veraltete Fassung von
+  `bridge_tract_police_area` (1'504). Die Zeile steht jetzt mit Begründung in
+  `SCHUTZ`.
+
+Danach im Nachbau aus dem Archiv: 109 Referenzwächter grün, 7 übersprungen
+(Elasticsearch und Kibana).
+
+Tests unverändert.
+
 ## 10.12.2026 · Der Nachweis für die Abgabe steht auf 796ca60 (Branch `nachweis-796ca60`)
 
 Der Nachweis `docs/nachweise/2026-12-10_796ca60/` führt alle sechzehn
