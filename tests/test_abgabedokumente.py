@@ -135,14 +135,21 @@ def test_dim_city_day_in_52_zaehlt_die_tage_mit_wetter(con, konzept):
     Wetterspalten NULL. Die genannte Zahl zaehlt deshalb die Zeilen **mit**
     Wetter - bis Vertrag 8 war das dasselbe wie alle Zeilen. Ein Gold mit
     Vertrag 8 haelt den Waechter deshalb genauso.
+
+    Seit dem 10.12.2026 nennt die Zeile beides: in der Zahlenspalte alle
+    Zeilen wie die uebrigen Zeilen der Tabelle und die LN2-Dokumentation, in
+    der Beschreibung die Tage mit Wetter. #392 hatte die Zahlenspalte auf alle
+    Zeilen gesetzt, und dieser Waechter lief nur ausserhalb der CI.
     """
     pfad = parquet(GOLD, "dim_city_day")
     if pfad is None or not pfad.exists():
         pytest.skip(f"nicht gebaut: {pfad}")
-    mit_wetter = con.execute(
-        f"SELECT count(*) FROM read_parquet('{pfad}') WHERE temp_max_c IS NOT NULL"
-    ).fetchone()[0]
-    assert genannt(konzept, r"\| `dim_city_day` \|[^|]*\| ([0-9']+) \|") == mit_wetter
+    alle, mit_wetter = con.execute(
+        f"SELECT count(*), count(*) FILTER (WHERE temp_max_c IS NOT NULL) "
+        f"FROM read_parquet('{pfad}')"
+    ).fetchone()
+    assert genannt(konzept, r"\| `dim_city_day` \|[^|]*\| ([0-9']+) \|") == alle
+    assert genannt(konzept, r"\| `dim_city_day` \|[^|]*gemessen an ([0-9']+) davon") == mit_wetter
 
 
 # --------------------------------------------------------------------------

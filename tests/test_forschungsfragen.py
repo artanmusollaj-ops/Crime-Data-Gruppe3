@@ -194,10 +194,14 @@ def test_das_konzept_verweist_auf_das_erzeugte_dokument():
 def test_die_befunde_des_entwurfs_sind_nicht_verloren():
     """Gemessen ist gemessen - auch wenn die Hypothese daneben wegfaellt.
 
-    Der alte Entwurf hatte zwei Befunde, die wirklich gerechnet wurden: die
-    fehlenden Koordinaten nach Delikttyp (Chi-Quadrat, beide Staedte) und der
-    falsifizierte raeumliche Join gegen Detroits eigene Tract-Angabe. Sie
-    stehen seit dem 5.10.2026 als **Befunde** im Analyseteil.
+    Der alte Entwurf hatte zwei Befunde, die wirklich gemessen wurden: die
+    fehlenden Koordinaten nach Delikttyp (beide Staedte) und der falsifizierte
+    raeumliche Join gegen Detroits eigene Tract-Angabe. Sie stehen seit dem
+    5.10.2026 als **Befunde** im Analyseteil.
+
+    "Chi-Quadrat" bleibt verlangt, weil LN1 den Test als Verfahren nannte und
+    das Konzept sagen muss, was daraus wurde: Gerechnet ist er nie (10.12.2026).
+    Der Befund stuetzt sich auf das Vielfache des Stadtschnitts (Notebook 34).
     """
     text = KONZEPT.read_text(encoding="utf-8")
     analyse = text[text.index("## 8 · Transformation Teil 1"):

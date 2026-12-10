@@ -72,6 +72,10 @@ SCHUTZ = (
     # steht dort als Grund, warum der Zeiger zurueckgesetzt wurde. Sie gehoert
     # zu einem anderen Release als dem Abgabestand und soll so stehen bleiben.
     "(`approved-5c2f…-9c4380c9`, 1'902'868",
+    # Der Sicherungssatz vom 6.12.2026 (abgabestand.md): 1'507 Objekte im
+    # gesicherten Volume, keine Zeilenzahl einer Tabelle. Er liegt nur zufaellig
+    # drei neben bridge_tract_police_area (1'504).
+    "Mit dem Abbild von `bde6675` neu geholt: 1'507 Objekte",
     # Ein Neuaufbau aus den Quellen vom 3.12.2026 (Artans Installationstest,
     # README 2.3): die Zahl eines anderen, neueren Datenstands, genannt als
     # Beispiel, warum Referenzwaechter danach rot werden duerfen.
